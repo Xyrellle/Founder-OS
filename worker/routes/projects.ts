@@ -47,16 +47,18 @@ export async function handleProjects(
   request: Request,
   env: Env,
   pathParts: string[],
+  opts?: { includeArchive?: boolean },
 ): Promise<Response> {
   // pathParts: ["projects"] | ["projects", ":id"] | ["projects", ":id", resource, ...]
   const id = pathParts[1];
   const resource = pathParts[2];
   const resourceId = pathParts[3];
   const action = pathParts[4];
+  const includeArchive = opts?.includeArchive ?? false;
 
   if (!id) {
     if (request.method === "GET") {
-      const projects = await projectsDb.listProjects(env.DB);
+      const projects = await projectsDb.listProjects(env.DB, { includeArchive });
       return Response.json({ projects });
     }
     if (request.method === "POST") {

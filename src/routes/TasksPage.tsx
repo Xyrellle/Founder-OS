@@ -39,7 +39,7 @@ export default function TasksPage() {
         <div>
           <h1>Tasks</h1>
           <p className="page-subtitle">
-            Open work across projects — edit on the project detail page.
+            Open work across your projects — edit details on each project.
           </p>
         </div>
         <div className="greeting-meta">

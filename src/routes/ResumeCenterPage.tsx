@@ -57,8 +57,7 @@ export default function ResumeCenterPage() {
         <div>
           <h1>Resume Center</h1>
           <p className="page-subtitle">
-            Paused projects with latest checkpoint context — pick up exactly
-            where you left off.
+            Paused projects ready to pick up exactly where you left off.
           </p>
         </div>
       </div>

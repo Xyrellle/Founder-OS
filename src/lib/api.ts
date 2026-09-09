@@ -47,19 +47,33 @@ function projectPath(id: string, ...rest: string[]): string {
   return `${base}/${rest.map(encodeURIComponent).join("/")}`;
 }
 
-export async function fetchProjects(): Promise<ProjectDTO[]> {
-  const res = await fetch("/api/projects");
+function withIncludeArchive(
+  params: URLSearchParams,
+  includeArchive?: boolean,
+): void {
+  if (includeArchive) params.set("includeArchive", "1");
+}
+
+export async function fetchProjects(args?: {
+  includeArchive?: boolean;
+}): Promise<ProjectDTO[]> {
+  const params = new URLSearchParams();
+  withIncludeArchive(params, args?.includeArchive);
+  const qs = params.toString();
+  const res = await fetch(`/api/projects${qs ? `?${qs}` : ""}`);
   const data = await parseJson<{ projects: ProjectDTO[] }>(res);
   return data.projects;
 }
 
 export async function fetchDashboard(args?: {
   activityLimit?: number;
+  includeArchive?: boolean;
 }): Promise<DashboardPayload> {
   const params = new URLSearchParams();
   if (args?.activityLimit != null) {
     params.set("activityLimit", String(args.activityLimit));
   }
+  withIncludeArchive(params, args?.includeArchive);
   const qs = params.toString();
   const res = await fetch(`/api/dashboard${qs ? `?${qs}` : ""}`);
   return parseJson<DashboardPayload>(res);
@@ -71,10 +85,12 @@ export type NoteWithProjectDTO = NoteDTO & { project_name: string };
 export async function fetchAllTasks(args?: {
   status?: "OPEN" | "DONE";
   limit?: number;
+  includeArchive?: boolean;
 }): Promise<TaskWithProjectDTO[]> {
   const params = new URLSearchParams();
   if (args?.status) params.set("status", args.status);
   if (args?.limit != null) params.set("limit", String(args.limit));
+  withIncludeArchive(params, args?.includeArchive);
   const qs = params.toString();
   const res = await fetch(`/api/tasks${qs ? `?${qs}` : ""}`);
   const data = await parseJson<{ tasks: TaskWithProjectDTO[] }>(res);
@@ -83,9 +99,11 @@ export async function fetchAllTasks(args?: {
 
 export async function fetchAllNotes(args?: {
   limit?: number;
+  includeArchive?: boolean;
 }): Promise<NoteWithProjectDTO[]> {
   const params = new URLSearchParams();
   if (args?.limit != null) params.set("limit", String(args.limit));
+  withIncludeArchive(params, args?.includeArchive);
   const qs = params.toString();
   const res = await fetch(`/api/notes${qs ? `?${qs}` : ""}`);
   const data = await parseJson<{ notes: NoteWithProjectDTO[] }>(res);
@@ -294,8 +312,13 @@ export async function reopenProject(
 }
 
 
-export async function fetchResumeItems(): Promise<ResumeItemDTO[]> {
-  const res = await fetch("/api/resume");
+export async function fetchResumeItems(args?: {
+  includeArchive?: boolean;
+}): Promise<ResumeItemDTO[]> {
+  const params = new URLSearchParams();
+  withIncludeArchive(params, args?.includeArchive);
+  const qs = params.toString();
+  const res = await fetch(`/api/resume${qs ? `?${qs}` : ""}`);
   const data = await parseJson<{ items: ResumeItemDTO[] }>(res);
   return data.items;
 }
@@ -349,12 +372,14 @@ export async function fetchSearch(args: {
   type?: string;
   projectId?: string;
   limit?: number;
+  includeArchive?: boolean;
 }): Promise<SearchResultDTO[]> {
   const params = new URLSearchParams();
   params.set("q", args.q);
   if (args.type) params.set("type", args.type);
   if (args.projectId) params.set("projectId", args.projectId);
   if (args.limit != null) params.set("limit", String(args.limit));
+  withIncludeArchive(params, args.includeArchive);
   const res = await fetch(`/api/search?${params.toString()}`);
   const data = await parseJson<{ results: SearchResultDTO[] }>(res);
   return data.results;
@@ -363,10 +388,12 @@ export async function fetchSearch(args: {
 export async function fetchActivity(args?: {
   limit?: number;
   projectId?: string;
+  includeArchive?: boolean;
 }): Promise<ActivityEventDTO[]> {
   const params = new URLSearchParams();
   if (args?.limit != null) params.set("limit", String(args.limit));
   if (args?.projectId) params.set("projectId", args.projectId);
+  withIncludeArchive(params, args?.includeArchive);
   const qs = params.toString();
   const res = await fetch(`/api/activity${qs ? `?${qs}` : ""}`);
   const data = await parseJson<{ events: ActivityEventDTO[] }>(res);

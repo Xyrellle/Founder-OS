@@ -65,7 +65,7 @@ export default function ProjectLibraryRow({ project: p }: ProjectLibraryRowProps
           <Badge kind="priority" value={p.priority}>
             {PRIORITY_LABELS[p.priority]}
           </Badge>
-          {p.category ? (
+          {p.category && p.category !== "__archive" ? (
             <span className="library-category muted">{p.category}</span>
           ) : null}
         </div>
@@ -93,13 +93,13 @@ export default function ProjectLibraryRow({ project: p }: ProjectLibraryRowProps
         <div className="dashboard-row-foot muted">
           Updated {formatUpdated(p.updated_at)}
           {closed && p.closed_at ? (
-            <> · Closed {formatUpdated(p.closed_at)}</>
+            <> · Finished {formatUpdated(p.closed_at)}</>
           ) : null}
           {paused && p.paused_at ? (
             <> · Paused {formatUpdated(p.paused_at)} · Resumable</>
           ) : null}
           {signal.kind === "attention" ? (
-            <> · lifecycle {p.lifecycle_state}</>
+            <> · status {p.lifecycle_state === "CLOSED" ? "Finished" : p.lifecycle_state}</>
           ) : null}
         </div>
       </div>

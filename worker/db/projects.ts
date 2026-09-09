@@ -1,4 +1,8 @@
 import type { LifecycleState, Priority } from "../../src/lib/constants";
+import {
+  filterOutArchived,
+  sqlExcludeArchivedProjects,
+} from "../../src/lib/archive";
 import type {
   CreateProjectInput,
   ProjectDTO,
@@ -77,17 +81,26 @@ export function lifecycleTimestamps(
   return { paused_at, closed_at };
 }
 
-export async function listProjects(db: D1Database): Promise<ProjectDTO[]> {
+export async function listProjects(
+  db: D1Database,
+  opts?: { includeArchive?: boolean },
+): Promise<ProjectDTO[]> {
+  const includeArchive = opts?.includeArchive ?? false;
+  const where = includeArchive
+    ? ""
+    : ` WHERE ${sqlExcludeArchivedProjects("projects")}`;
   const { results } = await db
     .prepare(
-      `SELECT * FROM projects
+      `SELECT * FROM projects${where}
        ORDER BY
          CASE priority WHEN 'HIGH' THEN 0 WHEN 'NORMAL' THEN 1 ELSE 2 END,
          needs_attention DESC,
          updated_at DESC`,
     )
     .all<ProjectRow>();
-  return (results ?? []).map(rowToProject);
+  const projects = (results ?? []).map(rowToProject);
+  // Secondary name-heuristic safety net (category may not be set yet).
+  return filterOutArchived(projects, includeArchive);
 }
 
 export async function getProject(

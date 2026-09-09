@@ -1,3 +1,4 @@
+import { sqlExcludeArchivedProjects } from "../../src/lib/archive";
 import { applyTaskStatusTransition } from "../../src/lib/domain";
 import type {
   CreateTaskParsed,
@@ -182,9 +183,21 @@ export type TaskWithProject = TaskDTO & {
 };
 
 /** Count OPEN tasks across all projects (no schema change). */
-export async function countOpenTasks(db: D1Database): Promise<number> {
+export async function countOpenTasks(
+  db: D1Database,
+  opts?: { includeArchive?: boolean },
+): Promise<number> {
+  const includeArchive = opts?.includeArchive ?? false;
+  const archiveClause = includeArchive
+    ? ""
+    : ` AND EXISTS (
+         SELECT 1 FROM projects p
+         WHERE p.id = tasks.project_id AND ${sqlExcludeArchivedProjects("p")}
+       )`;
   const row = await db
-    .prepare(`SELECT COUNT(*) AS n FROM tasks WHERE status = 'OPEN'`)
+    .prepare(
+      `SELECT COUNT(*) AS n FROM tasks WHERE status = 'OPEN'${archiveClause}`,
+    )
     .first<{ n: number }>();
   return Number(row?.n ?? 0);
 }
@@ -196,14 +209,19 @@ export async function countOpenTasks(db: D1Database): Promise<number> {
 export async function listOpenTasksAcrossProjects(
   db: D1Database,
   limit = 100,
+  opts?: { includeArchive?: boolean },
 ): Promise<TaskWithProject[]> {
   const capped = Math.min(Math.max(1, Math.floor(limit)), 200);
+  const includeArchive = opts?.includeArchive ?? false;
+  const archiveClause = includeArchive
+    ? ""
+    : ` AND ${sqlExcludeArchivedProjects("p")}`;
   const { results } = await db
     .prepare(
       `SELECT t.*, p.name AS project_name
        FROM tasks t
        JOIN projects p ON p.id = t.project_id
-       WHERE t.status = 'OPEN'
+       WHERE t.status = 'OPEN'${archiveClause}
        ORDER BY t.created_at DESC
        LIMIT ?`,
     )
@@ -218,17 +236,21 @@ export async function listOpenTasksAcrossProjects(
 /** All tasks (any status) with project name — for first-class Tasks page. */
 export async function listTasksAcrossProjects(
   db: D1Database,
-  args?: { status?: TaskStatus; limit?: number },
+  args?: { status?: TaskStatus; limit?: number; includeArchive?: boolean },
 ): Promise<TaskWithProject[]> {
   const capped = Math.min(Math.max(1, Math.floor(args?.limit ?? 200)), 500);
   const status = args?.status;
+  const includeArchive = args?.includeArchive ?? false;
+  const archiveClause = includeArchive
+    ? ""
+    : ` AND ${sqlExcludeArchivedProjects("p")}`;
   if (status) {
     const { results } = await db
       .prepare(
         `SELECT t.*, p.name AS project_name
          FROM tasks t
          JOIN projects p ON p.id = t.project_id
-         WHERE t.status = ?
+         WHERE t.status = ?${archiveClause}
          ORDER BY
            CASE t.status WHEN 'OPEN' THEN 0 ELSE 1 END,
            t.created_at DESC
@@ -241,11 +263,15 @@ export async function listTasksAcrossProjects(
       project_name: row.project_name,
     }));
   }
+  const where = includeArchive
+    ? ""
+    : ` WHERE ${sqlExcludeArchivedProjects("p")}`;
   const { results } = await db
     .prepare(
       `SELECT t.*, p.name AS project_name
        FROM tasks t
        JOIN projects p ON p.id = t.project_id
+       ${where}
        ORDER BY
          CASE t.status WHEN 'OPEN' THEN 0 ELSE 1 END,
          t.position ASC,

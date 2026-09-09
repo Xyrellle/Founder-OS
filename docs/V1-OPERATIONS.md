@@ -110,3 +110,19 @@ Costs can rise if traffic, D1 size, or Access seats change — monitor Cloudflar
 - No AI, categories productization, calendar, reminders, notifications, automations, integrations, templates, custom domain productization
 - Search is SQL `LIKE` (bounded), not full-text / vector
 - Production smoke / Access OTP still requires a browser session for authenticated API calls
+
+## Soft-archive (development history)
+
+Probe / acceptance projects (e.g. Phase2 Memory, Phase15 Acceptance, Phase6 Lifecycle Probe, Phase7 V1 Smoke) are soft-archived by setting `projects.category = '__archive'`. **Do not DELETE** rows or child entities.
+
+- Hidden by default from list/dashboard/search/resume aggregate APIs.
+- Include with `?includeArchive=1` or the Projects UI toggle “Show archived / development history”.
+- Helpers: `src/lib/archive.ts` (`isArchivedProject`, `filterOutArchived`, `sqlExcludeArchivedProjects`).
+- Secondary safety net filters Phase*/Acceptance/Probe/Smoke names if category was not set.
+
+To archive another probe without UI:
+
+```sql
+UPDATE projects SET category = '__archive' WHERE name = '…';
+```
+

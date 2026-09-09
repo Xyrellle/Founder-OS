@@ -174,7 +174,7 @@ export default function ProjectForm({
 
       <div className="form-row two-col">
         <div className="form-row">
-          <label htmlFor="lifecycle_state">Lifecycle</label>
+          <label htmlFor="lifecycle_state">Status</label>
           <select
             id="lifecycle_state"
             name="lifecycle_state"
@@ -193,7 +193,7 @@ export default function ProjectForm({
           </select>
           {isCreate ? (
             <p id="lifecycle-help" className="field-help muted">
-              Defaults to Planning. Pause and Close use dedicated actions later.
+              Defaults to Planning. Pause and Finish use dedicated actions later.
             </p>
           ) : null}
         </div>

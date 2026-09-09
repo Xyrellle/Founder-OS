@@ -103,8 +103,7 @@ export default function SearchPage() {
         <div>
           <h1>Search</h1>
           <p className="page-subtitle">
-            Bounded text search across projects, notes, decisions, checkpoints,
-            tasks, and links.
+            Find projects, notes, decisions, checkpoints, tasks, and links.
           </p>
         </div>
       </div>

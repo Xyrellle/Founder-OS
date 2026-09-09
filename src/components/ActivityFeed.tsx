@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { ActivityEventDTO } from "../lib/activity";
+import { activityLabel } from "../lib/activityLabels";
 
 type ActivityFeedProps = {
   events: ActivityEventDTO[];
@@ -44,7 +45,7 @@ export default function ActivityFeed({
           {events.map((e) => (
             <li key={e.id} className="activity-item">
               <div className="activity-meta">
-                <span className="badge">{e.event_type}</span>
+                <span className="badge" title={e.event_type}>{activityLabel(e.event_type)}</span>
                 <time dateTime={e.created_at}>{formatWhen(e.created_at)}</time>
               </div>
               <div className="activity-summary">{e.summary}</div>

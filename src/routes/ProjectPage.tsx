@@ -38,12 +38,16 @@ import type {
 
 const TABS = [
   "Overview",
+  "Updates",
   "Decisions",
   "Notes",
   "Links",
   "Checkpoints",
   "Tasks",
 ] as const;
+
+/** Bounded timeline for Updates tab (project-scoped activity). */
+const UPDATES_ACTIVITY_LIMIT = 40;
 
 type Tab = (typeof TABS)[number];
 
@@ -95,7 +99,7 @@ export default function ProjectPage() {
         if (cancelled) return;
         setProject(data);
         const [activityResult, checkpointResult] = await Promise.allSettled([
-          fetchActivity({ projectId: id, limit: 8 }),
+          fetchActivity({ projectId: id, limit: UPDATES_ACTIVITY_LIMIT }),
           fetchCheckpoints(id),
         ]);
         if (cancelled) return;
@@ -120,7 +124,10 @@ export default function ProjectPage() {
   async function refreshActivity() {
     if (!id) return;
     try {
-      const events = await fetchActivity({ projectId: id, limit: 8 });
+      const events = await fetchActivity({
+        projectId: id,
+        limit: UPDATES_ACTIVITY_LIMIT,
+      });
       setActivity(events);
     } catch {
       /* non-fatal */
@@ -254,7 +261,7 @@ export default function ProjectPage() {
             ID <code>{project.id}</code>
             {savedAt ? ` · Saved ${savedAt}` : null}
             {isPaused ? " · PAUSED" : null}
-            {isClosed ? " · CLOSED" : null}
+            {isClosed ? " · Finished" : null}
           </p>
         </div>
         <div className="form-actions project-lifecycle-actions">
@@ -336,7 +343,7 @@ export default function ProjectPage() {
 
       {postCloseBanner && isClosed ? (
         <div className="info-banner card" role="status">
-          <strong>Project closed.</strong> Entities are preserved.
+          <strong>Project finished.</strong> Entities are preserved.
           <div className="form-actions" style={{ marginTop: "0.75rem" }}>
             <button
               type="button"
@@ -450,14 +457,24 @@ export default function ProjectPage() {
             </p>
             <div className="project-activity">
               <ActivityFeed
-                events={activity}
-                title="Recent project activity"
-                emptyMessage="No activity for this project yet."
+                events={activity.slice(0, 8)}
+                title="Recent updates"
+                emptyMessage="No updates for this project yet."
                 showProject={false}
                 compact
               />
             </div>
           </>
+        ) : null}
+        {tab === "Updates" ? (
+          <div className="project-updates card panel-card">
+            <ActivityFeed
+              events={activity}
+              title="Updates / Timeline"
+              emptyMessage="No updates yet — saves, checkpoints, and status changes will show here."
+              showProject={false}
+            />
+          </div>
         ) : null}
         {tab === "Decisions" ? <DecisionsPanel projectId={project.id} /> : null}
         {tab === "Notes" ? <NotesPanel projectId={project.id} /> : null}

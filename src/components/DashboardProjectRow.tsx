@@ -133,7 +133,7 @@ export default function DashboardProjectRow({
           {!compact && signal.kind === "attention" ? (
             <>
               {" "}
-              · lifecycle {p.lifecycle_state}
+              · status {p.lifecycle_state === "CLOSED" ? "Finished" : p.lifecycle_state}
             </>
           ) : null}
         </div>

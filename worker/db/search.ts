@@ -1,3 +1,4 @@
+import { sqlExcludeArchivedProjects } from "../../src/lib/archive";
 import {
   escapeLikePattern,
   snippetAround,
@@ -45,12 +46,17 @@ function pushResult(
 export async function runSearch(
   db: D1Database,
   query: SearchQueryInput,
+  opts?: { includeArchive?: boolean },
 ): Promise<SearchResultDTO[]> {
   const results: SearchResultDTO[] = [];
   const pattern = likeBind(query.q);
   const typeFilter = query.type;
   const projectFilter = query.projectId;
   const limit = query.limit;
+  const includeArchive = opts?.includeArchive ?? false;
+  const archiveClause = includeArchive
+    ? ""
+    : `AND ${sqlExcludeArchivedProjects("p")}`;
 
   const projectClause = projectFilter ? "AND p.id = ?" : "";
   const projectBinds = projectFilter ? [projectFilter] : [];
@@ -72,6 +78,7 @@ export async function runSearch(
         p.next_action LIKE ? ESCAPE '\\' OR
         IFNULL(p.category,'') LIKE ? ESCAPE '\\'
       )
+      ${archiveClause}
       ${projectFilter ? "AND p.id = ?" : ""}
       ORDER BY p.updated_at DESC
       LIMIT ?
@@ -108,7 +115,7 @@ export async function runSearch(
         IFNULL(n.title,'') LIKE ? ESCAPE '\\' OR
         n.body LIKE ? ESCAPE '\\'
       )
-      ${projectClause}
+      ${archiveClause} ${projectClause}
       ORDER BY n.updated_at DESC
       LIMIT ?
     `;
@@ -143,7 +150,7 @@ export async function runSearch(
         d.decision LIKE ? ESCAPE '\\' OR
         d.rationale LIKE ? ESCAPE '\\'
       )
-      ${projectClause}
+      ${archiveClause} ${projectClause}
       ORDER BY d.decided_at DESC
       LIMIT ?
     `;
@@ -183,7 +190,7 @@ export async function runSearch(
         c.unresolved_items LIKE ? ESCAPE '\\' OR
         c.exact_next_action LIKE ? ESCAPE '\\'
       )
-      ${projectClause}
+      ${archiveClause} ${projectClause}
       ORDER BY c.checkpoint_at DESC
       LIMIT ?
     `;
@@ -217,7 +224,7 @@ export async function runSearch(
       FROM tasks t
       JOIN projects p ON p.id = t.project_id
       WHERE t.title LIKE ? ESCAPE '\\'
-      ${projectClause}
+      ${archiveClause} ${projectClause}
       ORDER BY t.created_at DESC
       LIMIT ?
     `;
@@ -253,7 +260,7 @@ export async function runSearch(
         l.url LIKE ? ESCAPE '\\' OR
         l.kind LIKE ? ESCAPE '\\'
       )
-      ${projectClause}
+      ${archiveClause} ${projectClause}
       ORDER BY l.created_at DESC
       LIMIT ?
     `;

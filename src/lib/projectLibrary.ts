@@ -1,4 +1,5 @@
 import type { LifecycleState, Priority } from "./constants";
+import { filterOutArchived } from "./archive";
 import { LIFECYCLE_LABELS, PRIORITY_LABELS } from "./constants";
 import type { ProjectDTO } from "./validation";
 
@@ -87,6 +88,8 @@ export type ProjectLibraryFilters = {
   attention: LibraryAttentionFilter;
   priority: LibraryPriorityFilter;
   query: string;
+  /** When false (default), hide soft-archived / probe projects. */
+  includeArchive: boolean;
 };
 
 export const DEFAULT_LIBRARY_FILTERS: ProjectLibraryFilters = {
@@ -94,6 +97,7 @@ export const DEFAULT_LIBRARY_FILTERS: ProjectLibraryFilters = {
   attention: "ALL",
   priority: "ALL",
   query: "",
+  includeArchive: false,
 };
 
 const PRIORITY_RANK: Record<Priority, number> = {
@@ -131,7 +135,8 @@ export function filterProjects(
   filters: ProjectLibraryFilters,
 ): ProjectDTO[] {
   const q = normalizeQuery(filters.query);
-  return projects.filter((p) => {
+  const scoped = filterOutArchived(projects, filters.includeArchive);
+  return scoped.filter((p) => {
     if (
       filters.lifecycle !== "ALL" &&
       p.lifecycle_state !== filters.lifecycle
@@ -206,7 +211,8 @@ export function hasActiveLibraryFilters(
     filters.lifecycle !== "ALL" ||
     filters.attention !== "ALL" ||
     filters.priority !== "ALL" ||
-    normalizeQuery(filters.query).length > 0
+    normalizeQuery(filters.query).length > 0 ||
+    filters.includeArchive
   );
 }
 

@@ -32,7 +32,7 @@ export default function ProjectsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchProjects()
+    fetchProjects({ includeArchive: true })
       .then((list) => {
         if (!cancelled) setProjects(list);
       })
@@ -79,8 +79,7 @@ export default function ProjectsPage() {
         <div>
           <h1>Projects</h1>
           <p className="page-subtitle">
-            Full inventory across every lifecycle — including paused and closed.
-            Home stays the daily command center.
+            All your real projects and future plans.
           </p>
         </div>
         <div className="form-actions">
@@ -106,7 +105,7 @@ export default function ProjectsPage() {
             />
           </div>
           <div className="form-row">
-            <label htmlFor="library-lifecycle">Lifecycle</label>
+            <label htmlFor="library-lifecycle">Status</label>
             <select
               id="library-lifecycle"
               value={filters.lifecycle}
@@ -179,8 +178,17 @@ export default function ProjectsPage() {
         </div>
         <div className="library-controls-meta">
           <span className="muted">
-            Showing {visible.length} of {projects.length}
+            Showing {visible.length}
+            {filters.includeArchive ? ` of ${projects.length}` : null}
           </span>
+          <label className="library-archive-toggle muted">
+            <input
+              type="checkbox"
+              checked={filters.includeArchive}
+              onChange={(e) => updateFilter("includeArchive", e.target.checked)}
+            />{" "}
+            Show archived / development history
+          </label>
           {filtered || sort !== "updated_desc" ? (
             <button type="button" className="btn btn-sm" onClick={clearFilters}>
               Reset filters
@@ -191,7 +199,7 @@ export default function ProjectsPage() {
 
       {projects.length === 0 ? (
         <div className="empty-state card">
-          <p>Projects is your full inventory across every lifecycle.</p>
+          <p>Projects is your inventory of real work and future plans.</p>
           <p className="muted">
             Create a project to track current state, next action, notes, and
             decisions — then return here anytime.
@@ -203,7 +211,7 @@ export default function ProjectsPage() {
       ) : visible.length === 0 ? (
         <div className="empty-state card">
           <p>No projects match these filters.</p>
-          <p className="muted">Try clearing search or widening lifecycle.</p>
+          <p className="muted">Try clearing search or widening status.</p>
           <button type="button" className="btn" onClick={clearFilters}>
             Reset filters
           </button>

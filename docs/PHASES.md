@@ -110,3 +110,13 @@ Worker secrets configured: `TEAM_DOMAIN`, `POLICY_AUD`, `FOUNDER_EMAIL` (not com
 - Richer analytics
 - Optional AI assistance (explicitly out of core)
 - Categories / calendar / reminders / notifications / automations / integrations / templates / custom domain
+
+## Real project UX (post-V1.1; not a numbered Phase)
+
+- Soft-archive: reserved category `__archive` (`src/lib/archive.ts`) hides development / acceptance probes from normal Founder UI (Home, Projects default, Tasks, Notes, Resume, Search, activity). Rows are **not** deleted. Reveal via Projects toggle **Show archived / development history** or `?includeArchive=1`.
+- Name heuristic safety net: `/^(Phase\d|Phase \d|.*Acceptance|.*Probe|.*Smoke)/i` when category not yet set.
+- Friendly terminology: filter label **Status** (not Lifecycle); CLOSED displays as **Finished**; activity human labels in `src/lib/activityLabels.ts`.
+- Project detail: overview summary retained; **Updates** tab = bounded project-scoped activity timeline.
+- Work Areas: **deferred** (would need a new table; not required for V1 personal OS).
+- Optional real project **Founder OS** seeded when missing (no Phase probes recreated).
+

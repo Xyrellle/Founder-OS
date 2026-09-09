@@ -79,7 +79,7 @@ describe("statusSignalForProject", () => {
     ).toMatchObject({ emoji: "⚪", label: "Paused" });
     expect(
       statusSignalForProject({ needs_attention: false, lifecycle_state: "CLOSED" }),
-    ).toMatchObject({ emoji: "⚫", label: "Closed" });
+    ).toMatchObject({ emoji: "⚫", label: "Finished" });
   });
 });
 

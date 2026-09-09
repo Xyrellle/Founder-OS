@@ -1,4 +1,5 @@
 import type { LifecycleState, Priority } from "./constants";
+import { filterOutArchived } from "./archive";
 import { LIFECYCLE_LABELS, PRIORITY_LABELS } from "./constants";
 import type { ActivityEventDTO } from "./activity";
 import type {
@@ -44,7 +45,7 @@ const LIFECYCLE_STATUS: Record<
   ONGOING: { emoji: "🔵", label: "Ongoing" },
   EXPERIMENTAL: { emoji: "🟣", label: "Experimental" },
   PAUSED: { emoji: "⚪", label: "Paused" },
-  CLOSED: { emoji: "⚫", label: "Closed" },
+  CLOSED: { emoji: "⚫", label: "Finished" },
 };
 
 /**
@@ -196,7 +197,9 @@ function notInIds(projects: ProjectDTO[], ids: Set<string>): ProjectDTO[] {
  */
 export function groupProjectsForDashboard(
   projects: ProjectDTO[],
+  opts?: { includeArchive?: boolean },
 ): DashboardGrouping {
+  projects = filterOutArchived(projects, opts?.includeArchive ?? false);
   const counts: DashboardCounts = {
     active: 0,
     planning: 0,
@@ -348,13 +351,23 @@ export function buildDashboardPayload(args: {
   activityLimit?: number;
   openTaskCount?: number;
   recentOpenTasks?: RecentOpenTaskItem[];
+  includeArchive?: boolean;
 }): DashboardPayload {
-  const grouping = groupProjectsForDashboard(args.projects);
+  const includeArchive = args.includeArchive ?? false;
+  const grouping = groupProjectsForDashboard(args.projects, { includeArchive });
+  const resumeItems = filterOutArchived(
+    args.resumeItems.map((i) => i.project),
+    includeArchive,
+  );
+  const resumeIdSet = new Set(resumeItems.map((p) => p.id));
+  const filteredResume = args.resumeItems.filter((i) =>
+    resumeIdSet.has(i.project.id),
+  );
   const activityCap = args.activityLimit ?? 6;
   return {
     ...grouping,
     resumePreview: buildResumePreview(
-      args.resumeItems,
+      filteredResume,
       args.resumeLimit ?? 5,
     ),
     recentActivity: args.recentActivity.slice(0, activityCap),

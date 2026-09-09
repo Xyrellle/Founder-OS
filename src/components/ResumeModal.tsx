@@ -53,7 +53,7 @@ export default function ResumeModal({
         {error ? <div className="error-banner">{error}</div> : null}
         <form className="form-grid" onSubmit={handleSubmit}>
           <div className="form-row">
-            <label htmlFor="resume-lifecycle">Lifecycle</label>
+            <label htmlFor="resume-lifecycle">Status</label>
             <select
               id="resume-lifecycle"
               value={lifecycle}

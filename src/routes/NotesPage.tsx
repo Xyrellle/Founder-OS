@@ -47,7 +47,7 @@ export default function NotesPage() {
         <div>
           <h1>Notes</h1>
           <p className="page-subtitle">
-            Recent notes across projects — open a project to edit.
+            Notes and research across your projects.
           </p>
         </div>
       </div>

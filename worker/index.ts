@@ -10,6 +10,7 @@ import {
   listOpenTasksAcrossProjects,
   listTasksAcrossProjects,
 } from "./db/tasks";
+import { parseIncludeArchive } from "../src/lib/archive";
 import { buildDashboardPayload } from "../src/lib/dashboard";
 import { parseSearchParams } from "../src/lib/search";
 import { handleProjects } from "./routes/projects";
@@ -33,9 +34,12 @@ export default {
 
     const path = url.pathname.replace(/^\/api\/?/, "");
     const parts = path.split("/").filter(Boolean);
+    const includeArchive = parseIncludeArchive(
+      url.searchParams.get("includeArchive"),
+    );
 
     if (parts[0] === "projects") {
-      return handleProjects(request, env, parts);
+      return handleProjects(request, env, parts, { includeArchive });
     }
 
     if (parts[0] === "dashboard" && parts.length === 1) {
@@ -57,11 +61,11 @@ export default {
       }
       const [projects, resumeItems, recentActivity, openTaskCount, openTasks] =
         await Promise.all([
-          listProjects(env.DB),
-          listResumeItems(env.DB),
-          listActivityEvents(env.DB, { limit: activityLimit }),
-          countOpenTasks(env.DB),
-          listOpenTasksAcrossProjects(env.DB, 8),
+          listProjects(env.DB, { includeArchive }),
+          listResumeItems(env.DB, { includeArchive }),
+          listActivityEvents(env.DB, { limit: activityLimit, includeArchive }),
+          countOpenTasks(env.DB, { includeArchive }),
+          listOpenTasksAcrossProjects(env.DB, 8, { includeArchive }),
         ]);
       const dashboard = buildDashboardPayload({
         projects,
@@ -69,6 +73,7 @@ export default {
         recentActivity,
         activityLimit,
         openTaskCount,
+        includeArchive,
         recentOpenTasks: openTasks.map((t) => ({
           id: t.id,
           project_id: t.project_id,
@@ -107,7 +112,11 @@ export default {
         }
         limit = Math.min(Math.floor(n), 500);
       }
-      const tasks = await listTasksAcrossProjects(env.DB, { status, limit });
+      const tasks = await listTasksAcrossProjects(env.DB, {
+        status,
+        limit,
+        includeArchive,
+      });
       return Response.json({ tasks });
     }
 
@@ -127,7 +136,9 @@ export default {
         }
         limit = Math.min(Math.floor(n), 500);
       }
-      const notes = await listNotesAcrossProjects(env.DB, limit);
+      const notes = await listNotesAcrossProjects(env.DB, limit, {
+        includeArchive,
+      });
       return Response.json({ notes });
     }
 
@@ -135,7 +146,7 @@ export default {
       if (request.method !== "GET") {
         return Response.json({ error: "Method not allowed" }, { status: 405 });
       }
-      const items = await listResumeItems(env.DB);
+      const items = await listResumeItems(env.DB, { includeArchive });
       return Response.json({ items });
     }
 
@@ -150,7 +161,7 @@ export default {
           { status: 400 },
         );
       }
-      const results = await runSearch(env.DB, parsed.data);
+      const results = await runSearch(env.DB, parsed.data, { includeArchive });
       return Response.json({ results, q: parsed.data.q });
     }
 
@@ -171,7 +182,11 @@ export default {
         }
         limit = Math.min(Math.floor(n), 100);
       }
-      const events = await listActivityEvents(env.DB, { limit, projectId });
+      const events = await listActivityEvents(env.DB, {
+        limit,
+        projectId,
+        includeArchive,
+      });
       return Response.json({ events });
     }
 

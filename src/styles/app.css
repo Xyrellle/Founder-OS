@@ -2157,3 +2157,20 @@ textarea {
     border-top: 0;
   }
 }
+
+
+.library-archive-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.library-archive-toggle input {
+  margin: 0;
+}
+
+.project-updates {
+  margin-top: 0.5rem;
+}

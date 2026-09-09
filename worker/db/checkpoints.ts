@@ -9,6 +9,7 @@ import type {
 } from "../../src/lib/validation";
 import { getProject, rowToProject, type ProjectRow } from "./projects";
 import { generateId, nowIso } from "./ids";
+import { sqlExcludeArchivedProjects } from "../../src/lib/archive";
 
 export type CheckpointRow = {
   id: string;
@@ -214,11 +215,16 @@ export async function listLatestCheckpointsByProjectIds(
 
 export async function listResumeItems(
   db: D1Database,
+  opts?: { includeArchive?: boolean },
 ): Promise<ResumeItemDTO[]> {
+  const includeArchive = opts?.includeArchive ?? false;
+  const archiveClause = includeArchive
+    ? ""
+    : ` AND ${sqlExcludeArchivedProjects("projects")}`;
   const { results: projects } = await db
     .prepare(
       `SELECT * FROM projects
-       WHERE lifecycle_state = 'PAUSED'
+       WHERE lifecycle_state = 'PAUSED'${archiveClause}
        ORDER BY paused_at DESC, updated_at DESC`,
     )
     .all<ProjectRow>();

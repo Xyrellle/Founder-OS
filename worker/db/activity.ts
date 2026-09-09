@@ -3,6 +3,7 @@ import type {
   ActivityEventType,
   PlannedActivityEvent,
 } from "../../src/lib/activity";
+import { sqlExcludeArchivedProjects } from "../../src/lib/archive";
 import { generateId, nowIso } from "./ids";
 
 export type ActivityRow = {
@@ -85,9 +86,10 @@ export async function logActivityEvents(
 
 export async function listActivityEvents(
   db: D1Database,
-  opts: { limit?: number; projectId?: string } = {},
+  opts: { limit?: number; projectId?: string; includeArchive?: boolean } = {},
 ): Promise<ActivityEventDTO[]> {
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100);
+  const includeArchive = opts.includeArchive ?? false;
   if (opts.projectId) {
     const { results } = await db
       .prepare(
@@ -103,11 +105,15 @@ export async function listActivityEvents(
     return (results ?? []).map(rowToActivity);
   }
 
+  const archiveClause = includeArchive
+    ? ""
+    : ` WHERE (a.project_id IS NULL OR (${sqlExcludeArchivedProjects("p")}))`;
   const { results } = await db
     .prepare(
       `SELECT a.*, p.name AS project_name
        FROM activity_events a
        LEFT JOIN projects p ON p.id = a.project_id
+       ${archiveClause}
        ORDER BY a.created_at DESC
        LIMIT ?`,
     )

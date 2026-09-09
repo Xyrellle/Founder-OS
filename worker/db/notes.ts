@@ -1,3 +1,4 @@
+import { sqlExcludeArchivedProjects } from "../../src/lib/archive";
 import type {
   CreateNoteParsed,
   NoteDTO,
@@ -108,13 +109,19 @@ export type NoteWithProject = NoteDTO & {
 export async function listNotesAcrossProjects(
   db: D1Database,
   limit = 200,
+  opts?: { includeArchive?: boolean },
 ): Promise<NoteWithProject[]> {
   const capped = Math.min(Math.max(1, Math.floor(limit)), 500);
+  const includeArchive = opts?.includeArchive ?? false;
+  const where = includeArchive
+    ? ""
+    : ` WHERE ${sqlExcludeArchivedProjects("p")}`;
   const { results } = await db
     .prepare(
       `SELECT n.*, p.name AS project_name
        FROM notes n
        JOIN projects p ON p.id = n.project_id
+       ${where}
        ORDER BY n.updated_at DESC
        LIMIT ?`,
     )

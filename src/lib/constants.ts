@@ -21,7 +21,7 @@ export const LIFECYCLE_LABELS: Record<LifecycleState, string> = {
   ONGOING: "Ongoing",
   EXPERIMENTAL: "Experimental",
   PAUSED: "Paused",
-  CLOSED: "Closed",
+  CLOSED: "Finished",
 };
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
