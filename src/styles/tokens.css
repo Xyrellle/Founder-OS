@@ -1,0 +1,88 @@
+:root {
+  --bg: #0e1110;
+  --bg-elevated: #161a18;
+  --bg-hover: #1c221f;
+  --border: #2a322e;
+  --border-strong: #3a453f;
+  --text: #f2efe8;
+  --text-muted: #9aa39c;
+  --text-dim: #6b746e;
+  --accent: #34d399;
+  --accent-soft: #6ee7b7;
+  --accent-dim: rgba(52, 211, 153, 0.12);
+  --danger: #f87171;
+  --warning: #fbbf24;
+  --priority-high: #f87171;
+  --priority-normal: #9aa39c;
+  --priority-low: #6b746e;
+  --radius: 6px;
+  --font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --max-width: 960px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent-soft);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-3);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 1.35rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+}

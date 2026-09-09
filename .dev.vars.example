@@ -1,0 +1,5 @@
+# Local-only. Copy to .dev.vars (gitignored).
+# NEVER set FOUNDER_OS_DEV_AUTH_BYPASS=1 in production / remote vars.
+FOUNDER_OS_DEV_AUTH_BYPASS=1
+# TEAM_DOMAIN=https://your-team.cloudflareaccess.com
+# POLICY_AUD=your-access-application-aud-tag
