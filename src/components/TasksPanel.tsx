@@ -79,6 +79,46 @@ export default function TasksPanel({
     }
   }
 
+  const open = (tasks ?? []).filter((t) => t.status === "OPEN");
+  const done = (tasks ?? []).filter((t) => t.status === "DONE");
+
+  function renderTask(task: TaskDTO) {
+    return (
+      <li key={task.id} className="card item-card item-card-compact">
+        <div className="item-card-head">
+          <strong
+            style={{
+              textDecoration:
+                task.status === "DONE" ? "line-through" : undefined,
+              opacity: task.status === "DONE" ? 0.7 : 1,
+            }}
+          >
+            {task.title}
+          </strong>
+          <Badge>{task.status}</Badge>
+        </div>
+        <div className="form-actions">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => toggleDone(task)}
+          >
+            {task.status === "DONE" ? "Reopen" : "Complete"}
+          </button>
+          {task.status === "OPEN" ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => promote(task)}
+            >
+              Set as next
+            </button>
+          ) : null}
+        </div>
+      </li>
+    );
+  }
+
   return (
     <div className="panel-stack">
       {error ? <div className="error-banner">{error}</div> : null}
@@ -105,40 +145,28 @@ export default function TasksPanel({
       ) : tasks.length === 0 ? (
         <div className="empty-state">No tasks yet.</div>
       ) : (
-        <ul className="item-list">
-          {tasks.map((task) => (
-            <li key={task.id} className="card item-card">
-              <div className="item-card-head">
-                <strong
-                  style={{
-                    textDecoration:
-                      task.status === "DONE" ? "line-through" : undefined,
-                    opacity: task.status === "DONE" ? 0.7 : 1,
-                  }}
-                >
-                  {task.title}
-                </strong>
-                <Badge>{task.status}</Badge>
-              </div>
-              <div className="form-actions">
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => toggleDone(task)}
-                >
-                  {task.status === "DONE" ? "Reopen" : "Complete"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => promote(task)}
-                >
-                  Promote to next action
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          <section className="task-section" aria-label="Open tasks">
+            <h3 className="task-section-title">
+              Open <span className="muted">({open.length})</span>
+            </h3>
+            {open.length === 0 ? (
+              <p className="muted empty-state-compact">No open tasks.</p>
+            ) : (
+              <ul className="item-list">{open.map(renderTask)}</ul>
+            )}
+          </section>
+          <section className="task-section" aria-label="Done tasks">
+            <h3 className="task-section-title">
+              Done <span className="muted">({done.length})</span>
+            </h3>
+            {done.length === 0 ? (
+              <p className="muted empty-state-compact">No completed tasks.</p>
+            ) : (
+              <ul className="item-list">{done.map(renderTask)}</ul>
+            )}
+          </section>
+        </>
       )}
     </div>
   );

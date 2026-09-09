@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createDecision, fetchDecisions } from "../lib/api";
+import { formatFriendlyDate } from "../lib/activityLabels";
 import type { DecisionDTO } from "../lib/validation";
 
 type DecisionsPanelProps = {
@@ -37,6 +38,7 @@ export default function DecisionsPanel({ projectId }: DecisionsPanelProps) {
   }, [projectId]);
 
   const current = (decisions ?? []).filter((d) => d.status === "CURRENT");
+  const superseded = (decisions ?? []).filter((d) => d.status === "SUPERSEDED");
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -59,6 +61,24 @@ export default function DecisionsPanel({ projectId }: DecisionsPanelProps) {
     } finally {
       setSaving(false);
     }
+  }
+
+  function renderDecision(d: DecisionDTO) {
+    return (
+      <li key={d.id} className="card item-card item-card-compact">
+        <div className="item-card-head">
+          <strong>{d.title}</strong>
+          <span className={`badge badge-status-${d.status}`}>
+            {d.status === "CURRENT" ? "Current" : "Superseded"}
+          </span>
+        </div>
+        <p className="item-body">{d.decision}</p>
+        {d.rationale ? (
+          <p className="muted">Rationale: {d.rationale}</p>
+        ) : null}
+        <p className="muted">Decided {formatFriendlyDate(d.decided_at)}</p>
+      </li>
+    );
   }
 
   return (
@@ -122,26 +142,26 @@ export default function DecisionsPanel({ projectId }: DecisionsPanelProps) {
       ) : decisions.length === 0 ? (
         <div className="empty-state">No decisions yet.</div>
       ) : (
-        <ul className="item-list">
-          {decisions.map((d) => (
-            <li key={d.id} className="card item-card">
-              <div className="item-card-head">
-                <strong>{d.title}</strong>
-                <span className={`badge badge-status-${d.status}`}>{d.status}</span>
-              </div>
-              <p className="item-body">{d.decision}</p>
-              {d.rationale ? (
-                <p className="muted">Rationale: {d.rationale}</p>
-              ) : null}
-              <p className="muted">
-                Decided {new Date(d.decided_at).toLocaleString()}
-                {d.supersedes_decision_id
-                  ? ` · supersedes ${d.supersedes_decision_id.slice(0, 8)}…`
-                  : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <>
+          <section aria-label="Current decisions">
+            <h3 className="task-section-title">
+              Current <span className="muted">({current.length})</span>
+            </h3>
+            {current.length === 0 ? (
+              <p className="muted empty-state-compact">No current decisions.</p>
+            ) : (
+              <ul className="item-list">{current.map(renderDecision)}</ul>
+            )}
+          </section>
+          {superseded.length > 0 ? (
+            <section aria-label="Superseded decisions">
+              <h3 className="task-section-title">
+                Superseded <span className="muted">({superseded.length})</span>
+              </h3>
+              <ul className="item-list">{superseded.map(renderDecision)}</ul>
+            </section>
+          ) : null}
+        </>
       )}
     </div>
   );

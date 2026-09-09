@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { NOTE_KIND_LABELS, NOTE_KINDS, type NoteKind } from "../lib/constants";
 import { createNote, fetchNotes, updateNote } from "../lib/api";
+import { formatUpdatedLabel } from "../lib/activityLabels";
 import type { NoteDTO } from "../lib/validation";
 import Badge from "./Badge";
 
@@ -132,7 +133,7 @@ export default function NotesPanel({ projectId }: NotesPanelProps) {
       ) : (
         <ul className="item-list">
           {notes.map((n) => (
-            <li key={n.id} className="card item-card">
+            <li key={n.id} className="card item-card item-card-compact">
               <div className="item-card-head">
                 <strong>{n.title || "Untitled"}</strong>
                 <Badge>{NOTE_KIND_LABELS[n.kind]}</Badge>
@@ -147,7 +148,7 @@ export default function NotesPanel({ projectId }: NotesPanelProps) {
                   Edit
                 </button>
                 <span className="muted">
-                  Updated {new Date(n.updated_at).toLocaleString()}
+                  {formatUpdatedLabel(n.updated_at)}
                 </span>
               </div>
             </li>

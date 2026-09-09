@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import ActivityFeed from "../components/ActivityFeed";
+import Badge from "../components/Badge";
 import CheckpointsPanel from "../components/CheckpointsPanel";
 import CloseModal from "../components/CloseModal";
 import DecisionsPanel from "../components/DecisionsPanel";
@@ -8,6 +8,7 @@ import LinksPanel from "../components/LinksPanel";
 import NotesPanel from "../components/NotesPanel";
 import PauseModal from "../components/PauseModal";
 import ProjectForm, { type ProjectFormValues } from "../components/ProjectForm";
+import ProjectUpdatesPanel from "../components/ProjectUpdatesPanel";
 import ReopenModal from "../components/ReopenModal";
 import ResumeModal from "../components/ResumeModal";
 import TasksPanel from "../components/TasksPanel";
@@ -24,6 +25,11 @@ import {
 } from "../lib/api";
 import type { ActivityEventDTO } from "../lib/activity";
 import {
+  formatFriendlyDate,
+  formatUpdatedLabel,
+} from "../lib/activityLabels";
+import { LIFECYCLE_LABELS, PRIORITY_LABELS } from "../lib/constants";
+import {
   formatStatusLabel,
   statusSignalForProject,
 } from "../lib/dashboard";
@@ -39,15 +45,15 @@ import type {
 const TABS = [
   "Overview",
   "Updates",
-  "Decisions",
-  "Notes",
-  "Links",
-  "Checkpoints",
   "Tasks",
+  "Notes",
+  "Decisions",
+  "Checkpoints",
+  "Links",
 ] as const;
 
 /** Bounded timeline for Updates tab (project-scoped activity). */
-const UPDATES_ACTIVITY_LIMIT = 40;
+const UPDATES_ACTIVITY_LIMIT = 80;
 
 type Tab = (typeof TABS)[number];
 
@@ -56,6 +62,11 @@ function tabFromParam(raw: string | null): Tab {
     return raw as Tab;
   }
   return "Overview";
+}
+
+function displayOrDash(text: string): string {
+  const t = text.trim();
+  return t || "—";
 }
 
 export default function ProjectPage() {
@@ -70,6 +81,8 @@ export default function ProjectPage() {
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(() => tabFromParam(searchParams.get("tab")));
+  const [editing, setEditing] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
@@ -92,8 +105,9 @@ export default function ProjectPage() {
     setProject(null);
     setActivity([]);
     setLatestCheckpoint(null);
+    setEditing(false);
+    setShowDetails(false);
 
-    // Load project first so secondary failures do not blank the page.
     fetchProject(id)
       .then(async (data) => {
         if (cancelled) return;
@@ -160,6 +174,7 @@ export default function ProjectPage() {
     });
     setProject(updated);
     setSavedAt(new Date().toLocaleTimeString());
+    setEditing(false);
     void refreshActivity();
   }
 
@@ -227,7 +242,7 @@ export default function ProjectPage() {
         </div>
         <div className="form-actions">
           <Link to="/projects" className="btn btn-primary">
-            Back to library
+            Back to Projects
           </Link>
           <Link to="/" className="btn">
             Home
@@ -251,20 +266,67 @@ export default function ProjectPage() {
     isClosed && !hasRecentCheckpoint(latestCheckpoint?.checkpoint_at);
   const signal = statusSignalForProject(project);
   const statusText = formatStatusLabel(signal);
+  const lifecycleLabel =
+    LIFECYCLE_LABELS[project.lifecycle_state] ?? project.lifecycle_state;
 
   return (
     <>
-      <div className="page-header">
-        <div>
+      <div className="page-header project-page-header">
+        <div className="project-page-header-main">
           <h1>{project.name}</h1>
-          <p className="page-subtitle">
-            ID <code>{project.id}</code>
+          {project.short_description.trim() ? (
+            <p className="page-subtitle project-short-desc">
+              {project.short_description.trim()}
+            </p>
+          ) : (
+            <p className="page-subtitle muted">No short description</p>
+          )}
+          <div className="project-header-badges" aria-label="Project status">
+            <span
+              className={`status-signal status-${signal.key}`}
+              title={statusText}
+              aria-label={statusText}
+            >
+              <span className="status-dot" aria-hidden="true" />
+              <span className="status-emoji" aria-hidden="true">
+                {signal.emoji}
+              </span>
+              <span className="status-label">{signal.label}</span>
+            </span>
+            <Badge kind="lifecycle" value={project.lifecycle_state}>
+              {lifecycleLabel}
+            </Badge>
+            <Badge kind="priority" value={project.priority}>
+              {PRIORITY_LABELS[project.priority]}
+            </Badge>
+            {project.needs_attention && signal.kind !== "attention" ? (
+              <Badge kind="attention">Needs attention</Badge>
+            ) : null}
+          </div>
+          <p className="project-header-meta muted">
+            {formatUpdatedLabel(project.updated_at)}
             {savedAt ? ` · Saved ${savedAt}` : null}
-            {isPaused ? " · PAUSED" : null}
-            {isClosed ? " · Finished" : null}
+            {isPaused && project.paused_at
+              ? ` · Paused ${formatFriendlyDate(project.paused_at)}`
+              : null}
+            {isClosed && project.closed_at
+              ? ` · Finished ${formatFriendlyDate(project.closed_at)}`
+              : null}
           </p>
         </div>
         <div className="form-actions project-lifecycle-actions">
+          {!editing ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setEditing(true);
+                setTab("Overview");
+              }}
+            >
+              Edit
+            </button>
+          ) : null}
           {isOperational ? (
             <>
               <button
@@ -279,7 +341,7 @@ export default function ProjectPage() {
                 className="btn btn-danger-outline"
                 onClick={() => setCloseOpen(true)}
               >
-                Close
+                Finish
               </button>
             </>
           ) : null}
@@ -297,47 +359,50 @@ export default function ProjectPage() {
                 className="btn btn-danger-outline"
                 onClick={() => setCloseOpen(true)}
               >
-                Close
+                Finish
               </button>
             </>
           ) : null}
           {isClosed ? (
-            <>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => setReopenOpen(true)}
-              >
-                Reopen
-              </button>
-              <button
-                type="button"
-                className="btn"
-                disabled={exportBusy}
-                onClick={() => void handleMarkdownExport()}
-              >
-                {exportBusy ? "Exporting…" : "Export Markdown"}
-              </button>
-            </>
-          ) : (
             <button
               type="button"
-              className="btn"
-              disabled={exportBusy}
-              onClick={() => void handleMarkdownExport()}
+              className="btn btn-primary"
+              onClick={() => setReopenOpen(true)}
             >
-              {exportBusy ? "Exporting…" : "Export as Markdown"}
+              Reopen
             </button>
-          )}
+          ) : null}
+          <button
+            type="button"
+            className="btn"
+            disabled={exportBusy}
+            onClick={() => void handleMarkdownExport()}
+          >
+            {exportBusy ? "Exporting…" : "Export Markdown"}
+          </button>
           <button
             type="button"
             className="btn"
             onClick={() => navigate("/projects")}
           >
-            Back to library
+            Back to Projects
           </button>
         </div>
       </div>
+
+      <details
+        className="project-more-details"
+        open={showDetails}
+        onToggle={(e) => setShowDetails((e.target as HTMLDetailsElement).open)}
+      >
+        <summary>More details</summary>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          ID <code>{project.id}</code>
+          {project.category && project.category !== "__archive" ? (
+            <> · Category {project.category}</>
+          ) : null}
+        </p>
+      </details>
 
       {error ? <div className="error-banner">{error}</div> : null}
 
@@ -386,15 +451,15 @@ export default function ProjectPage() {
         <dl className="project-summary-grid">
           <div>
             <dt>Goal</dt>
-            <dd>{project.objective.trim() || "—"}</dd>
+            <dd>{displayOrDash(project.objective)}</dd>
           </div>
           <div>
-            <dt>Where it is now</dt>
-            <dd>{project.current_state.trim() || "—"}</dd>
+            <dt>Where now</dt>
+            <dd>{displayOrDash(project.current_state)}</dd>
           </div>
           <div>
-            <dt>What to do next</dt>
-            <dd>{project.next_action.trim() || "—"}</dd>
+            <dt>What next</dt>
+            <dd>{displayOrDash(project.next_action)}</dd>
           </div>
           {project.blocker.trim() ? (
             <div>
@@ -421,7 +486,7 @@ export default function ProjectPage() {
         </dl>
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Project sections">
+      <div className="tabs tabs-scroll" role="tablist" aria-label="Project sections">
         {TABS.map((t) => (
           <button
             key={t}
@@ -438,47 +503,109 @@ export default function ProjectPage() {
 
       <div className="tab-panel" role="tabpanel">
         {tab === "Overview" ? (
-          <>
-            <ProjectForm
-              key={project.updated_at}
-              initial={project}
-              submitLabel="Save changes"
-              onSubmit={handleSubmit}
-              onCancel={() => navigate("/projects")}
-              excludeLifecycle={["PAUSED", "CLOSED"]}
-              lifecycleLocked={isClosed}
-              onPauseIntent={
-                isOperational ? () => setPauseOpen(true) : undefined
-              }
-            />
-            <p className="muted" style={{ marginTop: "1rem" }}>
-              paused_at: {project.paused_at ?? "—"} · closed_at:{" "}
-              {project.closed_at ?? "—"} · updated: {project.updated_at}
-            </p>
-            <div className="project-activity">
-              <ActivityFeed
-                events={activity.slice(0, 8)}
-                title="Recent updates"
-                emptyMessage="No updates for this project yet."
-                showProject={false}
-                compact
+          editing ? (
+            <div className="project-edit-panel">
+              <div className="project-edit-panel-head">
+                <h2 className="sr-only">Edit project</h2>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setEditing(false)}
+                >
+                  Cancel edit
+                </button>
+              </div>
+              <ProjectForm
+                key={project.updated_at}
+                initial={project}
+                submitLabel="Save changes"
+                onSubmit={handleSubmit}
+                onCancel={() => setEditing(false)}
+                excludeLifecycle={["PAUSED", "CLOSED"]}
+                lifecycleLocked={isClosed}
+                onPauseIntent={
+                  isOperational ? () => setPauseOpen(true) : undefined
+                }
               />
             </div>
-          </>
+          ) : (
+            <div className="project-overview-read panel-stack">
+              <section className="card overview-read-card">
+                <div className="overview-read-head">
+                  <h2>Overview</h2>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setEditing(true)}
+                  >
+                    Edit project
+                  </button>
+                </div>
+                <dl className="overview-read-grid">
+                  <div>
+                    <dt>Goal</dt>
+                    <dd>{displayOrDash(project.objective)}</dd>
+                  </div>
+                  <div>
+                    <dt>Where now</dt>
+                    <dd>{displayOrDash(project.current_state)}</dd>
+                  </div>
+                  <div>
+                    <dt>What next</dt>
+                    <dd>{displayOrDash(project.next_action)}</dd>
+                  </div>
+                  {project.blocker.trim() ? (
+                    <div>
+                      <dt>Blocker</dt>
+                      <dd>{project.blocker.trim()}</dd>
+                    </div>
+                  ) : null}
+                  <div>
+                    <dt>Short description</dt>
+                    <dd>{displayOrDash(project.short_description)}</dd>
+                  </div>
+                  <div>
+                    <dt>Category</dt>
+                    <dd>
+                      {project.category && project.category !== "__archive"
+                        ? project.category
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Priority</dt>
+                    <dd>{PRIORITY_LABELS[project.priority]}</dd>
+                  </div>
+                  <div>
+                    <dt>Status</dt>
+                    <dd>{lifecycleLabel}</dd>
+                  </div>
+                </dl>
+                <p className="muted overview-read-foot">
+                  {formatUpdatedLabel(project.updated_at)}
+                  {isPaused && project.paused_at
+                    ? ` · Paused ${formatFriendlyDate(project.paused_at)}`
+                    : null}
+                  {isClosed && project.closed_at
+                    ? ` · Finished ${formatFriendlyDate(project.closed_at)}`
+                    : null}
+                </p>
+              </section>
+            </div>
+          )
         ) : null}
-        {tab === "Updates" ? (
-          <div className="project-updates card panel-card">
-            <ActivityFeed
-              events={activity}
-              title="Updates / Timeline"
-              emptyMessage="No updates yet — saves, checkpoints, and status changes will show here."
-              showProject={false}
-            />
-          </div>
+        {tab === "Updates" ? <ProjectUpdatesPanel events={activity} /> : null}
+        {tab === "Tasks" ? (
+          <TasksPanel
+            projectId={project.id}
+            onProjectUpdated={(p) => {
+              setProject(p);
+              void refreshActivity();
+            }}
+          />
         ) : null}
-        {tab === "Decisions" ? <DecisionsPanel projectId={project.id} /> : null}
         {tab === "Notes" ? <NotesPanel projectId={project.id} /> : null}
-        {tab === "Links" ? <LinksPanel projectId={project.id} /> : null}
+        {tab === "Decisions" ? <DecisionsPanel projectId={project.id} /> : null}
         {tab === "Checkpoints" ? (
           <CheckpointsPanel
             projectId={project.id}
@@ -488,12 +615,7 @@ export default function ProjectPage() {
             }}
           />
         ) : null}
-        {tab === "Tasks" ? (
-          <TasksPanel
-            projectId={project.id}
-            onProjectUpdated={setProject}
-          />
-        ) : null}
+        {tab === "Links" ? <LinksPanel projectId={project.id} /> : null}
       </div>
 
       <PauseModal
@@ -525,7 +647,6 @@ export default function ProjectPage() {
         onClose={() => setReopenOpen(false)}
         onSubmit={handleReopen}
       />
-
     </>
   );
 }

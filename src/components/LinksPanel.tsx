@@ -152,7 +152,7 @@ export default function LinksPanel({ projectId }: LinksPanelProps) {
       ) : (
         <ul className="item-list">
           {links.map((link) => (
-            <li key={link.id} className="card item-card">
+            <li key={link.id} className="card item-card item-card-compact">
               <div className="item-card-head">
                 <strong>{link.label || LINK_KIND_LABELS[link.kind]}</strong>
                 <Badge>{LINK_KIND_LABELS[link.kind]}</Badge>

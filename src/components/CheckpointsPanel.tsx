@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createCheckpoint, fetchCheckpoints } from "../lib/api";
+import { formatFriendlyDate } from "../lib/activityLabels";
 import type { CheckpointDTO } from "../lib/validation";
 
 type CheckpointsPanelProps = {
@@ -125,11 +126,10 @@ export default function CheckpointsPanel({
       ) : (
         <ul className="item-list">
           {checkpoints.map((cp) => (
-            <li key={cp.id} className="card item-card">
+            <li key={cp.id} className="card item-card item-card-compact checkpoint-card">
               <div className="item-card-head">
-                <strong>
-                  {new Date(cp.checkpoint_at).toLocaleString()}
-                </strong>
+                <strong>Checkpoint · {formatFriendlyDate(cp.checkpoint_at)}</strong>
+                <span className="badge">Milestone</span>
               </div>
               {cp.summary ? <p className="item-body">{cp.summary}</p> : null}
               <dl className="kv-list">
