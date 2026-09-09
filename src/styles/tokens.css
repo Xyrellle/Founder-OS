@@ -1,4 +1,7 @@
-:root {
+/* Founder OS design tokens — dark (default) + light via [data-theme] */
+
+:root,
+[data-theme="dark"] {
   /* Surfaces — layered charcoal with deep green undertone */
   --surface-0: #0a0c0b;
   --surface-1: #121615;
@@ -24,6 +27,9 @@
   --accent-dim: rgba(52, 211, 153, 0.12);
   --accent-glow: rgba(52, 211, 153, 0.18);
 
+  --on-accent: #062218;
+  --on-accent-strong: #041810;
+
   --danger: #f87171;
   --warning: #fbbf24;
   --waiting: #fb923c;
@@ -33,6 +39,30 @@
   --priority-high: #f87171;
   --priority-normal: #9aa39c;
   --priority-low: #6b746e;
+
+  /* Chrome / overlays (theme-aware) */
+  --chrome-sidebar: rgba(10, 12, 11, 0.92);
+  --chrome-topbar: rgba(18, 22, 21, 0.72);
+  --chrome-mobile: rgba(18, 22, 21, 0.92);
+  --empty-bg: rgba(18, 22, 21, 0.4);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow-elevated: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --inset-highlight: rgba(255, 255, 255, 0.03);
+  --glow-secondary: rgba(16, 185, 129, 0.08);
+
+  /* Premium search field */
+  --search-inner: #0e1210;
+  --search-edge: #2a322e;
+  --search-edge-glow: rgba(52, 211, 153, 0.55);
+  --search-glow-soft: rgba(52, 211, 153, 0.16);
+  --search-glow-mid: rgba(16, 185, 129, 0.1);
+  --search-icon: #8a948c;
+
+  /* Theme toggle */
+  --toggle-track: #1a201d;
+  --toggle-ring: rgba(52, 211, 153, 0.35);
+  --toggle-orb: #e8fff5;
+  --toggle-orb-glow: rgba(52, 211, 153, 0.45);
 
   --radius: 8px;
   --radius-sm: 6px;
@@ -61,6 +91,67 @@
   --max-width: 1360px;
 
   --transition-fast: 120ms ease;
+  --transition-theme: 180ms ease;
+}
+
+[data-theme="light"] {
+  /* Soft warm gray page + layered neutrals */
+  --surface-0: #f3f0ea;
+  --surface-1: #faf8f4;
+  --surface-2: #efebe3;
+  --surface-3: #e4dfd6;
+
+  --bg: var(--surface-0);
+  --bg-elevated: var(--surface-1);
+  --bg-hover: var(--surface-2);
+
+  --border: #d5cfc4;
+  --border-strong: #b9b2a5;
+  --border-subtle: rgba(5, 150, 105, 0.12);
+
+  --text: #1a201d;
+  --text-muted: #5a635c;
+  --text-dim: #7a847c;
+
+  --accent: #059669;
+  --accent-soft: #10b981;
+  --accent-strong: #047857;
+  --accent-dim: rgba(5, 150, 105, 0.1);
+  --accent-glow: rgba(16, 185, 129, 0.14);
+
+  --on-accent: #062218;
+  --on-accent-strong: #041810;
+
+  --danger: #dc2626;
+  --warning: #d97706;
+  --waiting: #ea580c;
+  --ongoing: #2563eb;
+  --experimental: #9333ea;
+
+  --priority-high: #dc2626;
+  --priority-normal: #5a635c;
+  --priority-low: #7a847c;
+
+  --chrome-sidebar: rgba(250, 248, 244, 0.94);
+  --chrome-topbar: rgba(250, 248, 244, 0.82);
+  --chrome-mobile: rgba(250, 248, 244, 0.94);
+  --empty-bg: rgba(228, 223, 214, 0.45);
+  --overlay: rgba(26, 32, 29, 0.4);
+  --shadow-elevated: 0 8px 24px rgba(26, 32, 29, 0.12);
+  --inset-highlight: rgba(26, 32, 29, 0.04);
+  --glow-secondary: rgba(5, 150, 105, 0.08);
+
+  --search-inner: #ffffff;
+  --search-edge: #d5cfc4;
+  --search-edge-glow: rgba(5, 150, 105, 0.55);
+  --search-glow-soft: rgba(16, 185, 129, 0.18);
+  --search-glow-mid: rgba(5, 150, 105, 0.1);
+  --search-icon: #6b746e;
+
+  --toggle-track: #e4dfd6;
+  --toggle-ring: rgba(5, 150, 105, 0.4);
+  --toggle-orb: #ffffff;
+  --toggle-orb-glow: rgba(251, 191, 36, 0.35);
 }
 
 *,

@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { downloadBackup } from "../lib/api";
+import { useTheme } from "../components/ThemeProvider";
+import type { Theme } from "../lib/theme";
 
 export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneAt, setDoneAt] = useState<string | null>(null);
+  const { theme, setTheme } = useTheme();
 
   async function onExport() {
     setBusy(true);
@@ -20,6 +23,10 @@ export default function SettingsPage() {
     }
   }
 
+  function onAppearanceChange(next: Theme) {
+    setTheme(next);
+  }
+
   return (
     <>
       <div className="page-header">
@@ -30,6 +37,41 @@ export default function SettingsPage() {
           </p>
         </div>
       </div>
+
+      <section className="card settings-section panel-card">
+        <h2>Appearance</h2>
+        <p className="muted">
+          Choose a dark or light interface. Preference is saved on this device.
+        </p>
+        <div
+          className="appearance-options"
+          role="radiogroup"
+          aria-label="Appearance"
+        >
+          <label className={`appearance-option${theme === "dark" ? " selected" : ""}`}>
+            <input
+              type="radio"
+              name="appearance"
+              value="dark"
+              checked={theme === "dark"}
+              onChange={() => onAppearanceChange("dark")}
+            />
+            <span className="appearance-option-label">Dark</span>
+            <span className="appearance-option-hint muted">Charcoal command center</span>
+          </label>
+          <label className={`appearance-option${theme === "light" ? " selected" : ""}`}>
+            <input
+              type="radio"
+              name="appearance"
+              value="light"
+              checked={theme === "light"}
+              onChange={() => onAppearanceChange("light")}
+            />
+            <span className="appearance-option-label">Light</span>
+            <span className="appearance-option-hint muted">Warm neutrals + emerald accent</span>
+          </label>
+        </div>
+      </section>
 
       <section className="card settings-section panel-card">
         <h2>Projects visibility</h2>

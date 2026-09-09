@@ -26,6 +26,7 @@ import ResumeCenterPage from "./routes/ResumeCenterPage";
 import SearchPage from "./routes/SearchPage";
 import SettingsPage from "./routes/SettingsPage";
 import TasksPage from "./routes/TasksPage";
+import ThemeToggle from "./components/ThemeToggle";
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -212,6 +213,7 @@ function TopUtilityBar() {
         onClick={goSearch}
         aria-label="Open search"
       >
+        <span className="topbar-search-glow" aria-hidden="true" />
         <IconSearch className="topbar-search-icon" />
         <span className="topbar-search-placeholder">
           Search projects, notes, decisions…
@@ -219,11 +221,14 @@ function TopUtilityBar() {
         <kbd className="topbar-kbd">{hint}</kbd>
       </button>
 
-      <div className="topbar-identity" title="Founder">
-        <span className="topbar-avatar" aria-hidden="true">
-          F
-        </span>
-        <span className="topbar-identity-text">Founder</span>
+      <div className="topbar-trailing">
+        <ThemeToggle />
+        <div className="topbar-identity" title="Founder">
+          <span className="topbar-avatar" aria-hidden="true">
+            F
+          </span>
+          <span className="topbar-identity-text">Founder</span>
+        </div>
       </div>
     </header>
   );
