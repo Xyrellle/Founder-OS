@@ -40,8 +40,16 @@ Worker secrets configured: `TEAM_DOMAIN`, `POLICY_AUD`, `FOUNDER_EMAIL` (not com
 - Lightweight tasks with optional promote-to-next-action
 - No activity table
 
-## Phase 2+ (not built)
+## Phase 3 — Search, activity, exports (implemented)
 
-- Search
-- Settings
-- Activity / richer dashboards
+- Additive migration `0003_phase3.sql`: `activity_events` (append-only)
+- Activity logging after successful meaningful mutations only
+- `GET /api/search`, `GET /api/activity`, `GET|POST /api/export/backup`
+- `GET /api/projects/:id/export.md`
+- Search + Settings pages; Recent Activity on Home / Project Overview
+- No AI / vector / external search; auth unchanged (`FOUNDER_OS_DEV_AUTH_BYPASS=0`)
+
+## Phase 4+ (not built)
+
+- Richer dashboards / analytics
+- Optional AI assistance (explicitly out of core)

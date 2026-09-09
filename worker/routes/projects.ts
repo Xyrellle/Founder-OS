@@ -1,4 +1,9 @@
 import {
+  isMaterialNoteEdit,
+  planProjectPatchEvents,
+  planTaskStatusEvents,
+} from "../../src/lib/activity";
+import {
   createCheckpointSchema,
   createDecisionSchema,
   createLinkSchema,
@@ -12,12 +17,14 @@ import {
   updateProjectSchema,
   updateTaskSchema,
 } from "../../src/lib/validation";
+import * as activityDb from "../db/activity";
 import * as projectsDb from "../db/projects";
 import * as decisionsDb from "../db/decisions";
 import * as notesDb from "../db/notes";
 import * as linksDb from "../db/links";
 import * as checkpointsDb from "../db/checkpoints";
 import * as tasksDb from "../db/tasks";
+import { buildProjectMarkdownExport } from "../db/export";
 import {
   methodNotAllowed,
   notFound,
@@ -56,6 +63,12 @@ export async function handleProjects(
       const parsed = createProjectSchema.safeParse(json.body);
       if (!parsed.success) return validationError(parsed.error.flatten());
       const project = await projectsDb.createProject(env.DB, parsed.data);
+      await activityDb.insertActivityEvent(env.DB, {
+        projectId: project.id,
+        eventType: "project.created",
+        summary: `Created project “${project.name}”`,
+        metadata: { lifecycle_state: project.lifecycle_state },
+      });
       return Response.json({ project }, { status: 201 });
     }
     return methodNotAllowed();
@@ -85,8 +98,25 @@ export async function handleProjects(
           { status: 400 },
         );
       }
+      const before = await projectsDb.getProject(env.DB, id);
+      if (!before) return notFound("Project");
       const project = await projectsDb.updateProject(env.DB, id, parsed.data);
       if (!project) return notFound("Project");
+      const events = planProjectPatchEvents(
+        {
+          name: before.name,
+          lifecycle_state: before.lifecycle_state,
+          needs_attention: before.needs_attention,
+          next_action: before.next_action,
+        },
+        {
+          name: project.name,
+          lifecycle_state: project.lifecycle_state,
+          needs_attention: project.needs_attention,
+          next_action: project.next_action,
+        },
+      );
+      await activityDb.logActivityEvents(env.DB, project.id, events);
       return Response.json({ project });
     }
     return methodNotAllowed();
@@ -94,6 +124,23 @@ export async function handleProjects(
 
   const missing = await ensureProject(env, id);
   if (missing) return missing;
+
+  if (resource === "export.md" && !resourceId) {
+    if (request.method !== "GET") return methodNotAllowed();
+    const result = await buildProjectMarkdownExport(env.DB, id);
+    if (!result) return notFound("Project");
+    const safeName = result.project.name
+      .replace(/[^a-zA-Z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "project";
+    return new Response(result.markdown, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${safeName}.md"`,
+      },
+    });
+  }
 
   if (resource === "pause" && !resourceId) {
     if (request.method !== "POST") return methodNotAllowed();
@@ -105,6 +152,18 @@ export async function handleProjects(
     if ("error" in result) {
       return Response.json({ error: result.error }, { status: result.status });
     }
+    await activityDb.insertActivityEvent(env.DB, {
+      projectId: id,
+      eventType: "checkpoint.created",
+      summary: `Checkpoint created while pausing “${result.project.name}”`,
+      metadata: { checkpoint_id: result.checkpoint.id, via: "pause" },
+    });
+    await activityDb.insertActivityEvent(env.DB, {
+      projectId: id,
+      eventType: "project.paused",
+      summary: `Paused project “${result.project.name}”`,
+      metadata: { checkpoint_id: result.checkpoint.id },
+    });
     return Response.json(result);
   }
 
@@ -118,6 +177,12 @@ export async function handleProjects(
     if ("error" in result) {
       return Response.json({ error: result.error }, { status: result.status });
     }
+    await activityDb.insertActivityEvent(env.DB, {
+      projectId: id,
+      eventType: "project.resumed",
+      summary: `Resumed project “${result.name}” as ${result.lifecycle_state}`,
+      metadata: { lifecycle_state: result.lifecycle_state },
+    });
     return Response.json({ project: result });
   }
 
@@ -156,6 +221,7 @@ async function handleDecisions(
       if (!json.ok) return json.response;
       const parsed = createDecisionSchema.safeParse(json.body);
       if (!parsed.success) return validationError(parsed.error.flatten());
+      const supersedesId = parsed.data.supersedes_decision_id;
       const result = await decisionsDb.createDecision(
         env.DB,
         projectId,
@@ -164,6 +230,26 @@ async function handleDecisions(
       if ("error" in result) {
         return Response.json({ error: result.error }, { status: result.status });
       }
+      if (supersedesId) {
+        await activityDb.insertActivityEvent(env.DB, {
+          projectId,
+          eventType: "decision.superseded",
+          summary: `Superseded decision ${supersedesId}`,
+          metadata: {
+            superseded_id: supersedesId,
+            new_decision_id: result.decision.id,
+          },
+        });
+      }
+      await activityDb.insertActivityEvent(env.DB, {
+        projectId,
+        eventType: "decision.created",
+        summary: `Created decision “${result.decision.title}”`,
+        metadata: {
+          decision_id: result.decision.id,
+          supersedes_decision_id: result.decision.supersedes_decision_id,
+        },
+      });
       return Response.json(result, { status: 201 });
     }
     return methodNotAllowed();
@@ -198,6 +284,12 @@ async function handleNotes(
       const parsed = createNoteSchema.safeParse(json.body);
       if (!parsed.success) return validationError(parsed.error.flatten());
       const note = await notesDb.createNote(env.DB, projectId, parsed.data);
+      await activityDb.insertActivityEvent(env.DB, {
+        projectId,
+        eventType: "note.created",
+        summary: `Created note${note.title ? ` “${note.title}”` : ""}`,
+        metadata: { note_id: note.id, kind: note.kind },
+      });
       return Response.json({ note }, { status: 201 });
     }
     return methodNotAllowed();
@@ -211,6 +303,8 @@ async function handleNotes(
     if (Object.keys(parsed.data).length === 0) {
       return Response.json({ error: "No fields to update" }, { status: 400 });
     }
+    const before = await notesDb.getNote(env.DB, projectId, noteId);
+    if (!before) return notFound("Note");
     const note = await notesDb.updateNote(
       env.DB,
       projectId,
@@ -218,6 +312,19 @@ async function handleNotes(
       parsed.data,
     );
     if (!note) return notFound("Note");
+    if (
+      isMaterialNoteEdit(
+        { title: before.title, body: before.body, kind: before.kind },
+        { title: note.title, body: note.body, kind: note.kind },
+      )
+    ) {
+      await activityDb.insertActivityEvent(env.DB, {
+        projectId,
+        eventType: "note.materially_edited",
+        summary: `Edited note${note.title ? ` “${note.title}”` : ""}`,
+        metadata: { note_id: note.id },
+      });
+    }
     return Response.json({ note });
   }
   return methodNotAllowed();
@@ -240,6 +347,12 @@ async function handleLinks(
       const parsed = createLinkSchema.safeParse(json.body);
       if (!parsed.success) return validationError(parsed.error.flatten());
       const link = await linksDb.createLink(env.DB, projectId, parsed.data);
+      await activityDb.insertActivityEvent(env.DB, {
+        projectId,
+        eventType: "link.added",
+        summary: `Added link ${link.label ?? link.kind}`,
+        metadata: { link_id: link.id, kind: link.kind },
+      });
       return Response.json({ link }, { status: 201 });
     }
     return methodNotAllowed();
@@ -264,8 +377,16 @@ async function handleLinks(
   }
 
   if (request.method === "DELETE") {
+    const existing = await linksDb.getLink(env.DB, projectId, linkId);
+    if (!existing) return notFound("Link");
     const ok = await linksDb.deleteLink(env.DB, projectId, linkId);
     if (!ok) return notFound("Link");
+    await activityDb.insertActivityEvent(env.DB, {
+      projectId,
+      eventType: "link.removed",
+      summary: `Removed link ${existing.label ?? existing.kind}`,
+      metadata: { link_id: existing.id, kind: existing.kind },
+    });
     return new Response(null, { status: 204 });
   }
   return methodNotAllowed();
@@ -292,6 +413,14 @@ async function handleCheckpoints(
       projectId,
       parsed.data,
     );
+    await activityDb.insertActivityEvent(env.DB, {
+      projectId,
+      eventType: "checkpoint.created",
+      summary: checkpoint.summary
+        ? `Checkpoint: ${checkpoint.summary.slice(0, 120)}`
+        : "Checkpoint created",
+      metadata: { checkpoint_id: checkpoint.id },
+    });
     return Response.json({ checkpoint }, { status: 201 });
   }
   return methodNotAllowed();
@@ -315,6 +444,20 @@ async function handleTasks(
       const parsed = createTaskSchema.safeParse(json.body);
       if (!parsed.success) return validationError(parsed.error.flatten());
       const task = await tasksDb.createTask(env.DB, projectId, parsed.data);
+      await activityDb.insertActivityEvent(env.DB, {
+        projectId,
+        eventType: "task.created",
+        summary: `Created task “${task.title}”`,
+        metadata: { task_id: task.id, status: task.status },
+      });
+      if (task.status === "DONE") {
+        await activityDb.insertActivityEvent(env.DB, {
+          projectId,
+          eventType: "task.completed",
+          summary: `Completed task “${task.title}”`,
+          metadata: { task_id: task.id, via: "create" },
+        });
+      }
       return Response.json({ task }, { status: 201 });
     }
     return methodNotAllowed();
@@ -330,6 +473,22 @@ async function handleTasks(
     if ("error" in result) {
       return Response.json({ error: result.error }, { status: result.status });
     }
+    await activityDb.insertActivityEvent(env.DB, {
+      projectId,
+      eventType: "task.promoted_to_next_action",
+      summary: `Promoted task “${result.task.title}” to next action`,
+      metadata: { task_id: result.task.id },
+    });
+    await activityDb.insertActivityEvent(env.DB, {
+      projectId,
+      eventType: "project.next_action_changed",
+      summary: `Next action updated on “${result.project.name}”`,
+      metadata: {
+        to: result.project.next_action,
+        via: "promote-to-next-action",
+        task_id: result.task.id,
+      },
+    });
     return Response.json(result);
   }
 
@@ -343,6 +502,8 @@ async function handleTasks(
     if (Object.keys(parsed.data).length === 0) {
       return Response.json({ error: "No fields to update" }, { status: 400 });
     }
+    const before = await tasksDb.getTask(env.DB, projectId, taskId);
+    if (!before) return notFound("Task");
     const task = await tasksDb.updateTask(
       env.DB,
       projectId,
@@ -350,6 +511,19 @@ async function handleTasks(
       parsed.data,
     );
     if (!task) return notFound("Task");
+    const statusEvent = planTaskStatusEvents(
+      before.status,
+      task.status,
+      task.title,
+    );
+    if (statusEvent) {
+      await activityDb.logActivityEvents(env.DB, projectId, [
+        {
+          ...statusEvent,
+          metadata: { ...statusEvent.metadata, task_id: task.id },
+        },
+      ]);
+    }
     return Response.json({ task });
   }
   return methodNotAllowed();

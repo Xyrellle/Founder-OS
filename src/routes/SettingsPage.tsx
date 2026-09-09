@@ -1,0 +1,57 @@
+import { useState } from "react";
+import { downloadBackup } from "../lib/api";
+
+export default function SettingsPage() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [doneAt, setDoneAt] = useState<string | null>(null);
+
+  async function onExport() {
+    setBusy(true);
+    setError(null);
+    try {
+      await downloadBackup();
+      setDoneAt(new Date().toLocaleTimeString());
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Export failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="page-header">
+        <div>
+          <h1>Settings</h1>
+          <p className="muted">Data export for your private Founder OS.</p>
+        </div>
+      </div>
+
+      <section className="card settings-section">
+        <h2>DATA</h2>
+        <p className="muted">
+          Download a JSON backup of projects, tasks, notes, decisions,
+          checkpoints, links, and activity events. No secrets, JWTs, or
+          Cloudflare config are included.
+        </p>
+        {error ? <div className="error-banner">{error}</div> : null}
+        <div className="form-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={busy}
+            onClick={() => void onExport()}
+          >
+            {busy ? "Exporting…" : "Export My Data"}
+          </button>
+        </div>
+        {doneAt ? (
+          <p className="muted" style={{ marginTop: "0.75rem" }}>
+            Download started at {doneAt}
+          </p>
+        ) : null}
+      </section>
+    </>
+  );
+}

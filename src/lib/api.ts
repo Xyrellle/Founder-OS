@@ -1,3 +1,5 @@
+import type { ActivityEventDTO } from "./activity";
+import type { SearchResultDTO } from "./search";
 import type {
   CheckpointDTO,
   CreateCheckpointInput,
@@ -275,4 +277,76 @@ export async function promoteTaskToNextAction(
     { method: "POST" },
   );
   return parseJson(res);
+}
+
+export async function fetchSearch(args: {
+  q: string;
+  type?: string;
+  projectId?: string;
+  limit?: number;
+}): Promise<SearchResultDTO[]> {
+  const params = new URLSearchParams();
+  params.set("q", args.q);
+  if (args.type) params.set("type", args.type);
+  if (args.projectId) params.set("projectId", args.projectId);
+  if (args.limit != null) params.set("limit", String(args.limit));
+  const res = await fetch(`/api/search?${params.toString()}`);
+  const data = await parseJson<{ results: SearchResultDTO[] }>(res);
+  return data.results;
+}
+
+export async function fetchActivity(args?: {
+  limit?: number;
+  projectId?: string;
+}): Promise<ActivityEventDTO[]> {
+  const params = new URLSearchParams();
+  if (args?.limit != null) params.set("limit", String(args.limit));
+  if (args?.projectId) params.set("projectId", args.projectId);
+  const qs = params.toString();
+  const res = await fetch(`/api/activity${qs ? `?${qs}` : ""}`);
+  const data = await parseJson<{ events: ActivityEventDTO[] }>(res);
+  return data.events;
+}
+
+export async function downloadBackup(): Promise<void> {
+  const res = await fetch("/api/export/backup");
+  if (!res.ok) {
+    await parseJson(res);
+    return;
+  }
+  const blob = await res.blob();
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename = match?.[1] ?? "founder-os-backup.json";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function downloadProjectMarkdown(
+  projectId: string,
+  fallbackName = "project",
+): Promise<void> {
+  const res = await fetch(projectPath(projectId, "export.md"));
+  if (!res.ok) {
+    await parseJson(res);
+    return;
+  }
+  const blob = await res.blob();
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename = match?.[1] ?? `${fallbackName}.md`;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

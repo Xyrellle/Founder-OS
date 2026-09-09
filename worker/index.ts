@@ -1,5 +1,9 @@
 import { requireAccess } from "./auth/access";
+import { listActivityEvents } from "./db/activity";
 import { listResumeItems } from "./db/checkpoints";
+import { buildFullBackup } from "./db/export";
+import { runSearch } from "./db/search";
+import { parseSearchParams } from "../src/lib/search";
 import { handleProjects } from "./routes/projects";
 
 export default {
@@ -31,6 +35,57 @@ export default {
       }
       const items = await listResumeItems(env.DB);
       return Response.json({ items });
+    }
+
+    if (parts[0] === "search" && parts.length === 1) {
+      if (request.method !== "GET") {
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      }
+      const parsed = parseSearchParams(url.searchParams);
+      if (!parsed.ok) {
+        return Response.json(
+          { error: parsed.error, details: parsed.details, results: [] },
+          { status: 400 },
+        );
+      }
+      const results = await runSearch(env.DB, parsed.data);
+      return Response.json({ results, q: parsed.data.q });
+    }
+
+    if (parts[0] === "activity" && parts.length === 1) {
+      if (request.method !== "GET") {
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      }
+      const limitRaw = url.searchParams.get("limit");
+      const projectId = url.searchParams.get("projectId") || undefined;
+      let limit = 25;
+      if (limitRaw != null) {
+        const n = Number(limitRaw);
+        if (!Number.isFinite(n) || n < 1) {
+          return Response.json(
+            { error: "limit must be a positive integer" },
+            { status: 400 },
+          );
+        }
+        limit = Math.min(Math.floor(n), 100);
+      }
+      const events = await listActivityEvents(env.DB, { limit, projectId });
+      return Response.json({ events });
+    }
+
+    if (parts[0] === "export" && parts[1] === "backup" && parts.length === 2) {
+      if (request.method !== "GET" && request.method !== "POST") {
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      }
+      const backup = await buildFullBackup(env.DB);
+      const filename = `founder-os-backup-${backup.exportedAt.slice(0, 10)}.json`;
+      return new Response(JSON.stringify(backup, null, 2), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${filename}"`,
+        },
+      });
     }
 
     return Response.json({ error: "Not found" }, { status: 404 });

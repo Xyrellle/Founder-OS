@@ -2,8 +2,9 @@ import { NavLink, Route, Routes } from "react-router-dom";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
 import ProjectPage from "./routes/ProjectPage";
-import PlaceholderPage from "./routes/PlaceholderPage";
 import ResumeCenterPage from "./routes/ResumeCenterPage";
+import SearchPage from "./routes/SearchPage";
+import SettingsPage from "./routes/SettingsPage";
 
 export default function App() {
   return (
@@ -23,14 +24,10 @@ export default function App() {
               <NavLink to="/resume">Resume Center</NavLink>
             </li>
             <li>
-              <NavLink to="/search" className="stub">
-                Search
-              </NavLink>
+              <NavLink to="/search">Search</NavLink>
             </li>
             <li>
-              <NavLink to="/settings" className="stub">
-                Settings
-              </NavLink>
+              <NavLink to="/settings">Settings</NavLink>
             </li>
           </ul>
         </nav>
@@ -41,14 +38,8 @@ export default function App() {
           <Route path="/projects/new" element={<NewProjectPage />} />
           <Route path="/projects/:id" element={<ProjectPage />} />
           <Route path="/resume" element={<ResumeCenterPage />} />
-          <Route
-            path="/search"
-            element={<PlaceholderPage title="Search" phase="Phase 2+" />}
-          />
-          <Route
-            path="/settings"
-            element={<PlaceholderPage title="Settings" phase="Phase 0 stub" />}
-          />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </main>
     </div>

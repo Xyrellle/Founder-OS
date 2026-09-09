@@ -1,18 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import ActivityFeed from "../components/ActivityFeed";
 import ProjectList from "../components/ProjectList";
-import { fetchProjects } from "../lib/api";
+import { fetchActivity, fetchProjects } from "../lib/api";
+import type { ActivityEventDTO } from "../lib/activity";
 import type { ProjectDTO } from "../lib/validation";
 
 export default function HomePage() {
   const [projects, setProjects] = useState<ProjectDTO[] | null>(null);
+  const [activity, setActivity] = useState<ActivityEventDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetchProjects()
-      .then((data) => {
-        if (!cancelled) setProjects(data);
+    Promise.all([fetchProjects(), fetchActivity({ limit: 8 })])
+      .then(([projectData, activityData]) => {
+        if (!cancelled) {
+          setProjects(projectData);
+          setActivity(activityData);
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -40,6 +46,11 @@ export default function HomePage() {
         <div className="loading">Loading projects…</div>
       ) : null}
       {projects ? <ProjectList projects={projects} /> : null}
+      {activity ? (
+        <div className="home-activity">
+          <ActivityFeed events={activity} compact showProject />
+        </div>
+      ) : null}
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import ActivityFeed from "../components/ActivityFeed";
 import CheckpointsPanel from "../components/CheckpointsPanel";
 import DecisionsPanel from "../components/DecisionsPanel";
 import LinksPanel from "../components/LinksPanel";
@@ -9,11 +10,14 @@ import ProjectForm, { type ProjectFormValues } from "../components/ProjectForm";
 import ResumeModal from "../components/ResumeModal";
 import TasksPanel from "../components/TasksPanel";
 import {
+  downloadProjectMarkdown,
+  fetchActivity,
   pauseProject,
   fetchProject,
   resumeProject,
   updateProject,
 } from "../lib/api";
+import type { ActivityEventDTO } from "../lib/activity";
 import type { PauseProjectInput, ProjectDTO, ResumeProjectInput } from "../lib/validation";
 
 const TABS = [
@@ -27,22 +31,39 @@ const TABS = [
 
 type Tab = (typeof TABS)[number];
 
+function tabFromParam(raw: string | null): Tab {
+  if (raw && (TABS as readonly string[]).includes(raw)) {
+    return raw as Tab;
+  }
+  return "Overview";
+}
+
 export default function ProjectPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [project, setProject] = useState<ProjectDTO | null>(null);
+  const [activity, setActivity] = useState<ActivityEventDTO[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("Overview");
+  const [tab, setTab] = useState<Tab>(() => tabFromParam(searchParams.get("tab")));
   const [pauseOpen, setPauseOpen] = useState(false);
   const [resumeOpen, setResumeOpen] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+
+  useEffect(() => {
+    setTab(tabFromParam(searchParams.get("tab")));
+  }, [searchParams]);
 
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    fetchProject(id)
-      .then((data) => {
-        if (!cancelled) setProject(data);
+    Promise.all([fetchProject(id), fetchActivity({ projectId: id, limit: 8 })])
+      .then(([data, events]) => {
+        if (!cancelled) {
+          setProject(data);
+          setActivity(events);
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -53,6 +74,16 @@ export default function ProjectPage() {
       cancelled = true;
     };
   }, [id]);
+
+  async function refreshActivity() {
+    if (!id) return;
+    try {
+      const events = await fetchActivity({ projectId: id, limit: 8 });
+      setActivity(events);
+    } catch {
+      /* non-fatal */
+    }
+  }
 
   async function handleSubmit(values: ProjectFormValues) {
     if (!id) return;
@@ -66,6 +97,7 @@ export default function ProjectPage() {
     });
     setProject(updated);
     setSavedAt(new Date().toLocaleTimeString());
+    void refreshActivity();
   }
 
   async function handlePause(input: PauseProjectInput) {
@@ -75,6 +107,7 @@ export default function ProjectPage() {
     setPauseOpen(false);
     setSavedAt(new Date().toLocaleTimeString());
     setTab("Checkpoints");
+    void refreshActivity();
   }
 
   async function handleResume(input: ResumeProjectInput) {
@@ -83,9 +116,22 @@ export default function ProjectPage() {
     setProject(updated);
     setResumeOpen(false);
     setSavedAt(new Date().toLocaleTimeString());
+    void refreshActivity();
   }
 
-  if (error) {
+  async function handleMarkdownExport() {
+    if (!id || !project) return;
+    setExportBusy(true);
+    try {
+      await downloadProjectMarkdown(id, project.name);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Export failed");
+    } finally {
+      setExportBusy(false);
+    }
+  }
+
+  if (error && !project) {
     return <div className="error-banner">{error}</div>;
   }
 
@@ -114,11 +160,21 @@ export default function ProjectPage() {
               Resume project…
             </button>
           ) : null}
+          <button
+            type="button"
+            className="btn"
+            disabled={exportBusy}
+            onClick={() => void handleMarkdownExport()}
+          >
+            {exportBusy ? "Exporting…" : "Export as Markdown"}
+          </button>
           <button type="button" className="btn" onClick={() => navigate("/")}>
             Back to list
           </button>
         </div>
       </div>
+
+      {error ? <div className="error-banner">{error}</div> : null}
 
       <div className="tabs" role="tablist" aria-label="Project sections">
         {TABS.map((t) => (
@@ -155,6 +211,15 @@ export default function ProjectPage() {
               paused_at: {project.paused_at ?? "—"} · closed_at:{" "}
               {project.closed_at ?? "—"} · updated: {project.updated_at}
             </p>
+            <div className="project-activity">
+              <ActivityFeed
+                events={activity}
+                title="Recent project activity"
+                emptyMessage="No activity for this project yet."
+                showProject={false}
+                compact
+              />
+            </div>
           </>
         ) : null}
         {tab === "Decisions" ? <DecisionsPanel projectId={project.id} /> : null}
