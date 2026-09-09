@@ -65,6 +65,33 @@ export async function fetchDashboard(args?: {
   return parseJson<DashboardPayload>(res);
 }
 
+export type TaskWithProjectDTO = TaskDTO & { project_name: string };
+export type NoteWithProjectDTO = NoteDTO & { project_name: string };
+
+export async function fetchAllTasks(args?: {
+  status?: "OPEN" | "DONE";
+  limit?: number;
+}): Promise<TaskWithProjectDTO[]> {
+  const params = new URLSearchParams();
+  if (args?.status) params.set("status", args.status);
+  if (args?.limit != null) params.set("limit", String(args.limit));
+  const qs = params.toString();
+  const res = await fetch(`/api/tasks${qs ? `?${qs}` : ""}`);
+  const data = await parseJson<{ tasks: TaskWithProjectDTO[] }>(res);
+  return data.tasks;
+}
+
+export async function fetchAllNotes(args?: {
+  limit?: number;
+}): Promise<NoteWithProjectDTO[]> {
+  const params = new URLSearchParams();
+  if (args?.limit != null) params.set("limit", String(args.limit));
+  const qs = params.toString();
+  const res = await fetch(`/api/notes${qs ? `?${qs}` : ""}`);
+  const data = await parseJson<{ notes: NoteWithProjectDTO[] }>(res);
+  return data.notes;
+}
+
 export async function fetchProject(id: string): Promise<ProjectDTO> {
   const res = await fetch(projectPath(id));
   const data = await parseJson<{ project: ProjectDTO }>(res);

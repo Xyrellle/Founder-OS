@@ -87,6 +87,39 @@ export function IconPlus({ className, title }: IconProps) {
   );
 }
 
+export function IconTasks({ className, title }: IconProps) {
+  return (
+    <svg {...size} className={className} aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
+      {title ? <title>{title}</title> : null}
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"
+      />
+    </svg>
+  );
+}
+
+export function IconNotes({ className, title }: IconProps) {
+  return (
+    <svg {...size} className={className} aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
+      {title ? <title>{title}</title> : null}
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M7 4h8l3 3v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"
+      />
+      <path fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" d="M9 11h6M9 15h4" />
+    </svg>
+  );
+}
+
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg

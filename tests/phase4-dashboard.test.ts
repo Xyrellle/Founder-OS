@@ -300,11 +300,47 @@ describe("buildDashboardPayload", () => {
       projects,
       resumeItems,
       recentActivity,
+      openTaskCount: 3,
+      recentOpenTasks: [
+        {
+          id: "t1",
+          project_id: "1",
+          project_name: "A",
+          title: "Ship patch",
+          created_at: "2026-01-01T00:00:00.000Z",
+        },
+      ],
     });
 
     expect(payload.active).toHaveLength(1);
     expect(payload.resumePreview).toEqual([]);
     expect(payload.recentActivity).toHaveLength(1);
     expect(payload.counts.active).toBe(1);
+    expect(payload.openTaskCount).toBe(3);
+    expect(payload.recentOpenTasks).toHaveLength(1);
+  });
+
+  it("caps recentActivity to activityLimit (Home bound)", () => {
+    const projects = [
+      project({ id: "1", name: "A", lifecycle_state: "ACTIVE", next_action: "Go" }),
+    ];
+    const many: ActivityEventDTO[] = Array.from({ length: 10 }, (_, i) => ({
+      id: `e${i}`,
+      project_id: "1",
+      project_name: "A",
+      event_type: "project.updated",
+      summary: `Event ${i}`,
+      metadata_json: null,
+      created_at: `2026-01-01T00:00:0${i}.000Z`,
+    }));
+    const payload = buildDashboardPayload({
+      projects,
+      resumeItems: [],
+      recentActivity: many,
+      activityLimit: 5,
+    });
+    expect(payload.recentActivity).toHaveLength(5);
+    expect(payload.openTaskCount).toBe(0);
+    expect(payload.recentOpenTasks).toEqual([]);
   });
 });

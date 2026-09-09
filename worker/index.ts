@@ -2,11 +2,18 @@ import { requireAccess } from "./auth/access";
 import { listActivityEvents } from "./db/activity";
 import { listResumeItems } from "./db/checkpoints";
 import { buildFullBackup } from "./db/export";
+import { listNotesAcrossProjects } from "./db/notes";
 import { listProjects } from "./db/projects";
 import { runSearch } from "./db/search";
+import {
+  countOpenTasks,
+  listOpenTasksAcrossProjects,
+  listTasksAcrossProjects,
+} from "./db/tasks";
 import { buildDashboardPayload } from "../src/lib/dashboard";
 import { parseSearchParams } from "../src/lib/search";
 import { handleProjects } from "./routes/projects";
+import type { TaskStatus } from "../src/lib/constants";
 
 export default {
   async fetch(request, env): Promise<Response> {
@@ -36,7 +43,8 @@ export default {
         return Response.json({ error: "Method not allowed" }, { status: 405 });
       }
       const limitRaw = url.searchParams.get("activityLimit");
-      let activityLimit = 12;
+      // Home defaults to a bounded activity strip (4–6).
+      let activityLimit = 6;
       if (limitRaw != null) {
         const n = Number(limitRaw);
         if (!Number.isFinite(n) || n < 1) {
@@ -47,17 +55,80 @@ export default {
         }
         activityLimit = Math.min(Math.floor(n), 100);
       }
-      const [projects, resumeItems, recentActivity] = await Promise.all([
-        listProjects(env.DB),
-        listResumeItems(env.DB),
-        listActivityEvents(env.DB, { limit: activityLimit }),
-      ]);
+      const [projects, resumeItems, recentActivity, openTaskCount, openTasks] =
+        await Promise.all([
+          listProjects(env.DB),
+          listResumeItems(env.DB),
+          listActivityEvents(env.DB, { limit: activityLimit }),
+          countOpenTasks(env.DB),
+          listOpenTasksAcrossProjects(env.DB, 8),
+        ]);
       const dashboard = buildDashboardPayload({
         projects,
         resumeItems,
         recentActivity,
+        activityLimit,
+        openTaskCount,
+        recentOpenTasks: openTasks.map((t) => ({
+          id: t.id,
+          project_id: t.project_id,
+          project_name: t.project_name,
+          title: t.title,
+          created_at: t.created_at,
+        })),
       });
       return Response.json(dashboard);
+    }
+
+    if (parts[0] === "tasks" && parts.length === 1) {
+      if (request.method !== "GET") {
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      }
+      const statusRaw = url.searchParams.get("status");
+      let status: TaskStatus | undefined;
+      if (statusRaw != null && statusRaw !== "") {
+        if (statusRaw !== "OPEN" && statusRaw !== "DONE") {
+          return Response.json(
+            { error: "status must be OPEN or DONE" },
+            { status: 400 },
+          );
+        }
+        status = statusRaw;
+      }
+      const limitRaw = url.searchParams.get("limit");
+      let limit = 200;
+      if (limitRaw != null) {
+        const n = Number(limitRaw);
+        if (!Number.isFinite(n) || n < 1) {
+          return Response.json(
+            { error: "limit must be a positive integer" },
+            { status: 400 },
+          );
+        }
+        limit = Math.min(Math.floor(n), 500);
+      }
+      const tasks = await listTasksAcrossProjects(env.DB, { status, limit });
+      return Response.json({ tasks });
+    }
+
+    if (parts[0] === "notes" && parts.length === 1) {
+      if (request.method !== "GET") {
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      }
+      const limitRaw = url.searchParams.get("limit");
+      let limit = 200;
+      if (limitRaw != null) {
+        const n = Number(limitRaw);
+        if (!Number.isFinite(n) || n < 1) {
+          return Response.json(
+            { error: "limit must be a positive integer" },
+            { status: 400 },
+          );
+        }
+        limit = Math.min(Math.floor(n), 500);
+      }
+      const notes = await listNotesAcrossProjects(env.DB, limit);
+      return Response.json({ notes });
     }
 
     if (parts[0] === "resume" && parts.length === 1) {

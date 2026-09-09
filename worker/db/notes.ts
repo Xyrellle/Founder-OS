@@ -99,3 +99,29 @@ export async function updateNote(
 
   return getNote(db, projectId, id);
 }
+
+export type NoteWithProject = NoteDTO & {
+  project_name: string;
+};
+
+/** List notes across projects with project name — existing tables only. */
+export async function listNotesAcrossProjects(
+  db: D1Database,
+  limit = 200,
+): Promise<NoteWithProject[]> {
+  const capped = Math.min(Math.max(1, Math.floor(limit)), 500);
+  const { results } = await db
+    .prepare(
+      `SELECT n.*, p.name AS project_name
+       FROM notes n
+       JOIN projects p ON p.id = n.project_id
+       ORDER BY n.updated_at DESC
+       LIMIT ?`,
+    )
+    .bind(capped)
+    .all<NoteRow & { project_name: string }>();
+  return (results ?? []).map((row) => ({
+    ...rowToNote(row),
+    project_name: row.project_name,
+  }));
+}

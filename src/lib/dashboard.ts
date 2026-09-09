@@ -118,9 +118,21 @@ export type DashboardGrouping = {
   paused: ProjectDTO[];
 };
 
+export type RecentOpenTaskItem = {
+  id: string;
+  project_id: string;
+  project_name: string;
+  title: string;
+  created_at: string;
+};
+
 export type DashboardPayload = DashboardGrouping & {
   resumePreview: ResumePreviewItem[];
   recentActivity: ActivityEventDTO[];
+  /** Truthful count of OPEN tasks across projects. */
+  openTaskCount: number;
+  /** Compact OPEN tasks for Home Next Actions panel (optional). */
+  recentOpenTasks: RecentOpenTaskItem[];
 };
 
 function compareProjects(a: ProjectDTO, b: ProjectDTO): number {
@@ -305,15 +317,21 @@ export function buildDashboardPayload(args: {
   resumeItems: ResumeItemDTO[];
   recentActivity: ActivityEventDTO[];
   resumeLimit?: number;
+  activityLimit?: number;
+  openTaskCount?: number;
+  recentOpenTasks?: RecentOpenTaskItem[];
 }): DashboardPayload {
   const grouping = groupProjectsForDashboard(args.projects);
+  const activityCap = args.activityLimit ?? 6;
   return {
     ...grouping,
     resumePreview: buildResumePreview(
       args.resumeItems,
       args.resumeLimit ?? 5,
     ),
-    recentActivity: args.recentActivity,
+    recentActivity: args.recentActivity.slice(0, activityCap),
+    openTaskCount: args.openTaskCount ?? 0,
+    recentOpenTasks: (args.recentOpenTasks ?? []).slice(0, 8),
   };
 }
 

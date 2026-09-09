@@ -43,7 +43,7 @@
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   /* Type scale (authorized) */
-  --text-page: 1.65rem;
+  --text-page: 1.5rem;
   --text-section: 1.05rem;
   --text-card: 0.9rem;
   --text-meta: 0.78rem;
@@ -58,7 +58,7 @@
   --sidebar-width: 14.5rem;
   --sidebar-rail: 4.25rem;
   --topbar-height: 3.25rem;
-  --max-width: 1280px;
+  --max-width: 1360px;
 
   --transition-fast: 120ms ease;
 }

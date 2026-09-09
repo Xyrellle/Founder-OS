@@ -176,3 +176,86 @@ export async function promoteTaskToNextAction(
   if (!project) return { error: "Project not found", status: 404 };
   return { task, project };
 }
+
+export type TaskWithProject = TaskDTO & {
+  project_name: string;
+};
+
+/** Count OPEN tasks across all projects (no schema change). */
+export async function countOpenTasks(db: D1Database): Promise<number> {
+  const row = await db
+    .prepare(`SELECT COUNT(*) AS n FROM tasks WHERE status = 'OPEN'`)
+    .first<{ n: number }>();
+  return Number(row?.n ?? 0);
+}
+
+/**
+ * List OPEN tasks across projects with project name.
+ * Additive aggregate over existing tables only.
+ */
+export async function listOpenTasksAcrossProjects(
+  db: D1Database,
+  limit = 100,
+): Promise<TaskWithProject[]> {
+  const capped = Math.min(Math.max(1, Math.floor(limit)), 200);
+  const { results } = await db
+    .prepare(
+      `SELECT t.*, p.name AS project_name
+       FROM tasks t
+       JOIN projects p ON p.id = t.project_id
+       WHERE t.status = 'OPEN'
+       ORDER BY t.created_at DESC
+       LIMIT ?`,
+    )
+    .bind(capped)
+    .all<TaskRow & { project_name: string }>();
+  return (results ?? []).map((row) => ({
+    ...rowToTask(row),
+    project_name: row.project_name,
+  }));
+}
+
+/** All tasks (any status) with project name — for first-class Tasks page. */
+export async function listTasksAcrossProjects(
+  db: D1Database,
+  args?: { status?: TaskStatus; limit?: number },
+): Promise<TaskWithProject[]> {
+  const capped = Math.min(Math.max(1, Math.floor(args?.limit ?? 200)), 500);
+  const status = args?.status;
+  if (status) {
+    const { results } = await db
+      .prepare(
+        `SELECT t.*, p.name AS project_name
+         FROM tasks t
+         JOIN projects p ON p.id = t.project_id
+         WHERE t.status = ?
+         ORDER BY
+           CASE t.status WHEN 'OPEN' THEN 0 ELSE 1 END,
+           t.created_at DESC
+         LIMIT ?`,
+      )
+      .bind(status, capped)
+      .all<TaskRow & { project_name: string }>();
+    return (results ?? []).map((row) => ({
+      ...rowToTask(row),
+      project_name: row.project_name,
+    }));
+  }
+  const { results } = await db
+    .prepare(
+      `SELECT t.*, p.name AS project_name
+       FROM tasks t
+       JOIN projects p ON p.id = t.project_id
+       ORDER BY
+         CASE t.status WHEN 'OPEN' THEN 0 ELSE 1 END,
+         t.position ASC,
+         t.created_at DESC
+       LIMIT ?`,
+    )
+    .bind(capped)
+    .all<TaskRow & { project_name: string }>();
+  return (results ?? []).map((row) => ({
+    ...rowToTask(row),
+    project_name: row.project_name,
+  }));
+}

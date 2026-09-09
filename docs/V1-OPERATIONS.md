@@ -1,6 +1,6 @@
 # V1 operations
 
-Operational guide for Founder OS V1 (Phases 0–7). **No secrets** in this document.
+Operational guide for Founder OS V1 (Phases 0–7 + V1.1 UI dashboard convergence). **No secrets** in this document.
 
 ## Architecture (summary)
 

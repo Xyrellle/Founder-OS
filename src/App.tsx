@@ -9,19 +9,23 @@ import {
 import {
   BrandMark,
   IconHome,
+  IconNotes,
   IconPlus,
   IconProjects,
   IconResume,
   IconSearch,
   IconSettings,
+  IconTasks,
 } from "./components/NavIcons";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
+import NotesPage from "./routes/NotesPage";
 import ProjectsPage from "./routes/ProjectsPage";
 import ProjectPage from "./routes/ProjectPage";
 import ResumeCenterPage from "./routes/ResumeCenterPage";
 import SearchPage from "./routes/SearchPage";
 import SettingsPage from "./routes/SettingsPage";
+import TasksPage from "./routes/TasksPage";
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -108,8 +112,20 @@ function AppSidebar() {
         match: (p) => p === "/projects" || p.startsWith("/projects/"),
       },
       {
+        to: "/tasks",
+        label: "Tasks",
+        icon: <IconTasks />,
+        match: (p) => p === "/tasks" || p.startsWith("/tasks/"),
+      },
+      {
+        to: "/notes",
+        label: "Notes",
+        icon: <IconNotes />,
+        match: (p) => p === "/notes" || p.startsWith("/notes/"),
+      },
+      {
         to: "/resume",
-        label: "Resume",
+        label: "Resume Center",
         icon: <IconResume />,
         match: (p) => p === "/resume" || p.startsWith("/resume/"),
       },
@@ -237,6 +253,9 @@ function MobileTopNav() {
             </NavLink>
           </li>
           <li>
+            <NavLink to="/tasks">Tasks</NavLink>
+          </li>
+          <li>
             <NavLink to="/resume">Resume</NavLink>
           </li>
           <li>
@@ -246,6 +265,7 @@ function MobileTopNav() {
             <details className="mobile-more">
               <summary>More</summary>
               <div className="mobile-more-menu">
+                <NavLink to="/notes">Notes</NavLink>
                 <NavLink to="/settings">Settings</NavLink>
                 <NavLink to="/projects/new">New Project</NavLink>
               </div>
@@ -278,6 +298,8 @@ export default function App() {
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/projects/new" element={<NewProjectPage />} />
               <Route path="/projects/:id" element={<ProjectPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/notes" element={<NotesPage />} />
               <Route path="/resume" element={<ResumeCenterPage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/settings" element={<SettingsPage />} />

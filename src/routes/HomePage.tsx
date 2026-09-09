@@ -22,25 +22,26 @@ function formatDateLabel(d = new Date()): string {
   });
 }
 
-function SummaryCards({ counts }: { counts: DashboardPayload["counts"] }) {
+function SummaryCards({
+  counts,
+  openTaskCount,
+}: {
+  counts: DashboardPayload["counts"];
+  openTaskCount: number;
+}) {
   const cards: {
     key: string;
     label: string;
     value: number;
     tone?: string;
   }[] = [
-    { key: "active", label: "Active", value: counts.active, tone: "tone-active" },
+    { key: "active", label: "Active Projects", value: counts.active, tone: "tone-active" },
+    { key: "paused", label: "Paused", value: counts.paused, tone: "tone-paused" },
     {
-      key: "planning",
-      label: "Planning",
-      value: counts.planning,
-      tone: "tone-planning",
-    },
-    {
-      key: "waiting",
-      label: "Waiting",
-      value: counts.waiting,
-      tone: "tone-waiting",
+      key: "open-tasks",
+      label: "Open Tasks",
+      value: openTaskCount,
+      tone: "tone-tasks",
     },
     {
       key: "attention",
@@ -49,15 +50,15 @@ function SummaryCards({ counts }: { counts: DashboardPayload["counts"] }) {
       tone: "tone-attention",
     },
     {
-      key: "paused",
-      label: "Paused",
-      value: counts.paused,
-      tone: "tone-paused",
+      key: "waiting",
+      label: "Waiting",
+      value: counts.waiting,
+      tone: "tone-waiting",
     },
   ];
 
   return (
-    <div className="summary-cards" role="group" aria-label="Project counts">
+    <div className="summary-cards" role="group" aria-label="Operational counts">
       {cards.map((c) => (
         <div key={c.key} className={`summary-card ${c.tone ?? ""}`}>
           <div className="summary-card-top">
@@ -130,7 +131,7 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchDashboard({ activityLimit: 10 })
+    fetchDashboard({ activityLimit: 5 })
       .then((data) => {
         if (!cancelled) setDash(data);
       })
@@ -144,61 +145,64 @@ export default function HomePage() {
     };
   }, []);
 
+  const waitingPaused = useMemo(() => {
+    if (!dash) return [];
+    // Waiting first (open ops), then paused — exclusive of attention list.
+    const attentionIds = new Set(dash.needsAttention.map((p) => p.id));
+    const waiting = dash.waiting.filter((p) => !attentionIds.has(p.id));
+    const paused = dash.paused.filter((p) => !attentionIds.has(p.id));
+    return [...waiting, ...paused];
+  }, [dash]);
+
   return (
     <>
-      <div className="page-header">
+      <div className="page-header home-header">
         <div>
-          <p className="muted" style={{ marginBottom: "0.35rem" }}>
-            {greeting}
-          </p>
-          <h1>Command Center</h1>
+          <h1 className="home-greeting">{greeting}</h1>
           <p className="page-subtitle">
-            Attention, motion, blockers, and next actions — keep the system
-            truthful.
+            Attention, next actions, and resume — keep motion truthful.
           </p>
         </div>
         <div className="greeting-meta">
           <div className="greeting-date">{dateLabel}</div>
-          <Link to="/projects/new" className="btn btn-primary">
-            New Project
-          </Link>
         </div>
       </div>
 
       {error ? <div className="error-banner">{error}</div> : null}
       {dash === null && !error ? (
-        <div className="loading">Loading command center…</div>
+        <div className="loading">Loading dashboard…</div>
       ) : null}
 
       {dash ? (
         <div className="command-center">
-          <SummaryCards counts={dash.counts} />
+          <SummaryCards
+            counts={dash.counts}
+            openTaskCount={dash.openTaskCount}
+          />
 
           <div className="cc-grid">
             <div className="cc-col cc-col-left">
               <Section
-                id="cc-attention"
-                title="Needs Attention"
-                count={dash.needsAttention.length}
+                id="cc-active"
+                title="Active Projects"
+                count={dash.inMotion.length}
               >
                 <ProjectList
-                  projects={dash.needsAttention}
-                  emptyMessage="Nothing needs attention."
+                  projects={dash.inMotion}
+                  emptyMessage="No active projects."
                   compact
                 />
               </Section>
 
               <Section
-                id="cc-active"
-                title="Active"
-                count={dash.inMotion.length}
+                id="cc-waiting-paused"
+                title="Waiting / Paused"
+                count={waitingPaused.length}
               >
-                <p className="muted section-hint">
-                  Active, Ongoing, and Experimental (excluding attention-flagged).
-                </p>
                 <ProjectList
-                  projects={dash.inMotion}
-                  emptyMessage="No active / ongoing / experimental projects."
+                  projects={waitingPaused}
+                  emptyMessage="Nothing waiting or paused."
+                  showBlocker
                   compact
                 />
               </Section>
@@ -207,11 +211,11 @@ export default function HomePage() {
             <div className="cc-col cc-col-center">
               <Section
                 id="cc-resume"
-                title="Resume"
+                title="Resume Center"
                 count={dash.resumePreview.length}
                 action={
                   <Link to="/resume" className="btn btn-sm">
-                    Resume Center
+                    Open
                   </Link>
                 }
               >
@@ -238,17 +242,16 @@ export default function HomePage() {
                               {item.project.name}
                             </Link>
                             <span className="muted">
-                              Checkpoint {formatWhen(item.checkpoint_at)}
+                              {formatWhen(item.checkpoint_at)}
                             </span>
                           </div>
-                          {verified ? (
-                            <p className="resume-verified">
-                              Last verified: {snippet(verified, 120)}
-                            </p>
-                          ) : null}
                           {item.checkpoint_context ? (
                             <p className="muted resume-context">
-                              {snippet(item.checkpoint_context, 140)}
+                              {snippet(item.checkpoint_context, 120)}
+                            </p>
+                          ) : verified ? (
+                            <p className="resume-verified">
+                              Last verified: {snippet(verified, 100)}
                             </p>
                           ) : null}
                           <div className="project-row-next">
@@ -271,6 +274,26 @@ export default function HomePage() {
               </Section>
 
               <Section
+                id="cc-activity"
+                title="Recent Activity"
+                action={
+                  <Link to="/search" className="quiet-link">
+                    Search →
+                  </Link>
+                }
+              >
+                <ActivityFeed
+                  events={dash.recentActivity}
+                  title=""
+                  compact
+                  showProject
+                  emptyMessage="No recent activity."
+                />
+              </Section>
+            </div>
+
+            <div className="cc-col cc-col-right">
+              <Section
                 id="cc-next-actions"
                 title="Next Actions"
                 count={dash.nextActions.length}
@@ -281,7 +304,7 @@ export default function HomePage() {
                   </div>
                 ) : (
                   <ul className="next-actions-list">
-                    {dash.nextActions.map((item) => {
+                    {dash.nextActions.slice(0, 8).map((item) => {
                       const signal = statusSignalForProject({
                         needs_attention: item.needs_attention,
                         lifecycle_state: item.lifecycle_state,
@@ -313,55 +336,47 @@ export default function HomePage() {
                     })}
                   </ul>
                 )}
-              </Section>
-            </div>
 
-            <div className="cc-col cc-col-right">
+                {dash.recentOpenTasks.length > 0 ? (
+                  <div className="open-tasks-strip">
+                    <div className="open-tasks-strip-head">
+                      <span className="muted">Open tasks</span>
+                      <Link to="/tasks" className="quiet-link">
+                        All →
+                      </Link>
+                    </div>
+                    <ul className="open-tasks-mini">
+                      {dash.recentOpenTasks.slice(0, 5).map((t) => (
+                        <li key={t.id}>
+                          <Link
+                            to={`/projects/${encodeURIComponent(t.project_id)}?tab=Tasks`}
+                            className="open-task-mini-link"
+                          >
+                            <span className="open-task-title">{t.title}</span>
+                            <span className="muted open-task-project">
+                              {t.project_name}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </Section>
+
               <Section
-                id="cc-activity"
-                title="Recent Activity"
-                action={
-                  <Link to="/search" className="quiet-link">
-                    Search →
-                  </Link>
-                }
+                id="cc-attention"
+                title="Needs Attention"
+                count={dash.needsAttention.length}
+                className="cc-attention-compact"
               >
-                <ActivityFeed
-                  events={dash.recentActivity}
-                  title=""
+                <ProjectList
+                  projects={dash.needsAttention}
+                  emptyMessage="Nothing needs attention."
                   compact
-                  showProject
-                  emptyMessage="No recent activity."
                 />
               </Section>
             </div>
-          </div>
-
-          <div className="cc-secondary-strip">
-            <Section
-              id="cc-planning"
-              title="Next / Planning"
-              count={dash.planning.length}
-            >
-              <ProjectList
-                projects={dash.planning}
-                emptyMessage="No planning projects."
-                compact
-              />
-            </Section>
-
-            <Section
-              id="cc-waiting"
-              title="Waiting"
-              count={dash.waiting.length}
-            >
-              <ProjectList
-                projects={dash.waiting}
-                emptyMessage="Nothing waiting."
-                showBlocker
-                compact
-              />
-            </Section>
           </div>
         </div>
       ) : null}
