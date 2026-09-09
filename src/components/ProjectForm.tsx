@@ -57,14 +57,14 @@ export default function ProjectForm({
   excludeLifecycle = [],
   onPauseIntent,
 }: ProjectFormProps) {
-  const lifecycleOptions = LIFECYCLE_STATES.filter(
-    (s) => !excludeLifecycle.includes(s) || s === values.lifecycle_state,
-  );
   const [values, setValues] = useState<ProjectFormValues>(() =>
     toValues(initial),
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const lifecycleOptions = LIFECYCLE_STATES.filter(
+    (s) => !excludeLifecycle.includes(s) || s === values.lifecycle_state,
+  );
 
   function update<K extends keyof ProjectFormValues>(
     key: K,
