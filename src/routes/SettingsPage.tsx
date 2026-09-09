@@ -1,14 +1,29 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { downloadBackup } from "../lib/api";
+import PremiumSwitch from "../components/PremiumSwitch";
+import { useMouseTrail } from "../components/MouseTrailProvider";
 import { useTheme } from "../components/ThemeProvider";
-import type { Theme } from "../lib/theme";
 
 export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [doneAt, setDoneAt] = useState<string | null>(null);
-  const { theme, setTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
+  const {
+    preference: trailPref,
+    setPreference: setTrailPref,
+    environmentOk: trailEnvOk,
+  } = useMouseTrail();
+
+  const themeLabelId = useId();
+  const themeDescId = useId();
+  const trailLabelId = useId();
+  const trailDescId = useId();
+
+  const isLight = theme === "light";
+  const trailOn = trailPref === "on";
+  const trailDisabled = !trailEnvOk;
 
   async function onExport() {
     setBusy(true);
@@ -23,91 +38,131 @@ export default function SettingsPage() {
     }
   }
 
-  function onAppearanceChange(next: Theme) {
-    setTheme(next);
-  }
-
   return (
     <>
       <div className="page-header">
         <div>
           <h1>Settings</h1>
           <p className="page-subtitle">
-            Backup and preferences for your private Founder OS.
+            Preferences and backup for your private Founder OS.
           </p>
         </div>
       </div>
 
       <section className="card settings-section panel-card">
         <h2>Appearance</h2>
-        <p className="muted">
-          Choose a dark or light interface. Preference is saved on this device.
-        </p>
-        <div
-          className="appearance-options"
-          role="radiogroup"
-          aria-label="Appearance"
-        >
-          <label className={`appearance-option${theme === "dark" ? " selected" : ""}`}>
-            <input
-              type="radio"
-              name="appearance"
-              value="dark"
-              checked={theme === "dark"}
-              onChange={() => onAppearanceChange("dark")}
+        <ul className="settings-rows">
+          <li className="settings-row">
+            <div className="settings-row-copy">
+              <div id={themeLabelId} className="settings-row-title">
+                Theme
+              </div>
+              <p id={themeDescId} className="settings-row-desc muted">
+                {isLight
+                  ? "Light — warm neutrals with emerald accent"
+                  : "Dark — charcoal command center"}
+                . Saved on this device.
+              </p>
+            </div>
+            <PremiumSwitch
+              variant="theme"
+              checked={isLight}
+              onChange={() => toggleTheme()}
+              aria-labelledby={themeLabelId}
+              aria-describedby={themeDescId}
+              aria-label={
+                isLight
+                  ? "Switch to dark appearance"
+                  : "Switch to light appearance"
+              }
+              title={isLight ? "Light" : "Dark"}
             />
-            <span className="appearance-option-label">Dark</span>
-            <span className="appearance-option-hint muted">Charcoal command center</span>
-          </label>
-          <label className={`appearance-option${theme === "light" ? " selected" : ""}`}>
-            <input
-              type="radio"
-              name="appearance"
-              value="light"
-              checked={theme === "light"}
-              onChange={() => onAppearanceChange("light")}
-            />
-            <span className="appearance-option-label">Light</span>
-            <span className="appearance-option-hint muted">Warm neutrals + emerald accent</span>
-          </label>
-        </div>
+          </li>
+          <li className="settings-row">
+            <div className="settings-row-copy">
+              <div id={trailLabelId} className="settings-row-title">
+                Mouse trail
+              </div>
+              <p id={trailDescId} className="settings-row-desc muted">
+                Soft emerald pointer sparkle while you move. Off by default.
+                {trailDisabled ? " Desktop only on this device." : null}
+              </p>
+            </div>
+            <div className="settings-row-control">
+              {trailDisabled ? (
+                <span className="settings-desktop-only muted">Desktop only</span>
+              ) : null}
+              <PremiumSwitch
+                variant="plain"
+                checked={trailOn && !trailDisabled}
+                disabled={trailDisabled}
+                onChange={(next) => setTrailPref(next ? "on" : "off")}
+                aria-labelledby={trailLabelId}
+                aria-describedby={trailDescId}
+                aria-label={
+                  trailDisabled
+                    ? "Mouse trail unavailable — desktop only"
+                    : trailOn
+                      ? "Turn off mouse trail"
+                      : "Turn on mouse trail"
+                }
+                title={
+                  trailDisabled
+                    ? "Desktop only"
+                    : trailOn
+                      ? "Mouse trail on"
+                      : "Mouse trail off"
+                }
+              />
+            </div>
+          </li>
+        </ul>
       </section>
 
       <section className="card settings-section panel-card">
         <h2>Projects visibility</h2>
-        <p className="muted">
-          Soft-archived development / acceptance probes stay in the database but
-          are hidden from Home, Projects, Tasks, Notes, Resume, and Search by
-          default. Turn on{" "}
-          <strong>Show archived / development history</strong> on the{" "}
-          <Link to="/projects">Projects</Link> page (or add{" "}
-          <code>?includeArchive=1</code> to list APIs) when you need them.
+        <p className="muted settings-section-lead">
+          Archived projects stay in your backup but stay hidden from Home,
+          Projects, Tasks, Notes, Resume, and Search by default.
+        </p>
+        <p className="settings-inline-action">
+          <Link to="/projects" className="settings-archive-link">
+            View archived projects
+          </Link>
+          <span className="muted">
+            {" "}
+            — open Projects and enable the archive toggle when you need them.
+          </span>
         </p>
       </section>
 
       <section className="card settings-section panel-card">
-        <h2>Export My Data</h2>
-        <p className="muted">
-          Download a JSON backup of projects, tasks, notes, decisions,
-          checkpoints, links, and activity events. No secrets, JWTs, or
-          Cloudflare config are included.
-        </p>
-        {error ? <div className="error-banner">{error}</div> : null}
-        <div className="form-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy}
-            onClick={() => void onExport()}
-          >
-            {busy ? "Exporting…" : "Export My Data"}
-          </button>
+        <h2>Data</h2>
+        <div className="settings-row settings-row--stack">
+          <div className="settings-row-copy">
+            <div className="settings-row-title">Export My Data</div>
+            <p className="settings-row-desc muted">
+              Download a JSON backup of your projects, tasks, notes, and related
+              activity. No secrets included.
+            </p>
+          </div>
+          <div className="settings-row-control settings-row-control--start">
+            {error ? <div className="error-banner">{error}</div> : null}
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => void onExport()}
+            >
+              {busy ? "Exporting…" : "Export My Data"}
+            </button>
+            {doneAt ? (
+              <p className="muted" style={{ marginTop: "0.5rem", marginBottom: 0 }}>
+                Download started at {doneAt}
+              </p>
+            ) : null}
+          </div>
         </div>
-        {doneAt ? (
-          <p className="muted" style={{ marginTop: "0.75rem" }}>
-            Download started at {doneAt}
-          </p>
-        ) : null}
       </section>
     </>
   );

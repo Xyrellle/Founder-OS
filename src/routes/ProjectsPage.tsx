@@ -187,7 +187,7 @@ export default function ProjectsPage() {
               checked={filters.includeArchive}
               onChange={(e) => updateFilter("includeArchive", e.target.checked)}
             />{" "}
-            Show archived / development history
+            View archived projects
           </label>
           {filtered || sort !== "updated_desc" ? (
             <button type="button" className="btn btn-sm" onClick={clearFilters}>
