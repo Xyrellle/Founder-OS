@@ -45,7 +45,7 @@ export default function ActivityFeed({
           {events.map((e) => (
             <li key={e.id} className="activity-item">
               <div className="activity-meta">
-                <span className="badge">{activityLabel(e.event_type)}</span>
+                <span className="badge activity-event-label">{activityLabel(e.event_type)}</span>
                 <time dateTime={e.created_at}>{formatWhen(e.created_at)}</time>
               </div>
               <div className="activity-summary">{e.summary}</div>

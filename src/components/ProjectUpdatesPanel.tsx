@@ -8,6 +8,7 @@ import {
   formatActivityTime,
   groupActivityByDay,
   isCheckpointEvent,
+  timelineEventsAfterLatest,
   type ActivityFilterChip,
 } from "../lib/activityLabels";
 
@@ -30,9 +31,13 @@ export default function ProjectUpdatesPanel({
   );
 
   const latest = filtered[0] ?? null;
-  const shown = filtered.slice(0, visible);
+  const timelineEvents = useMemo(
+    () => timelineEventsAfterLatest(filtered),
+    [filtered],
+  );
+  const shown = timelineEvents.slice(0, visible);
   const groups = useMemo(() => groupActivityByDay(shown), [shown]);
-  const hasOlder = visible < filtered.length;
+  const hasOlder = visible < timelineEvents.length;
 
   function onChip(next: ActivityFilterChip) {
     setChip(next);
@@ -88,7 +93,7 @@ export default function ProjectUpdatesPanel({
                 <span className="activity-icon" aria-hidden="true">
                   {activityIcon(latest.event_type)}
                 </span>
-                <span className="badge">{activityLabel(latest.event_type)}</span>
+                <span className="badge activity-event-label">{activityLabel(latest.event_type)}</span>
                 <time dateTime={latest.created_at} className="muted">
                   {formatActivityTime(latest.created_at)}
                 </time>
@@ -97,6 +102,7 @@ export default function ProjectUpdatesPanel({
             </section>
           ) : null}
 
+          {timelineEvents.length > 0 ? (
           <div className="updates-timeline" aria-label="Update timeline">
             {groups.map((g) => (
               <section key={g.key} className="timeline-day-group">
@@ -122,7 +128,7 @@ export default function ProjectUpdatesPanel({
                           }`}
                         >
                           <div className="timeline-meta">
-                            <span className="badge">
+                            <span className="badge activity-event-label">
                               {activityLabel(e.event_type)}
                             </span>
                             <time dateTime={e.created_at} className="muted">
@@ -143,6 +149,7 @@ export default function ProjectUpdatesPanel({
               </section>
             ))}
           </div>
+          ) : null}
 
           {hasOlder ? (
             <div className="form-actions">
@@ -154,7 +161,7 @@ export default function ProjectUpdatesPanel({
                 Load older
               </button>
               <span className="muted">
-                Showing {shown.length} of {filtered.length}
+                Showing {shown.length} of {timelineEvents.length}
               </span>
             </div>
           ) : null}

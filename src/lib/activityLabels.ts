@@ -1,5 +1,6 @@
 import type { ActivityEventDTO, ActivityEventType } from "./activity";
 import { ACTIVITY_EVENT_TYPES } from "./activity";
+import type { Priority } from "./constants";
 
 /** Friendly human labels for activity event_type (raw type stays internal). */
 export const ACTIVITY_EVENT_LABELS: Record<ActivityEventType, string> = {
@@ -255,3 +256,38 @@ export function formatActivityTime(iso: string): string {
     return iso;
   }
 }
+
+/** Sentence-case title for UI (alias; never raw event_type / ALL CAPS). */
+export function displayTitle(eventType: string): string {
+  return activityLabel(eventType);
+}
+
+/** Priority for project workspace: "High priority" (never raw HIGH). */
+export function formatPriorityLabel(priority: Priority): string {
+  switch (priority) {
+    case "HIGH":
+      return "High priority";
+    case "NORMAL":
+      return "Normal priority";
+    case "LOW":
+      return "Low priority";
+    default:
+      return "Normal priority";
+  }
+}
+
+/** e.g. "Created Sep 10" */
+export function formatCreatedLabel(iso: string, now = new Date()): string {
+  return `Created ${formatFriendlyDate(iso, now)}`;
+}
+
+/**
+ * Updates timeline rows after Latest Update.
+ * Newest event is index 0 (Latest); timeline starts at index 1.
+ * Single-event lists return [] so Latest is not duplicated.
+ */
+export function timelineEventsAfterLatest<T>(events: readonly T[]): T[] {
+  if (events.length <= 1) return [];
+  return events.slice(1);
+}
+

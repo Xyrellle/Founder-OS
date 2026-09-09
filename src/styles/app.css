@@ -2656,6 +2656,69 @@ textarea {
   font-size: 0.8rem;
 }
 
+
+.project-priority-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.badge.activity-event-label {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+
+.project-actions-primary,
+.project-actions-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.project-actions-more {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .project-actions-secondary {
+    display: none;
+  }
+
+  .project-actions-more {
+    display: block;
+  }
+
+  .project-actions-more > summary.btn {
+    list-style: none;
+  }
+
+  .project-actions-more > summary.btn::-webkit-details-marker {
+    display: none;
+  }
+
+  .project-actions-more .mobile-more-menu {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 11rem;
+  }
+
+  .project-actions-more .mobile-more-menu .btn {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
 .project-more-details {
   margin: 0 0 var(--space-4);
   font-size: 0.85rem;

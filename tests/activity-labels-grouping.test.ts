@@ -6,11 +6,15 @@ import {
   activityDayLabel,
   activityIcon,
   activityLabel,
+  displayTitle,
   filterActivityByChip,
+  formatCreatedLabel,
   formatFriendlyDate,
+  formatPriorityLabel,
   formatUpdatedLabel,
   groupActivityByDay,
   isCheckpointEvent,
+  timelineEventsAfterLatest,
 } from "../src/lib/activityLabels";
 
 function ev(
@@ -189,3 +193,69 @@ describe("activity date grouping", () => {
     expect(formatFriendlyDate(iso, now)).toMatch(/Sep/);
   });
 });
+
+describe("activity label casing + priority display", () => {
+  it("uses sentence case human labels (not ALL CAPS / raw types)", () => {
+    expect(activityLabel("project.created")).toBe("Project created");
+    expect(activityLabel("task.completed")).toBe("Task completed");
+    expect(activityLabel("checkpoint.created")).toBe("Checkpoint saved");
+    expect(displayTitle("project.created")).toBe("Project created");
+    for (const type of [
+      "project.created",
+      "task.completed",
+      "checkpoint.created",
+    ] as const) {
+      const label = activityLabel(type);
+      expect(label).not.toBe(label.toUpperCase());
+      expect(label).not.toMatch(/^[A-Z_]+$/);
+      expect(label).not.toContain(".");
+    }
+  });
+
+  it("formats priority as High/Normal/Low priority (never raw HIGH)", () => {
+    expect(formatPriorityLabel("HIGH")).toBe("High priority");
+    expect(formatPriorityLabel("NORMAL")).toBe("Normal priority");
+    expect(formatPriorityLabel("LOW")).toBe("Low priority");
+    expect(formatPriorityLabel("HIGH")).not.toBe("HIGH");
+  });
+
+  it("formats Created labels without raw timestamps", () => {
+    const now = new Date("2026-09-10T15:00:00.000Z");
+    const label = formatCreatedLabel("2026-09-10T04:00:00.000Z", now);
+    expect(label.startsWith("Created ")).toBe(true);
+    expect(label).not.toMatch(/T\d{2}:/);
+  });
+});
+
+describe("updates timeline skip-first", () => {
+  it("omits the newest event so Latest is not duplicated", () => {
+    const events = [
+      ev({
+        id: "newest",
+        event_type: "task.completed",
+        created_at: "2026-09-10T12:00:00.000Z",
+      }),
+      ev({
+        id: "older",
+        event_type: "project.created",
+        created_at: "2026-09-09T12:00:00.000Z",
+      }),
+    ];
+    expect(timelineEventsAfterLatest(events).map((e) => e.id)).toEqual([
+      "older",
+    ]);
+  });
+
+  it("returns empty timeline when only one event (Latest only)", () => {
+    const events = [
+      ev({
+        id: "only",
+        event_type: "project.created",
+        created_at: "2026-09-10T12:00:00.000Z",
+      }),
+    ];
+    expect(timelineEventsAfterLatest(events)).toEqual([]);
+    expect(timelineEventsAfterLatest([])).toEqual([]);
+  });
+});
+

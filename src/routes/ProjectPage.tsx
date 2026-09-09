@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import Badge from "../components/Badge";
 import CheckpointsPanel from "../components/CheckpointsPanel";
 import CloseModal from "../components/CloseModal";
 import DecisionsPanel from "../components/DecisionsPanel";
@@ -25,10 +24,11 @@ import {
 } from "../lib/api";
 import type { ActivityEventDTO } from "../lib/activity";
 import {
+  formatCreatedLabel,
   formatFriendlyDate,
+  formatPriorityLabel,
   formatUpdatedLabel,
 } from "../lib/activityLabels";
-import { LIFECYCLE_LABELS, PRIORITY_LABELS } from "../lib/constants";
 import {
   formatStatusLabel,
   statusSignalForProject,
@@ -266,9 +266,6 @@ export default function ProjectPage() {
     isClosed && !hasRecentCheckpoint(latestCheckpoint?.checkpoint_at);
   const signal = statusSignalForProject(project);
   const statusText = formatStatusLabel(signal);
-  const lifecycleLabel =
-    LIFECYCLE_LABELS[project.lifecycle_state] ?? project.lifecycle_state;
-
   return (
     <>
       <div className="page-header project-page-header">
@@ -293,15 +290,9 @@ export default function ProjectPage() {
               </span>
               <span className="status-label">{signal.label}</span>
             </span>
-            <Badge kind="lifecycle" value={project.lifecycle_state}>
-              {lifecycleLabel}
-            </Badge>
-            <Badge kind="priority" value={project.priority}>
-              {PRIORITY_LABELS[project.priority]}
-            </Badge>
-            {project.needs_attention && signal.kind !== "attention" ? (
-              <Badge kind="attention">Needs attention</Badge>
-            ) : null}
+            <span className="project-priority-label">
+              {formatPriorityLabel(project.priority)}
+            </span>
           </div>
           <p className="project-header-meta muted">
             {formatUpdatedLabel(project.updated_at)}
@@ -315,78 +306,102 @@ export default function ProjectPage() {
           </p>
         </div>
         <div className="form-actions project-lifecycle-actions">
-          {!editing ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                setEditing(true);
-                setTab("Overview");
-              }}
-            >
-              Edit
-            </button>
-          ) : null}
-          {isOperational ? (
-            <>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setPauseOpen(true)}
-              >
-                Pause
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger-outline"
-                onClick={() => setCloseOpen(true)}
-              >
-                Finish
-              </button>
-            </>
-          ) : null}
-          {isPaused ? (
-            <>
+          <div className="project-actions-primary">
+            {!editing ? (
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => setResumeOpen(true)}
+                onClick={() => {
+                  setEditing(true);
+                  setTab("Overview");
+                }}
               >
-                Resume
+                Edit
+              </button>
+            ) : null}
+            {isOperational ? (
+              <>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setPauseOpen(true)}
+                >
+                  Pause
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger-outline"
+                  onClick={() => setCloseOpen(true)}
+                >
+                  Finish
+                </button>
+              </>
+            ) : null}
+            {isPaused ? (
+              <>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setResumeOpen(true)}
+                >
+                  Resume
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger-outline"
+                  onClick={() => setCloseOpen(true)}
+                >
+                  Finish
+                </button>
+              </>
+            ) : null}
+            {isClosed ? (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setReopenOpen(true)}
+              >
+                Reopen
+              </button>
+            ) : null}
+          </div>
+          <div className="project-actions-secondary">
+            <button
+              type="button"
+              className="btn"
+              disabled={exportBusy}
+              onClick={() => void handleMarkdownExport()}
+            >
+              {exportBusy ? "Exporting…" : "Export Markdown"}
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => navigate("/projects")}
+            >
+              Back to Projects
+            </button>
+          </div>
+          <details className="mobile-more project-actions-more">
+            <summary className="btn">More</summary>
+            <div className="mobile-more-menu">
+              <button
+                type="button"
+                className="btn"
+                disabled={exportBusy}
+                onClick={() => void handleMarkdownExport()}
+              >
+                {exportBusy ? "Exporting…" : "Export Markdown"}
               </button>
               <button
                 type="button"
-                className="btn btn-danger-outline"
-                onClick={() => setCloseOpen(true)}
+                className="btn"
+                onClick={() => navigate("/projects")}
               >
-                Finish
+                Back to Projects
               </button>
-            </>
-          ) : null}
-          {isClosed ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => setReopenOpen(true)}
-            >
-              Reopen
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="btn"
-            disabled={exportBusy}
-            onClick={() => void handleMarkdownExport()}
-          >
-            {exportBusy ? "Exporting…" : "Export Markdown"}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => navigate("/projects")}
-          >
-            Back to Projects
-          </button>
+            </div>
+          </details>
         </div>
       </div>
 
@@ -542,46 +557,32 @@ export default function ProjectPage() {
                   </button>
                 </div>
                 <dl className="overview-read-grid">
-                  <div>
-                    <dt>Goal</dt>
-                    <dd>{displayOrDash(project.objective)}</dd>
-                  </div>
-                  <div>
-                    <dt>Where now</dt>
-                    <dd>{displayOrDash(project.current_state)}</dd>
-                  </div>
-                  <div>
-                    <dt>What next</dt>
-                    <dd>{displayOrDash(project.next_action)}</dd>
-                  </div>
+                  {project.short_description.trim() ? (
+                    <div>
+                      <dt>Short description</dt>
+                      <dd>{project.short_description.trim()}</dd>
+                    </div>
+                  ) : null}
                   {project.blocker.trim() ? (
                     <div>
                       <dt>Blocker</dt>
                       <dd>{project.blocker.trim()}</dd>
                     </div>
                   ) : null}
-                  <div>
-                    <dt>Short description</dt>
-                    <dd>{displayOrDash(project.short_description)}</dd>
-                  </div>
-                  <div>
-                    <dt>Category</dt>
-                    <dd>
-                      {project.category && project.category !== "__archive"
-                        ? project.category
-                        : "—"}
-                    </dd>
-                  </div>
+                  {project.category && project.category !== "__archive" ? (
+                    <div>
+                      <dt>Category</dt>
+                      <dd>{project.category}</dd>
+                    </div>
+                  ) : null}
                   <div>
                     <dt>Priority</dt>
-                    <dd>{PRIORITY_LABELS[project.priority]}</dd>
-                  </div>
-                  <div>
-                    <dt>Status</dt>
-                    <dd>{lifecycleLabel}</dd>
+                    <dd>{formatPriorityLabel(project.priority)}</dd>
                   </div>
                 </dl>
                 <p className="muted overview-read-foot">
+                  {formatCreatedLabel(project.created_at)}
+                  {" · "}
                   {formatUpdatedLabel(project.updated_at)}
                   {isPaused && project.paused_at
                     ? ` · Paused ${formatFriendlyDate(project.paused_at)}`
