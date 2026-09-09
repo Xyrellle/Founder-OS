@@ -4,6 +4,21 @@ import ResumeModal from "../components/ResumeModal";
 import { fetchResumeItems, resumeProject } from "../lib/api";
 import type { ResumeItemDTO, ResumeProjectInput } from "../lib/validation";
 
+function formatWhen(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
 export default function ResumeCenterPage() {
   const [items, setItems] = useState<ResumeItemDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +56,9 @@ export default function ResumeCenterPage() {
       <div className="page-header">
         <div>
           <h1>Resume Center</h1>
-          <p className="muted">
-            Paused projects with latest checkpoint context.
+          <p className="page-subtitle">
+            Paused projects with latest checkpoint context — pick up exactly
+            where you left off.
           </p>
         </div>
       </div>
@@ -56,25 +72,27 @@ export default function ResumeCenterPage() {
       {items && items.length > 0 ? (
         <ul className="item-list">
           {items.map(({ project, latest_checkpoint }) => (
-            <li key={project.id} className="card item-card">
+            <li key={project.id} className="card resume-center-card">
               <div className="item-card-head">
-                <strong>{project.name}</strong>
+                <div>
+                  <span
+                    className="status-signal status-PAUSED"
+                    aria-label="Paused"
+                  >
+                    <span className="status-dot" aria-hidden="true" />
+                    <span className="status-label">Paused</span>
+                  </span>{" "}
+                  <strong>{project.name}</strong>
+                </div>
                 <span className="muted">
-                  Paused{" "}
-                  {project.paused_at
-                    ? new Date(project.paused_at).toLocaleString()
-                    : "—"}
+                  Paused {formatWhen(project.paused_at)}
                 </span>
               </div>
               {latest_checkpoint ? (
                 <dl className="kv-list">
                   <div>
                     <dt>Checkpoint</dt>
-                    <dd>
-                      {new Date(
-                        latest_checkpoint.checkpoint_at,
-                      ).toLocaleString()}
-                    </dd>
+                    <dd>{formatWhen(latest_checkpoint.checkpoint_at)}</dd>
                   </div>
                   <div>
                     <dt>Last verified</dt>

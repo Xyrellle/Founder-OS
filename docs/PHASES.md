@@ -62,7 +62,20 @@ Worker secrets configured: `TEAM_DOMAIN`, `POLICY_AUD`, `FOUNDER_EMAIL` (not com
 - No new migration required; auth unchanged (`FOUNDER_OS_DEV_AUTH_BYPASS=0`)
 - No AI
 
-## Phase 5+ (not built)
+## Phase 5 — Premium UI/UX convergence (implemented)
+
+- Desktop app shell: left sidebar (≥1024) with emerald brand mark + Home / Projects / Resume / Search / Settings; New Project CTA; collapses to top nav below tablet
+- Top utility bar: global search affordance → `/search` with ⌘K/Ctrl+K hint; compact “Founder” identity (no notification bell; no new identity API)
+- Premium visual system: near-black/charcoal surfaces 0/1/2, emerald accents, warm off-white type, CSS-only green atmospheric glow (no giant background image)
+- Home premium grid: greeting + Command Center + truthful summary row; ~3-col desktop layout (Needs Attention + Active | Resume + Next Actions | Recent Activity); Planning + Waiting secondary strip retained
+- Card / row polish: status **dot** + label primary (emoji optional); Resume preview cards with last-verified snippet + Resume button
+- Resume Center / Search / Project detail / Settings: presentation polish only; Export My Data unchanged in semantics
+- Inline SVG nav icons (zero dependency); tiny hover/focus transitions only
+- Concept PNG kept untracked (`docs/concept/*.png` gitignored)
+- No schema migration; auth unchanged (`FOUNDER_OS_DEV_AUTH_BYPASS=0`)
+- Hard truth: no AI Assistant, Focus Mode, fake focus time, weekly %, progress bars, or unimplemented nav/modules
+
+## Phase 6+ (not built)
 
 - Richer analytics
 - Optional AI assistance (explicitly out of core)

@@ -8,3 +8,6 @@ coverage
 .env
 .env.*
 !.env.example
+
+# Concept mockups (large binaries; keep untracked)
+docs/concept/*.png

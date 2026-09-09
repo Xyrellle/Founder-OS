@@ -59,6 +59,7 @@ export default function DashboardProjectRow({
             }
             aria-label={statusText}
           >
+            <span className="status-dot" aria-hidden="true" />
             <span className="status-emoji" aria-hidden="true">
               {signal.emoji}
             </span>
@@ -75,7 +76,8 @@ export default function DashboardProjectRow({
         <div className="dashboard-row-body">
           {p.current_state.trim() ? (
             <div className="project-row-state">
-              <span className="muted">State:</span> {snippet(p.current_state, 90)}
+              <span className="muted">State:</span>{" "}
+              {snippet(p.current_state, 90)}
             </div>
           ) : null}
           <div className="project-row-next">

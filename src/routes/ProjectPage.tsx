@@ -144,7 +144,7 @@ export default function ProjectPage() {
       <div className="page-header">
         <div>
           <h1>{project.name}</h1>
-          <p className="muted">
+          <p className="page-subtitle">
             ID <code>{project.id}</code>
             {savedAt ? ` · Saved ${savedAt}` : null}
             {project.lifecycle_state === "PAUSED" ? " · PAUSED" : null}

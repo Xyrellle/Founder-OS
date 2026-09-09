@@ -24,12 +24,14 @@ export default function SettingsPage() {
       <div className="page-header">
         <div>
           <h1>Settings</h1>
-          <p className="muted">Data export for your private Founder OS.</p>
+          <p className="page-subtitle">
+            Data export for your private Founder OS.
+          </p>
         </div>
       </div>
 
-      <section className="card settings-section">
-        <h2>DATA</h2>
+      <section className="card settings-section panel-card">
+        <h2>Export My Data</h2>
         <p className="muted">
           Download a JSON backup of projects, tasks, notes, decisions,
           checkpoints, links, and activity events. No secrets, JWTs, or

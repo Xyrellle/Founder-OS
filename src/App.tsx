@@ -1,5 +1,20 @@
-import { useEffect } from "react";
-import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, type ReactNode } from "react";
+import {
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import {
+  BrandMark,
+  IconHome,
+  IconPlus,
+  IconProjects,
+  IconResume,
+  IconSearch,
+  IconSettings,
+} from "./components/NavIcons";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
 import ProjectPage from "./routes/ProjectPage";
@@ -15,6 +30,16 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return Boolean(target.closest("[contenteditable='true']"));
 }
 
+function focusSearchInput() {
+  window.setTimeout(() => {
+    const input = document.querySelector<HTMLInputElement>(
+      'input[name="q"], input[type="search"], .search-form input, .topbar-search-input',
+    );
+    input?.focus();
+    input?.select();
+  }, 0);
+}
+
 function SearchShortcut() {
   const navigate = useNavigate();
 
@@ -28,20 +53,10 @@ function SearchShortcut() {
         e.key === "/" && !e.metaKey && !e.ctrlKey && !isEditableTarget(e.target);
 
       if (!metaK && !slash) return;
-      if (metaK && isEditableTarget(e.target)) {
-        // Allow Ctrl/Cmd+K even from inputs — navigates to Search.
-      }
 
       e.preventDefault();
       navigate("/search");
-      // Focus search input after navigation.
-      window.setTimeout(() => {
-        const input = document.querySelector<HTMLInputElement>(
-          'input[name="q"], input[type="search"], .search-form input',
-        );
-        input?.focus();
-        input?.select();
-      }, 0);
+      focusSearchInput();
     }
 
     window.addEventListener("keydown", onKeyDown);
@@ -51,48 +66,197 @@ function SearchShortcut() {
   return null;
 }
 
+function shortcutHint(): string {
+  if (typeof navigator !== "undefined") {
+    const platform = navigator.platform || "";
+    const ua = navigator.userAgent || "";
+    if (/Mac|iPhone|iPad|iPod/i.test(platform) || /Mac OS/i.test(ua)) {
+      return "⌘K";
+    }
+  }
+  return "Ctrl+K";
+}
+
+type NavItem = {
+  to: string;
+  label: string;
+  end?: boolean;
+  icon: ReactNode;
+  /** Custom active check; when omitted, NavLink default is used. */
+  match?: (pathname: string) => boolean;
+};
+
+function AppSidebar() {
+  const { pathname } = useLocation();
+
+  const items: NavItem[] = useMemo(
+    () => [
+      {
+        to: "/",
+        label: "Home",
+        end: true,
+        icon: <IconHome />,
+        match: (p) => p === "/",
+      },
+      {
+        to: "/",
+        label: "Projects",
+        end: false,
+        icon: <IconProjects />,
+        // Projects index is the Home command center; active on project routes only
+        // so Home + Projects are not both highlighted on "/".
+        match: (p) => p.startsWith("/projects"),
+      },
+      {
+        to: "/resume",
+        label: "Resume",
+        icon: <IconResume />,
+        match: (p) => p === "/resume" || p.startsWith("/resume/"),
+      },
+      {
+        to: "/search",
+        label: "Search",
+        icon: <IconSearch />,
+        match: (p) => p === "/search" || p.startsWith("/search/"),
+      },
+      {
+        to: "/settings",
+        label: "Settings",
+        icon: <IconSettings />,
+        match: (p) => p === "/settings" || p.startsWith("/settings/"),
+      },
+    ],
+    [],
+  );
+
+  return (
+    <aside className="app-sidebar" aria-label="Primary">
+      <NavLink to="/" className="sidebar-brand" end>
+        <BrandMark className="sidebar-brand-mark" />
+        <span className="sidebar-brand-text">Founder OS</span>
+      </NavLink>
+
+      <nav className="sidebar-nav">
+        <ul className="sidebar-nav-list">
+          {items.map((item) => {
+            const active = item.match ? item.match(pathname) : false;
+            return (
+              <li key={item.label}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={`sidebar-link${active ? " active" : ""}`}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <span className="sidebar-link-icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span className="sidebar-link-label">{item.label}</span>
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <div className="sidebar-footer">
+        <NavLink to="/projects/new" className="sidebar-new-project">
+          <IconPlus />
+          <span>New Project</span>
+        </NavLink>
+      </div>
+    </aside>
+  );
+}
+
+function TopUtilityBar() {
+  const navigate = useNavigate();
+  const hint = shortcutHint();
+
+  function goSearch() {
+    navigate("/search");
+    focusSearchInput();
+  }
+
+  return (
+    <header className="top-utility-bar">
+      <button
+        type="button"
+        className="topbar-search"
+        onClick={goSearch}
+        aria-label="Open search"
+      >
+        <IconSearch className="topbar-search-icon" />
+        <span className="topbar-search-placeholder">
+          Search projects, notes, decisions…
+        </span>
+        <kbd className="topbar-kbd">{hint}</kbd>
+      </button>
+
+      <div className="topbar-identity" title="Founder">
+        <span className="topbar-avatar" aria-hidden="true">
+          F
+        </span>
+        <span className="topbar-identity-text">Founder</span>
+      </div>
+    </header>
+  );
+}
+
+function MobileTopNav() {
+  return (
+    <header className="mobile-top-nav">
+      <NavLink to="/" className="sidebar-brand mobile-brand" end>
+        <BrandMark />
+        <span className="sidebar-brand-text">Founder OS</span>
+      </NavLink>
+      <nav aria-label="Primary">
+        <ul className="mobile-nav-links">
+          <li>
+            <NavLink to="/" end>
+              Home
+            </NavLink>
+          </li>
+          <li>
+            <NavLink to="/resume">Resume</NavLink>
+          </li>
+          <li>
+            <NavLink to="/search">Search</NavLink>
+          </li>
+          <li>
+            <NavLink to="/settings">Settings</NavLink>
+          </li>
+          <li>
+            <NavLink to="/projects/new">New</NavLink>
+          </li>
+        </ul>
+      </nav>
+    </header>
+  );
+}
+
 export default function App() {
   return (
     <div className="app-shell">
-      <header className="top-nav">
-        <NavLink to="/" className="brand">
-          Founder OS
-        </NavLink>
-        <nav aria-label="Primary">
-          <ul className="nav-links">
-            <li>
-              <NavLink to="/" end>
-                Home
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/resume">Resume</NavLink>
-            </li>
-            <li>
-              <NavLink to="/search" className="nav-search">
-                Search
-                <kbd className="nav-kbd" title="Ctrl/Cmd+K or /">
-                  ⌘K
-                </kbd>
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/settings">Settings</NavLink>
-            </li>
-          </ul>
-        </nav>
-      </header>
-      <SearchShortcut />
-      <main className="main">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/projects/new" element={<NewProjectPage />} />
-          <Route path="/projects/:id" element={<ProjectPage />} />
-          <Route path="/resume" element={<ResumeCenterPage />} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-        </Routes>
-      </main>
+      <div className="app-glow" aria-hidden="true" />
+      <AppSidebar />
+      <div className="app-frame">
+        <MobileTopNav />
+        <TopUtilityBar />
+        <SearchShortcut />
+        <main className="main">
+          <div className="main-inner">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/projects/new" element={<NewProjectPage />} />
+              <Route path="/projects/:id" element={<ProjectPage />} />
+              <Route path="/resume" element={<ResumeCenterPage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Routes>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

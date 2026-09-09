@@ -1,9 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { IconSearch } from "../components/NavIcons";
 import { fetchProjects, fetchSearch } from "../lib/api";
 import { SEARCH_RESULT_TYPES, type SearchResultDTO } from "../lib/search";
 import type { ProjectDTO } from "../lib/validation";
+
+function shortcutHint(): string {
+  if (typeof navigator !== "undefined") {
+    const platform = navigator.platform || "";
+    const ua = navigator.userAgent || "";
+    if (/Mac|iPhone|iPad|iPod/i.test(platform) || /Mac OS/i.test(ua)) {
+      return "⌘K";
+    }
+  }
+  return "Ctrl+K";
+}
 
 export default function SearchPage() {
   const [params, setParams] = useSearchParams();
@@ -18,6 +30,7 @@ export default function SearchPage() {
   const [results, setResults] = useState<SearchResultDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const hint = useMemo(() => shortcutHint(), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,25 +102,30 @@ export default function SearchPage() {
       <div className="page-header">
         <div>
           <h1>Search</h1>
-          <p className="muted">
+          <p className="page-subtitle">
             Bounded text search across projects, notes, decisions, checkpoints,
             tasks, and links.
           </p>
         </div>
       </div>
 
-      <form className="card search-form" onSubmit={onSubmit}>
+      <form className="card search-form elevated" onSubmit={onSubmit}>
         <div className="form-row">
           <label htmlFor="search-q">Query</label>
-          <input
-            id="search-q"
-            name="q"
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search…"
-            autoFocus
-          />
+          <div className="search-input-wrap">
+            <IconSearch className="search-input-icon" />
+            <input
+              id="search-q"
+              name="q"
+              type="search"
+              className="topbar-search-input"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search projects, notes, decisions…"
+              autoFocus
+            />
+            <kbd className="search-input-kbd">{hint}</kbd>
+          </div>
         </div>
         <div className="form-row two-col">
           <div className="form-row">
