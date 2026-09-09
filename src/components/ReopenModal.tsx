@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { ResumeLifecycleState } from "../lib/constants";
+import { useModalA11y } from "../lib/modalA11y";
 import type { ReopenProjectInput } from "../lib/validation";
 
 type ReopenModalProps = {
@@ -19,8 +20,7 @@ export default function ReopenModal({
     useState<ResumeLifecycleState>("PLANNING");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  if (!open) return null;
+  const dialogRef = useModalA11y(open, onClose);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -35,13 +35,17 @@ export default function ReopenModal({
     }
   }
 
+  if (!open) return null;
+
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="modal card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="reopen-modal-title"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="reopen-modal-title">Reopen project</h2>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { ResumeLifecycleState } from "../lib/constants";
+import { useModalA11y } from "../lib/modalA11y";
 import type { ResumeProjectInput } from "../lib/validation";
 
 type ResumeModalProps = {
@@ -17,8 +18,7 @@ export default function ResumeModal({
     useState<ResumeLifecycleState>("ACTIVE");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  if (!open) return null;
+  const dialogRef = useModalA11y(open, onClose);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -33,13 +33,17 @@ export default function ResumeModal({
     }
   }
 
+  if (!open) return null;
+
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="modal card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="resume-modal-title"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="resume-modal-title">Resume project</h2>

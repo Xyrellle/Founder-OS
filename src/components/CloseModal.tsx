@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useModalA11y } from "../lib/modalA11y";
 import type { CheckpointDTO } from "../lib/validation";
 
 type CloseModalProps = {
@@ -34,8 +35,7 @@ export default function CloseModal({
 }: CloseModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  if (!open) return null;
+  const dialogRef = useModalA11y(open, onClose);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -50,6 +50,8 @@ export default function CloseModal({
     }
   }
 
+  if (!open) return null;
+
   const checkpointSummary =
     latestCheckpoint?.summary?.trim() ||
     latestCheckpoint?.last_verified_state?.trim() ||
@@ -58,10 +60,12 @@ export default function CloseModal({
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="modal card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="close-modal-title"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="close-modal-title">Close project</h2>

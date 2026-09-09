@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ActivityFeed from "../components/ActivityFeed";
 import CheckpointsPanel from "../components/CheckpointsPanel";
 import CloseModal from "../components/CloseModal";
@@ -74,22 +74,37 @@ export default function ProjectPage() {
   }, [searchParams]);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setProject(null);
+      setError("Missing project id");
+      return;
+    }
     let cancelled = false;
-    Promise.all([
-      fetchProject(id),
-      fetchActivity({ projectId: id, limit: 8 }),
-      fetchCheckpoints(id),
-    ])
-      .then(([data, events, checkpoints]) => {
-        if (!cancelled) {
-          setProject(data);
-          setActivity(events);
-          setLatestCheckpoint(checkpoints[0] ?? null);
+    setError(null);
+    setProject(null);
+    setActivity([]);
+    setLatestCheckpoint(null);
+
+    // Load project first so secondary failures do not blank the page.
+    fetchProject(id)
+      .then(async (data) => {
+        if (cancelled) return;
+        setProject(data);
+        const [activityResult, checkpointResult] = await Promise.allSettled([
+          fetchActivity({ projectId: id, limit: 8 }),
+          fetchCheckpoints(id),
+        ]);
+        if (cancelled) return;
+        if (activityResult.status === "fulfilled") {
+          setActivity(activityResult.value);
+        }
+        if (checkpointResult.status === "fulfilled") {
+          setLatestCheckpoint(checkpointResult.value[0] ?? null);
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
+          setProject(null);
           setError(err instanceof Error ? err.message : "Failed to load");
         }
       });
@@ -190,7 +205,28 @@ export default function ProjectPage() {
   }
 
   if (error && !project) {
-    return <div className="error-banner">{error}</div>;
+    return (
+      <div className="page-header">
+        <div>
+          <h1>Project unavailable</h1>
+          <p className="page-subtitle">
+            This project could not be loaded. It may have been removed or the id
+            is invalid.
+          </p>
+        </div>
+        <div className="form-actions">
+          <Link to="/projects" className="btn btn-primary">
+            Back to library
+          </Link>
+          <Link to="/" className="btn">
+            Home
+          </Link>
+        </div>
+        <div className="error-banner" role="alert" style={{ marginTop: "1rem" }}>
+          {error}
+        </div>
+      </div>
+    );
   }
 
   if (!project) {

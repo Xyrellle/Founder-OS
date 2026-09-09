@@ -86,7 +86,18 @@ Worker secrets configured: `TEAM_DOMAIN`, `POLICY_AUD`, `FOUNDER_EMAIL` (not com
 - PATCH refuses CLOSED transitions (must use close/reopen endpoints); no schema migration; auth unchanged (`FOUNDER_OS_DEV_AUTH_BYPASS=0`)
 - No AI, analytics, paid deps, destructive delete UI, or Phase 7
 
-## Phase 7+ (not built)
+## Phase 7 — Stabilization & real-usage readiness (implemented)
+
+- Feature freeze: no AI, analytics, categories productization, calendar, reminders, notifications, automations, integrations, templates, custom domain, paid APIs, or major schema
+- Reliability: missing-project error UI (no stuck loading / blank secondary-failure screens); project load no longer fails entirely when activity/checkpoints fail
+- A11y: modal Escape, initial focus, basic focus trap on Pause/Resume/Close/Reopen dialogs
+- Security: PATCH lifecycle guard unit-tested (`guardPatchLifecycle`); client deny-list names only (no secret values in `src/`); external links keep `noopener noreferrer`
+- Docs: `BACKUP-RESTORE.md`, `V1-OPERATIONS.md`, `V1-ACCEPTANCE.md`; Phases 1–6 marked complete
+- Auth unchanged (`FOUNDER_OS_DEV_AUTH_BYPASS=0` in production)
+- No Phase 8 features
+
+## Phase 8+ (not built)
 
 - Richer analytics
 - Optional AI assistance (explicitly out of core)
+- Categories / calendar / reminders / notifications / automations / integrations / templates / custom domain

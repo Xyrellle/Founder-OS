@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useModalA11y } from "../lib/modalA11y";
 import type { PauseProjectInput } from "../lib/validation";
 
 type PauseModalProps = {
@@ -30,8 +31,7 @@ export default function PauseModal({
   const [syncNext, setSyncNext] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  if (!open) return null;
+  const dialogRef = useModalA11y(open, onClose);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -53,13 +53,17 @@ export default function PauseModal({
     }
   }
 
+  if (!open) return null;
+
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={dialogRef}
         className="modal card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="pause-modal-title"
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="pause-modal-title">Pause project</h2>

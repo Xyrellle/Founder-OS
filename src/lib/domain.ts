@@ -148,3 +148,36 @@ export function planReopenProject(args: {
   };
 }
 
+/**
+ * PATCH /projects/:id must not bypass dedicated pause/close/reopen endpoints.
+ * Pure guard used by the Worker route (unit-tested).
+ */
+export function guardPatchLifecycle(args: {
+  requestedLifecycle: string | undefined;
+  currentLifecycle: string;
+}): { ok: true } | { ok: false; error: string } {
+  if (args.requestedLifecycle === "PAUSED") {
+    return {
+      ok: false,
+      error:
+        "Use POST /api/projects/:id/pause with checkpoint fields to pause",
+    };
+  }
+  if (args.requestedLifecycle === "CLOSED") {
+    return {
+      ok: false,
+      error: "Use POST /api/projects/:id/close to close a project",
+    };
+  }
+  if (
+    args.currentLifecycle === "CLOSED" &&
+    args.requestedLifecycle !== undefined
+  ) {
+    return {
+      ok: false,
+      error: "Use POST /api/projects/:id/reopen to reopen a closed project",
+    };
+  }
+  return { ok: true };
+}
+

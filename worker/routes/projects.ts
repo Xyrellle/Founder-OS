@@ -3,6 +3,7 @@ import {
   planProjectPatchEvents,
   planTaskStatusEvents,
 } from "../../src/lib/activity";
+import { guardPatchLifecycle } from "../../src/lib/domain";
 import {
   createCheckpointSchema,
   createDecisionSchema,
@@ -89,37 +90,15 @@ export async function handleProjects(
       if (Object.keys(parsed.data).length === 0) {
         return Response.json({ error: "No fields to update" }, { status: 400 });
       }
-      // Pause must go through /pause so a checkpoint is required.
-      if (parsed.data.lifecycle_state === "PAUSED") {
-        return Response.json(
-          {
-            error:
-              "Use POST /api/projects/:id/pause with checkpoint fields to pause",
-          },
-          { status: 400 },
-        );
-      }
-      // Close / reopen use dedicated endpoints (confirmation + activity).
-      if (parsed.data.lifecycle_state === "CLOSED") {
-        return Response.json(
-          {
-            error: "Use POST /api/projects/:id/close to close a project",
-          },
-          { status: 400 },
-        );
-      }
+      // Pause/close/reopen must use dedicated endpoints (confirmation + activity).
       const before = await projectsDb.getProject(env.DB, id);
       if (!before) return notFound("Project");
-      if (
-        before.lifecycle_state === "CLOSED" &&
-        parsed.data.lifecycle_state !== undefined
-      ) {
-        return Response.json(
-          {
-            error: "Use POST /api/projects/:id/reopen to reopen a closed project",
-          },
-          { status: 400 },
-        );
+      const lifecycleGuard = guardPatchLifecycle({
+        requestedLifecycle: parsed.data.lifecycle_state,
+        currentLifecycle: before.lifecycle_state,
+      });
+      if (!lifecycleGuard.ok) {
+        return Response.json({ error: lifecycleGuard.error }, { status: 400 });
       }
       const project = await projectsDb.updateProject(env.DB, id, parsed.data);
       if (!project) return notFound("Project");
