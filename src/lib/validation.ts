@@ -1,8 +1,22 @@
 import { z } from "zod";
-import { LIFECYCLE_STATES, PRIORITIES } from "./constants";
+import {
+  DECISION_STATUSES,
+  LIFECYCLE_STATES,
+  LINK_KINDS,
+  NOTE_KINDS,
+  PRIORITIES,
+  RESUME_LIFECYCLE_STATES,
+  TASK_STATUSES,
+} from "./constants";
+import { isHttpUrl } from "./domain";
 
 export const lifecycleStateSchema = z.enum(LIFECYCLE_STATES);
 export const prioritySchema = z.enum(PRIORITIES);
+export const decisionStatusSchema = z.enum(DECISION_STATUSES);
+export const noteKindSchema = z.enum(NOTE_KINDS);
+export const linkKindSchema = z.enum(LINK_KINDS);
+export const taskStatusSchema = z.enum(TASK_STATUSES);
+export const resumeLifecycleSchema = z.enum(RESUME_LIFECYCLE_STATES);
 
 const requiredName = z.string().trim().min(1, "Name is required").max(200);
 
@@ -17,6 +31,13 @@ function normalizeCategory(
   if (v === "" || v === null) return null;
   return v;
 }
+
+export const httpUrlSchema = z
+  .string()
+  .trim()
+  .min(1, "URL is required")
+  .max(2000)
+  .refine(isHttpUrl, { message: "URL must be http or https" });
 
 export const createProjectSchema = z.object({
   name: requiredName,
@@ -65,4 +86,174 @@ export type ProjectDTO = {
   updated_at: string;
   paused_at: string | null;
   closed_at: string | null;
+};
+
+export const createDecisionSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  decision: z.string().trim().min(1).max(8000),
+  rationale: z.string().max(8000).optional().default(""),
+  decided_at: z.string().datetime({ offset: true }).optional(),
+  supersedes_decision_id: z
+    .union([z.string().uuid(), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" || v == null ? null : v)),
+});
+
+export type CreateDecisionInput = z.input<typeof createDecisionSchema>;
+export type CreateDecisionParsed = z.infer<typeof createDecisionSchema>;
+
+export type DecisionDTO = {
+  id: string;
+  project_id: string;
+  title: string;
+  decision: string;
+  rationale: string;
+  status: z.infer<typeof decisionStatusSchema>;
+  decided_at: string;
+  supersedes_decision_id: string | null;
+  created_at: string;
+};
+
+export const createNoteSchema = z.object({
+  title: z
+    .union([z.string().trim().max(300), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" || v == null ? null : v)),
+  body: z.string().trim().min(1).max(20000),
+  kind: noteKindSchema.optional().default("NOTE"),
+});
+
+export const updateNoteSchema = z
+  .object({
+    title: z
+      .union([z.string().trim().max(300), z.literal(""), z.null()])
+      .optional()
+      .transform((v) =>
+        v === undefined ? undefined : v === "" || v === null ? null : v,
+      ),
+    body: z.string().trim().min(1).max(20000).optional(),
+    kind: noteKindSchema.optional(),
+  })
+  .strict();
+
+export type CreateNoteInput = z.input<typeof createNoteSchema>;
+export type CreateNoteParsed = z.infer<typeof createNoteSchema>;
+export type UpdateNoteInput = z.infer<typeof updateNoteSchema>;
+
+export type NoteDTO = {
+  id: string;
+  project_id: string;
+  title: string | null;
+  body: string;
+  kind: z.infer<typeof noteKindSchema>;
+  created_at: string;
+  updated_at: string;
+};
+
+export const createLinkSchema = z.object({
+  kind: linkKindSchema,
+  label: z
+    .union([z.string().trim().max(200), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === "" || v == null ? null : v)),
+  url: httpUrlSchema,
+  position: z.number().int().min(0).max(100000).optional().default(0),
+});
+
+export const updateLinkSchema = z
+  .object({
+    kind: linkKindSchema.optional(),
+    label: z
+      .union([z.string().trim().max(200), z.literal(""), z.null()])
+      .optional()
+      .transform((v) =>
+        v === undefined ? undefined : v === "" || v === null ? null : v,
+      ),
+    url: httpUrlSchema.optional(),
+    position: z.number().int().min(0).max(100000).optional(),
+  })
+  .strict();
+
+export type CreateLinkInput = z.input<typeof createLinkSchema>;
+export type CreateLinkParsed = z.infer<typeof createLinkSchema>;
+export type UpdateLinkInput = z.infer<typeof updateLinkSchema>;
+
+export type ProjectLinkDTO = {
+  id: string;
+  project_id: string;
+  kind: z.infer<typeof linkKindSchema>;
+  label: string | null;
+  url: string;
+  position: number;
+  created_at: string;
+};
+
+export const checkpointFieldsSchema = z.object({
+  summary: z.string().max(4000).optional().default(""),
+  last_verified_state: z.string().max(4000).optional().default(""),
+  current_decision_summary: z.string().max(4000).optional().default(""),
+  unresolved_items: z.string().max(4000).optional().default(""),
+  exact_next_action: z.string().max(2000).optional().default(""),
+  checkpoint_at: z.string().datetime({ offset: true }).optional(),
+});
+
+export const createCheckpointSchema = checkpointFieldsSchema;
+
+export const pauseProjectSchema = checkpointFieldsSchema.extend({
+  sync_next_action: z.boolean().optional().default(true),
+});
+
+export const resumeProjectSchema = z.object({
+  lifecycle_state: resumeLifecycleSchema,
+});
+
+export type CreateCheckpointInput = z.input<typeof createCheckpointSchema>;
+export type CreateCheckpointParsed = z.infer<typeof createCheckpointSchema>;
+export type PauseProjectInput = z.input<typeof pauseProjectSchema>;
+export type PauseProjectParsed = z.infer<typeof pauseProjectSchema>;
+export type ResumeProjectInput = z.infer<typeof resumeProjectSchema>;
+
+export type CheckpointDTO = {
+  id: string;
+  project_id: string;
+  summary: string;
+  last_verified_state: string;
+  current_decision_summary: string;
+  unresolved_items: string;
+  exact_next_action: string;
+  checkpoint_at: string;
+  created_at: string;
+};
+
+export type ResumeItemDTO = {
+  project: ProjectDTO;
+  latest_checkpoint: CheckpointDTO | null;
+};
+
+export const createTaskSchema = z.object({
+  title: z.string().trim().min(1).max(500),
+  status: taskStatusSchema.optional().default("OPEN"),
+  position: z.number().int().min(0).max(100000).optional(),
+});
+
+export const updateTaskSchema = z
+  .object({
+    title: z.string().trim().min(1).max(500).optional(),
+    status: taskStatusSchema.optional(),
+    position: z.number().int().min(0).max(100000).optional(),
+  })
+  .strict();
+
+export type CreateTaskInput = z.input<typeof createTaskSchema>;
+export type CreateTaskParsed = z.infer<typeof createTaskSchema>;
+export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
+
+export type TaskDTO = {
+  id: string;
+  project_id: string;
+  title: string;
+  status: z.infer<typeof taskStatusSchema>;
+  position: number;
+  created_at: string;
+  completed_at: string | null;
 };

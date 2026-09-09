@@ -3,6 +3,7 @@ import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
 import ProjectPage from "./routes/ProjectPage";
 import PlaceholderPage from "./routes/PlaceholderPage";
+import ResumeCenterPage from "./routes/ResumeCenterPage";
 
 export default function App() {
   return (
@@ -19,9 +20,7 @@ export default function App() {
               </NavLink>
             </li>
             <li>
-              <NavLink to="/resume" className="stub">
-                Resume Center
-              </NavLink>
+              <NavLink to="/resume">Resume Center</NavLink>
             </li>
             <li>
               <NavLink to="/search" className="stub">
@@ -41,12 +40,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/projects/new" element={<NewProjectPage />} />
           <Route path="/projects/:id" element={<ProjectPage />} />
-          <Route
-            path="/resume"
-            element={
-              <PlaceholderPage title="Resume Center" phase="Phase 2+" />
-            }
-          />
+          <Route path="/resume" element={<ResumeCenterPage />} />
           <Route
             path="/search"
             element={<PlaceholderPage title="Search" phase="Phase 2+" />}

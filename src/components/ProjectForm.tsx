@@ -27,6 +27,9 @@ type ProjectFormProps = {
   submitLabel: string;
   onSubmit: (values: ProjectFormValues) => Promise<void>;
   onCancel?: () => void;
+  /** Lifecycle values hidden from the select (e.g. PAUSED — use pause API). */
+  excludeLifecycle?: LifecycleState[];
+  onPauseIntent?: () => void;
 };
 
 function toValues(
@@ -51,7 +54,12 @@ export default function ProjectForm({
   submitLabel,
   onSubmit,
   onCancel,
+  excludeLifecycle = [],
+  onPauseIntent,
 }: ProjectFormProps) {
+  const lifecycleOptions = LIFECYCLE_STATES.filter(
+    (s) => !excludeLifecycle.includes(s) || s === values.lifecycle_state,
+  );
   const [values, setValues] = useState<ProjectFormValues>(() =>
     toValues(initial),
   );
@@ -122,7 +130,7 @@ export default function ProjectForm({
               update("lifecycle_state", e.target.value as LifecycleState)
             }
           >
-            {LIFECYCLE_STATES.map((s) => (
+            {lifecycleOptions.map((s) => (
               <option key={s} value={s}>
                 {LIFECYCLE_LABELS[s]}
               </option>
@@ -199,6 +207,16 @@ export default function ProjectForm({
         <button type="submit" className="btn btn-primary" disabled={saving}>
           {saving ? "Saving…" : submitLabel}
         </button>
+        {onPauseIntent ? (
+          <button
+            type="button"
+            className="btn"
+            onClick={onPauseIntent}
+            disabled={saving}
+          >
+            Pause project…
+          </button>
+        ) : null}
         {onCancel ? (
           <button type="button" className="btn" onClick={onCancel} disabled={saving}>
             Cancel

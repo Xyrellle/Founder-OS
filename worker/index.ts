@@ -1,4 +1,5 @@
 import { requireAccess } from "./auth/access";
+import { listResumeItems } from "./db/checkpoints";
 import { handleProjects } from "./routes/projects";
 
 export default {
@@ -22,6 +23,14 @@ export default {
 
     if (parts[0] === "projects") {
       return handleProjects(request, env, parts);
+    }
+
+    if (parts[0] === "resume" && parts.length === 1) {
+      if (request.method !== "GET") {
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      }
+      const items = await listResumeItems(env.DB);
+      return Response.json({ items });
     }
 
     return Response.json({ error: "Not found" }, { status: 404 });

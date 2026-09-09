@@ -15,17 +15,6 @@
 - UI: home list, create form, edit page
 - Validation + unit tests
 
-## Phase 2+ (not built)
-
-- Resume Center (attention / next-action focused views)
-- Search
-- Settings
-- Tasks / notes / decisions / checkpoints / links / activity
-- Richer dashboards
-
-Do **not** create tables for Phase 2 entities until those phases start.
-
-
 ## Phase 1.5 — Production wire-up
 
 - Create remote D1 `founder-os` and set real `database_id`
@@ -42,3 +31,17 @@ Access: Cloudflare Access self-hosted app protecting the Worker hostname (Founde
 Worker secrets configured: `TEAM_DOMAIN`, `POLICY_AUD`, `FOUNDER_EMAIL` (not committed).
 `FOUNDER_OS_DEV_AUTH_BYPASS=0` in production.
 
+## Phase 2 — Decisions, notes, links, checkpoints, resume, tasks (implemented)
+
+- Additive migration `0002_phase2.sql`: decisions, notes, project_links, checkpoints, tasks
+- Nested project APIs + `GET /api/resume`
+- Pause requires checkpoint; resume clears `paused_at` without deleting checkpoints
+- Project detail tabs + Resume Center
+- Lightweight tasks with optional promote-to-next-action
+- No activity table
+
+## Phase 2+ (not built)
+
+- Search
+- Settings
+- Activity / richer dashboards

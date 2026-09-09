@@ -1,6 +1,29 @@
-import type { CreateProjectInput, ProjectDTO, UpdateProjectInput } from "./validation";
+import type {
+  CheckpointDTO,
+  CreateCheckpointInput,
+  CreateDecisionInput,
+  CreateLinkInput,
+  CreateNoteInput,
+  CreateProjectInput,
+  CreateTaskInput,
+  DecisionDTO,
+  NoteDTO,
+  PauseProjectInput,
+  ProjectDTO,
+  ProjectLinkDTO,
+  ResumeItemDTO,
+  ResumeProjectInput,
+  TaskDTO,
+  UpdateLinkInput,
+  UpdateNoteInput,
+  UpdateProjectInput,
+  UpdateTaskInput,
+} from "./validation";
 
 async function parseJson<T>(res: Response): Promise<T> {
+  if (res.status === 204) {
+    return undefined as T;
+  }
   const data: unknown = await res.json();
   if (!res.ok) {
     const message =
@@ -15,6 +38,12 @@ async function parseJson<T>(res: Response): Promise<T> {
   return data as T;
 }
 
+function projectPath(id: string, ...rest: string[]): string {
+  const base = `/api/projects/${encodeURIComponent(id)}`;
+  if (rest.length === 0) return base;
+  return `${base}/${rest.map(encodeURIComponent).join("/")}`;
+}
+
 export async function fetchProjects(): Promise<ProjectDTO[]> {
   const res = await fetch("/api/projects");
   const data = await parseJson<{ projects: ProjectDTO[] }>(res);
@@ -22,7 +51,7 @@ export async function fetchProjects(): Promise<ProjectDTO[]> {
 }
 
 export async function fetchProject(id: string): Promise<ProjectDTO> {
-  const res = await fetch(`/api/projects/${encodeURIComponent(id)}`);
+  const res = await fetch(projectPath(id));
   const data = await parseJson<{ project: ProjectDTO }>(res);
   return data.project;
 }
@@ -43,7 +72,7 @@ export async function updateProject(
   id: string,
   input: UpdateProjectInput,
 ): Promise<ProjectDTO> {
-  const res = await fetch(`/api/projects/${encodeURIComponent(id)}`, {
+  const res = await fetch(projectPath(id), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -54,5 +83,196 @@ export async function updateProject(
 
 export async function fetchHealth(): Promise<{ ok: boolean; service: string }> {
   const res = await fetch("/api/health");
+  return parseJson(res);
+}
+
+export async function fetchDecisions(projectId: string): Promise<DecisionDTO[]> {
+  const res = await fetch(projectPath(projectId, "decisions"));
+  const data = await parseJson<{ decisions: DecisionDTO[] }>(res);
+  return data.decisions;
+}
+
+export async function createDecision(
+  projectId: string,
+  input: CreateDecisionInput,
+): Promise<DecisionDTO> {
+  const res = await fetch(projectPath(projectId, "decisions"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ decision: DecisionDTO }>(res);
+  return data.decision;
+}
+
+export async function fetchNotes(projectId: string): Promise<NoteDTO[]> {
+  const res = await fetch(projectPath(projectId, "notes"));
+  const data = await parseJson<{ notes: NoteDTO[] }>(res);
+  return data.notes;
+}
+
+export async function createNote(
+  projectId: string,
+  input: CreateNoteInput,
+): Promise<NoteDTO> {
+  const res = await fetch(projectPath(projectId, "notes"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ note: NoteDTO }>(res);
+  return data.note;
+}
+
+export async function updateNote(
+  projectId: string,
+  noteId: string,
+  input: UpdateNoteInput,
+): Promise<NoteDTO> {
+  const res = await fetch(projectPath(projectId, "notes", noteId), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ note: NoteDTO }>(res);
+  return data.note;
+}
+
+export async function fetchLinks(projectId: string): Promise<ProjectLinkDTO[]> {
+  const res = await fetch(projectPath(projectId, "links"));
+  const data = await parseJson<{ links: ProjectLinkDTO[] }>(res);
+  return data.links;
+}
+
+export async function createLink(
+  projectId: string,
+  input: CreateLinkInput,
+): Promise<ProjectLinkDTO> {
+  const res = await fetch(projectPath(projectId, "links"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ link: ProjectLinkDTO }>(res);
+  return data.link;
+}
+
+export async function updateLink(
+  projectId: string,
+  linkId: string,
+  input: UpdateLinkInput,
+): Promise<ProjectLinkDTO> {
+  const res = await fetch(projectPath(projectId, "links", linkId), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ link: ProjectLinkDTO }>(res);
+  return data.link;
+}
+
+export async function deleteLink(
+  projectId: string,
+  linkId: string,
+): Promise<void> {
+  const res = await fetch(projectPath(projectId, "links", linkId), {
+    method: "DELETE",
+  });
+  await parseJson(res);
+}
+
+export async function fetchCheckpoints(
+  projectId: string,
+): Promise<CheckpointDTO[]> {
+  const res = await fetch(projectPath(projectId, "checkpoints"));
+  const data = await parseJson<{ checkpoints: CheckpointDTO[] }>(res);
+  return data.checkpoints;
+}
+
+export async function createCheckpoint(
+  projectId: string,
+  input: CreateCheckpointInput,
+): Promise<CheckpointDTO> {
+  const res = await fetch(projectPath(projectId, "checkpoints"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ checkpoint: CheckpointDTO }>(res);
+  return data.checkpoint;
+}
+
+export async function pauseProject(
+  projectId: string,
+  input: PauseProjectInput,
+): Promise<{ project: ProjectDTO; checkpoint: CheckpointDTO }> {
+  const res = await fetch(projectPath(projectId, "pause"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  return parseJson(res);
+}
+
+export async function resumeProject(
+  projectId: string,
+  input: ResumeProjectInput,
+): Promise<ProjectDTO> {
+  const res = await fetch(projectPath(projectId, "resume"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ project: ProjectDTO }>(res);
+  return data.project;
+}
+
+export async function fetchResumeItems(): Promise<ResumeItemDTO[]> {
+  const res = await fetch("/api/resume");
+  const data = await parseJson<{ items: ResumeItemDTO[] }>(res);
+  return data.items;
+}
+
+export async function fetchTasks(projectId: string): Promise<TaskDTO[]> {
+  const res = await fetch(projectPath(projectId, "tasks"));
+  const data = await parseJson<{ tasks: TaskDTO[] }>(res);
+  return data.tasks;
+}
+
+export async function createTask(
+  projectId: string,
+  input: CreateTaskInput,
+): Promise<TaskDTO> {
+  const res = await fetch(projectPath(projectId, "tasks"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ task: TaskDTO }>(res);
+  return data.task;
+}
+
+export async function updateTask(
+  projectId: string,
+  taskId: string,
+  input: UpdateTaskInput,
+): Promise<TaskDTO> {
+  const res = await fetch(projectPath(projectId, "tasks", taskId), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ task: TaskDTO }>(res);
+  return data.task;
+}
+
+export async function promoteTaskToNextAction(
+  projectId: string,
+  taskId: string,
+): Promise<{ task: TaskDTO; project: ProjectDTO }> {
+  const res = await fetch(
+    projectPath(projectId, "tasks", taskId, "promote-to-next-action"),
+    { method: "POST" },
+  );
   return parseJson(res);
 }

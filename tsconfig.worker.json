@@ -6,5 +6,5 @@
     "lib": ["ES2023"],
     "noEmit": true
   },
-  "include": ["worker", "src/lib/constants.ts", "src/lib/validation.ts", "worker-configuration.d.ts"]
+  "include": ["worker", "src/lib/constants.ts", "src/lib/validation.ts", "src/lib/domain.ts", "worker-configuration.d.ts"]
 }
