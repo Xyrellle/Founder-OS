@@ -75,7 +75,18 @@ Worker secrets configured: `TEAM_DOMAIN`, `POLICY_AUD`, `FOUNDER_EMAIL` (not com
 - No schema migration; auth unchanged (`FOUNDER_OS_DEV_AUTH_BYPASS=0`)
 - Hard truth: no AI Assistant, Focus Mode, fake focus time, weekly %, progress bars, or unimplemented nav/modules
 
-## Phase 6+ (not built)
+## Phase 6 — Project library & lifecycle completion (implemented)
+
+- Real `/projects` inventory (all lifecycles including PAUSED / CLOSED); Home remains Daily Command Center (CLOSED still excluded from operational Home grouping)
+- Client-side library filters (lifecycle / attention / priority / search) + sorts in `src/lib/projectLibrary.ts`
+- Guided create at `/projects/new` (defaults PLANNING / NORMAL / needs_attention false); Pause & Close stay dedicated
+- Explicit Close confirmation modal + `POST /api/projects/:id/close` (CLOSED + closed_at; preserves entities; `project.closed`)
+- Explicit Reopen modal + `POST /api/projects/:id/reopen` (PLANNING|ACTIVE; clears closed_at; `project.reopened`)
+- Project detail actions by state: operational Pause/Close · paused Resume/Close · closed Reopen/Export Markdown
+- PATCH refuses CLOSED transitions (must use close/reopen endpoints); no schema migration; auth unchanged (`FOUNDER_OS_DEV_AUTH_BYPASS=0`)
+- No AI, analytics, paid deps, destructive delete UI, or Phase 7
+
+## Phase 7+ (not built)
 
 - Richer analytics
 - Optional AI assistance (explicitly out of core)

@@ -213,3 +213,83 @@ export async function updateProject(
 
   return getProject(db, id);
 }
+
+export async function closeProject(
+  db: D1Database,
+  id: string,
+): Promise<ProjectDTO | { error: string; status: number }> {
+  const existing = await db
+    .prepare(`SELECT * FROM projects WHERE id = ?`)
+    .bind(id)
+    .first<ProjectRow>();
+  if (!existing) return { error: "Project not found", status: 404 };
+  if (existing.lifecycle_state === "CLOSED") {
+    return { error: "Project is already closed", status: 400 };
+  }
+
+  const now = nowIso();
+  const { paused_at, closed_at } = lifecycleTimestamps(
+    "CLOSED",
+    existing.lifecycle_state,
+    now,
+    existing.paused_at,
+    existing.closed_at,
+  );
+
+  await db
+    .prepare(
+      `UPDATE projects SET
+        lifecycle_state = 'CLOSED',
+        updated_at = ?,
+        paused_at = ?,
+        closed_at = ?
+       WHERE id = ?`,
+    )
+    .bind(now, paused_at, closed_at, id)
+    .run();
+
+  const project = await getProject(db, id);
+  if (!project) throw new Error("Failed to read closed project");
+  return project;
+}
+
+export async function reopenProject(
+  db: D1Database,
+  id: string,
+  lifecycle_state: "ACTIVE" | "PLANNING",
+): Promise<ProjectDTO | { error: string; status: number }> {
+  const existing = await db
+    .prepare(`SELECT * FROM projects WHERE id = ?`)
+    .bind(id)
+    .first<ProjectRow>();
+  if (!existing) return { error: "Project not found", status: 404 };
+  if (existing.lifecycle_state !== "CLOSED") {
+    return { error: "Only CLOSED projects can be reopened", status: 400 };
+  }
+
+  const now = nowIso();
+  const { paused_at, closed_at } = lifecycleTimestamps(
+    lifecycle_state,
+    existing.lifecycle_state,
+    now,
+    existing.paused_at,
+    existing.closed_at,
+  );
+
+  await db
+    .prepare(
+      `UPDATE projects SET
+        lifecycle_state = ?,
+        updated_at = ?,
+        paused_at = ?,
+        closed_at = ?
+       WHERE id = ?`,
+    )
+    .bind(lifecycle_state, now, paused_at, closed_at, id)
+    .run();
+
+  const project = await getProject(db, id);
+  if (!project) throw new Error("Failed to read reopened project");
+  return project;
+}
+

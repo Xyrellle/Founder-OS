@@ -99,3 +99,52 @@ export function applyTaskStatusTransition(args: {
   }
   return { status: "OPEN", completed_at: null };
 }
+
+export type CloseReopenPlan =
+  | { ok: true; lifecycle_state: "CLOSED"; paused_at: null; closed_at: string }
+  | {
+      ok: true;
+      lifecycle_state: "ACTIVE" | "PLANNING";
+      paused_at: null;
+      closed_at: null;
+    }
+  | { ok: false; error: string };
+
+/** Close: CLOSED + closed_at; clear paused_at; preserve all entities. */
+export function planCloseProject(args: {
+  currentLifecycle: string;
+  now: string;
+}): CloseReopenPlan {
+  if (args.currentLifecycle === "CLOSED") {
+    return { ok: false, error: "Project is already closed" };
+  }
+  return {
+    ok: true,
+    lifecycle_state: "CLOSED",
+    paused_at: null,
+    closed_at: args.now,
+  };
+}
+
+/** Reopen: PLANNING|ACTIVE; clear closed_at; preserve history. */
+export function planReopenProject(args: {
+  currentLifecycle: string;
+  targetLifecycle: string;
+}): CloseReopenPlan {
+  if (args.currentLifecycle !== "CLOSED") {
+    return { ok: false, error: "Only CLOSED projects can be reopened" };
+  }
+  if (args.targetLifecycle !== "ACTIVE" && args.targetLifecycle !== "PLANNING") {
+    return {
+      ok: false,
+      error: "Reopen target must be ACTIVE or PLANNING",
+    };
+  }
+  return {
+    ok: true,
+    lifecycle_state: args.targetLifecycle,
+    paused_at: null,
+    closed_at: null,
+  };
+}
+

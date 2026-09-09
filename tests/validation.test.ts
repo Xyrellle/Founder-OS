@@ -14,7 +14,7 @@ describe("createProjectSchema", () => {
     const result = createProjectSchema.safeParse({ name: "Alpha" });
     expect(result.success).toBe(true);
     if (!result.success) return;
-    expect(result.data.lifecycle_state).toBe("WAITING");
+    expect(result.data.lifecycle_state).toBe("PLANNING");
     expect(result.data.priority).toBe("NORMAL");
     expect(result.data.needs_attention).toBe(false);
     expect(result.data.category).toBeNull();

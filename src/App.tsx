@@ -1,7 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import {
   NavLink,
-  Navigate,
   Route,
   Routes,
   useLocation,
@@ -18,6 +17,7 @@ import {
 } from "./components/NavIcons";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
+import ProjectsPage from "./routes/ProjectsPage";
 import ProjectPage from "./routes/ProjectPage";
 import ResumeCenterPage from "./routes/ResumeCenterPage";
 import SearchPage from "./routes/SearchPage";
@@ -100,13 +100,12 @@ function AppSidebar() {
         match: (p) => p === "/",
       },
       {
-        to: "/",
+        to: "/projects",
         label: "Projects",
         end: false,
         icon: <IconProjects />,
-        // Projects index is the Home command center; active on project routes only
-        // so Home + Projects are not both highlighted on "/".
-        match: (p) => p.startsWith("/projects"),
+        // Active on library + detail/new; Home stays exclusive on "/".
+        match: (p) => p === "/projects" || p.startsWith("/projects/"),
       },
       {
         to: "/resume",
@@ -205,6 +204,11 @@ function TopUtilityBar() {
 }
 
 function MobileTopNav() {
+  const { pathname } = useLocation();
+  const projectsActive =
+    pathname === "/projects" || pathname.startsWith("/projects/");
+  const homeActive = pathname === "/";
+
   return (
     <header className="mobile-top-nav">
       <NavLink to="/" className="sidebar-brand mobile-brand" end>
@@ -214,8 +218,22 @@ function MobileTopNav() {
       <nav aria-label="Primary">
         <ul className="mobile-nav-links">
           <li>
-            <NavLink to="/" end>
+            <NavLink
+              to="/"
+              end
+              className={homeActive ? "active" : undefined}
+              aria-current={homeActive ? "page" : undefined}
+            >
               Home
+            </NavLink>
+          </li>
+          <li>
+            <NavLink
+              to="/projects"
+              className={projectsActive ? "active" : undefined}
+              aria-current={projectsActive ? "page" : undefined}
+            >
+              Projects
             </NavLink>
           </li>
           <li>
@@ -224,11 +242,19 @@ function MobileTopNav() {
           <li>
             <NavLink to="/search">Search</NavLink>
           </li>
-          <li>
-            <NavLink to="/settings">Settings</NavLink>
+          <li className="mobile-nav-overflow">
+            <details className="mobile-more">
+              <summary>More</summary>
+              <div className="mobile-more-menu">
+                <NavLink to="/settings">Settings</NavLink>
+                <NavLink to="/projects/new">New Project</NavLink>
+              </div>
+            </details>
           </li>
           <li>
-            <NavLink to="/projects/new">New</NavLink>
+            <NavLink to="/projects/new" className="mobile-new-project">
+              New
+            </NavLink>
           </li>
         </ul>
       </nav>
@@ -249,7 +275,7 @@ export default function App() {
           <div className="main-inner">
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/projects" element={<Navigate to="/" replace />} />
+              <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/projects/new" element={<NewProjectPage />} />
               <Route path="/projects/:id" element={<ProjectPage />} />
               <Route path="/resume" element={<ResumeCenterPage />} />

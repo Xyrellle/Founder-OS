@@ -7,6 +7,7 @@ import {
   type LifecycleState,
   type Priority,
 } from "../lib/constants";
+import { CREATE_PROJECT_DEFAULTS } from "../lib/projectLibrary";
 import type { ProjectDTO } from "../lib/validation";
 
 export type ProjectFormValues = {
@@ -27,23 +28,33 @@ type ProjectFormProps = {
   submitLabel: string;
   onSubmit: (values: ProjectFormValues) => Promise<void>;
   onCancel?: () => void;
-  /** Lifecycle values hidden from the select (e.g. PAUSED — use pause API). */
+  /** Lifecycle values hidden from the select (e.g. PAUSED/CLOSED — use dedicated flows). */
   excludeLifecycle?: LifecycleState[];
   onPauseIntent?: () => void;
+  /** When true, lifecycle select is disabled (e.g. CLOSED projects). */
+  lifecycleLocked?: boolean;
+  /** Create mode: guided labels + create defaults. */
+  mode?: "create" | "edit";
 };
 
 function toValues(
   initial?: Partial<ProjectFormValues> | ProjectDTO,
+  mode: "create" | "edit" = "edit",
 ): ProjectFormValues {
+  const createDefaults = mode === "create" ? CREATE_PROJECT_DEFAULTS : null;
   return {
     name: initial?.name ?? "",
     objective: initial?.objective ?? "",
     short_description: initial?.short_description ?? "",
-    lifecycle_state: initial?.lifecycle_state ?? "WAITING",
-    priority: initial?.priority ?? "NORMAL",
+    lifecycle_state:
+      initial?.lifecycle_state ??
+      createDefaults?.lifecycle_state ??
+      "PLANNING",
+    priority: initial?.priority ?? createDefaults?.priority ?? "NORMAL",
     current_state: initial?.current_state ?? "",
     blocker: initial?.blocker ?? "",
-    needs_attention: initial?.needs_attention ?? false,
+    needs_attention:
+      initial?.needs_attention ?? createDefaults?.needs_attention ?? false,
     next_action: initial?.next_action ?? "",
     category: initial?.category ?? "",
   };
@@ -56,11 +67,14 @@ export default function ProjectForm({
   onCancel,
   excludeLifecycle = [],
   onPauseIntent,
+  lifecycleLocked = false,
+  mode = "edit",
 }: ProjectFormProps) {
   const [values, setValues] = useState<ProjectFormValues>(() =>
-    toValues(initial),
+    toValues(initial, mode),
   );
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProjectFormValues, string>>>({});
   const [saving, setSaving] = useState(false);
   const lifecycleOptions = LIFECYCLE_STATES.filter(
     (s) => !excludeLifecycle.includes(s) || s === values.lifecycle_state,
@@ -71,14 +85,39 @@ export default function ProjectForm({
     value: ProjectFormValues[K],
   ) {
     setValues((v) => ({ ...v, [key]: value }));
+    setFieldErrors((fe) => {
+      if (!fe[key]) return fe;
+      const next = { ...fe };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function validate(): boolean {
+    const next: Partial<Record<keyof ProjectFormValues, string>> = {};
+    if (!values.name.trim()) {
+      next.name = "Name is required";
+    } else if (values.name.trim().length > 200) {
+      next.name = "Name must be at most 200 characters";
+    }
+    if (values.short_description.length > 500) {
+      next.short_description = "Keep short description under 500 characters";
+    }
+    setFieldErrors(next);
+    return Object.keys(next).length === 0;
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
     setError(null);
+    if (!validate()) return;
     setSaving(true);
     try {
-      await onSubmit(values);
+      await onSubmit({
+        ...values,
+        name: values.name.trim(),
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
     } finally {
@@ -87,37 +126,99 @@ export default function ProjectForm({
   }
 
   return (
-    <form className="form-grid card" onSubmit={handleSubmit}>
-      {error ? <div className="error-banner">{error}</div> : null}
+    <form
+      className="form-grid card"
+      onSubmit={handleSubmit}
+      noValidate
+      aria-busy={saving}
+    >
+      {error ? (
+        <div className="error-banner" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       <div className="form-row">
-        <label htmlFor="name">Name</label>
+        <label htmlFor="name">
+          Name <span className="required-mark">*</span>
+        </label>
         <input
           id="name"
+          name="name"
           type="text"
           required
+          maxLength={200}
           value={values.name}
           onChange={(e) => update("name", e.target.value)}
+          aria-invalid={Boolean(fieldErrors.name)}
+          aria-describedby={
+            fieldErrors.name
+              ? "name-error"
+              : mode === "create"
+                ? "name-help"
+                : undefined
+          }
+          disabled={saving}
+          autoFocus={mode === "create"}
         />
+        {mode === "create" && !fieldErrors.name ? (
+          <p id="name-help" className="field-help muted">
+            Short, recognizable title for the inventory and command center.
+          </p>
+        ) : null}
+        {fieldErrors.name ? (
+          <p id="name-error" className="field-error" role="alert">
+            {fieldErrors.name}
+          </p>
+        ) : null}
       </div>
 
       <div className="form-row">
         <label htmlFor="short_description">Short description</label>
         <input
           id="short_description"
+          name="short_description"
           type="text"
+          maxLength={500}
           value={values.short_description}
           onChange={(e) => update("short_description", e.target.value)}
+          aria-invalid={Boolean(fieldErrors.short_description)}
+          aria-describedby={
+            fieldErrors.short_description
+              ? "short_description-error"
+              : mode === "create"
+                ? "short_description-help"
+                : undefined
+          }
+          disabled={saving}
         />
+        {mode === "create" && !fieldErrors.short_description ? (
+          <p id="short_description-help" className="field-help muted">
+            One-line context shown in the project library.
+          </p>
+        ) : null}
+        {fieldErrors.short_description ? (
+          <p id="short_description-error" className="field-error" role="alert">
+            {fieldErrors.short_description}
+          </p>
+        ) : null}
       </div>
 
       <div className="form-row">
         <label htmlFor="objective">Objective</label>
         <textarea
           id="objective"
+          name="objective"
           value={values.objective}
           onChange={(e) => update("objective", e.target.value)}
+          aria-describedby={mode === "create" ? "objective-help" : undefined}
+          disabled={saving}
         />
+        {mode === "create" ? (
+          <p id="objective-help" className="field-help muted">
+            What success looks like for this project.
+          </p>
+        ) : null}
       </div>
 
       <div className="form-row two-col">
@@ -125,9 +226,14 @@ export default function ProjectForm({
           <label htmlFor="lifecycle_state">Lifecycle</label>
           <select
             id="lifecycle_state"
+            name="lifecycle_state"
             value={values.lifecycle_state}
             onChange={(e) =>
               update("lifecycle_state", e.target.value as LifecycleState)
+            }
+            disabled={saving || lifecycleLocked}
+            aria-describedby={
+              mode === "create" ? "lifecycle-help" : undefined
             }
           >
             {lifecycleOptions.map((s) => (
@@ -136,13 +242,20 @@ export default function ProjectForm({
               </option>
             ))}
           </select>
+          {mode === "create" ? (
+            <p id="lifecycle-help" className="field-help muted">
+              Defaults to Planning. Pause and Close use dedicated actions later.
+            </p>
+          ) : null}
         </div>
         <div className="form-row">
           <label htmlFor="priority">Priority</label>
           <select
             id="priority"
+            name="priority"
             value={values.priority}
             onChange={(e) => update("priority", e.target.value as Priority)}
+            disabled={saving}
           >
             {PRIORITIES.map((p) => (
               <option key={p} value={p}>
@@ -157,26 +270,44 @@ export default function ProjectForm({
         <label htmlFor="current_state">Current state</label>
         <textarea
           id="current_state"
+          name="current_state"
           value={values.current_state}
           onChange={(e) => update("current_state", e.target.value)}
+          aria-describedby={mode === "create" ? "current_state-help" : undefined}
+          disabled={saving}
         />
+        {mode === "create" ? (
+          <p id="current_state-help" className="field-help muted">
+            Where things stand right now (optional at create).
+          </p>
+        ) : null}
       </div>
 
       <div className="form-row">
         <label htmlFor="next_action">Next action</label>
         <textarea
           id="next_action"
+          name="next_action"
           value={values.next_action}
           onChange={(e) => update("next_action", e.target.value)}
+          aria-describedby={mode === "create" ? "next_action-help" : undefined}
+          disabled={saving}
         />
+        {mode === "create" ? (
+          <p id="next_action-help" className="field-help muted">
+            The single next step you would take if you opened this today.
+          </p>
+        ) : null}
       </div>
 
       <div className="form-row">
         <label htmlFor="blocker">Blocker</label>
         <textarea
           id="blocker"
+          name="blocker"
           value={values.blocker}
           onChange={(e) => update("blocker", e.target.value)}
+          disabled={saving}
         />
       </div>
 
@@ -185,18 +316,22 @@ export default function ProjectForm({
           <label htmlFor="category">Category (optional)</label>
           <input
             id="category"
+            name="category"
             type="text"
             value={values.category}
             onChange={(e) => update("category", e.target.value)}
+            disabled={saving}
           />
         </div>
         <div className="form-row" style={{ justifyContent: "end" }}>
           <div className="checkbox-row" style={{ marginTop: "1.4rem" }}>
             <input
               id="needs_attention"
+              name="needs_attention"
               type="checkbox"
               checked={values.needs_attention}
               onChange={(e) => update("needs_attention", e.target.checked)}
+              disabled={saving}
             />
             <label htmlFor="needs_attention">Needs attention</label>
           </div>
@@ -218,7 +353,12 @@ export default function ProjectForm({
           </button>
         ) : null}
         {onCancel ? (
-          <button type="button" className="btn" onClick={onCancel} disabled={saving}>
+          <button
+            type="button"
+            className="btn"
+            onClick={onCancel}
+            disabled={saving}
+          >
             Cancel
           </button>
         ) : null}

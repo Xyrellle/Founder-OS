@@ -2,23 +2,35 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ActivityFeed from "../components/ActivityFeed";
 import CheckpointsPanel from "../components/CheckpointsPanel";
+import CloseModal from "../components/CloseModal";
 import DecisionsPanel from "../components/DecisionsPanel";
 import LinksPanel from "../components/LinksPanel";
 import NotesPanel from "../components/NotesPanel";
 import PauseModal from "../components/PauseModal";
 import ProjectForm, { type ProjectFormValues } from "../components/ProjectForm";
+import ReopenModal from "../components/ReopenModal";
 import ResumeModal from "../components/ResumeModal";
 import TasksPanel from "../components/TasksPanel";
 import {
+  closeProject,
   downloadProjectMarkdown,
   fetchActivity,
+  fetchCheckpoints,
   pauseProject,
   fetchProject,
+  reopenProject,
   resumeProject,
   updateProject,
 } from "../lib/api";
 import type { ActivityEventDTO } from "../lib/activity";
-import type { PauseProjectInput, ProjectDTO, ResumeProjectInput } from "../lib/validation";
+import { hasRecentCheckpoint } from "../lib/projectLibrary";
+import type {
+  CheckpointDTO,
+  PauseProjectInput,
+  ProjectDTO,
+  ReopenProjectInput,
+  ResumeProjectInput,
+} from "../lib/validation";
 
 const TABS = [
   "Overview",
@@ -44,12 +56,18 @@ export default function ProjectPage() {
   const [searchParams] = useSearchParams();
   const [project, setProject] = useState<ProjectDTO | null>(null);
   const [activity, setActivity] = useState<ActivityEventDTO[]>([]);
+  const [latestCheckpoint, setLatestCheckpoint] = useState<CheckpointDTO | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(() => tabFromParam(searchParams.get("tab")));
   const [pauseOpen, setPauseOpen] = useState(false);
   const [resumeOpen, setResumeOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [reopenOpen, setReopenOpen] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
+  const [postCloseBanner, setPostCloseBanner] = useState(false);
 
   useEffect(() => {
     setTab(tabFromParam(searchParams.get("tab")));
@@ -58,11 +76,16 @@ export default function ProjectPage() {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    Promise.all([fetchProject(id), fetchActivity({ projectId: id, limit: 8 })])
-      .then(([data, events]) => {
+    Promise.all([
+      fetchProject(id),
+      fetchActivity({ projectId: id, limit: 8 }),
+      fetchCheckpoints(id),
+    ])
+      .then(([data, events, checkpoints]) => {
         if (!cancelled) {
           setProject(data);
           setActivity(events);
+          setLatestCheckpoint(checkpoints[0] ?? null);
         }
       })
       .catch((err: unknown) => {
@@ -85,10 +108,24 @@ export default function ProjectPage() {
     }
   }
 
+  async function refreshCheckpoints() {
+    if (!id) return;
+    try {
+      const checkpoints = await fetchCheckpoints(id);
+      setLatestCheckpoint(checkpoints[0] ?? null);
+    } catch {
+      /* non-fatal */
+    }
+  }
+
   async function handleSubmit(values: ProjectFormValues) {
     if (!id) return;
     if (values.lifecycle_state === "PAUSED") {
       setPauseOpen(true);
+      return;
+    }
+    if (values.lifecycle_state === "CLOSED") {
+      setCloseOpen(true);
       return;
     }
     const updated = await updateProject(id, {
@@ -107,6 +144,7 @@ export default function ProjectPage() {
     setPauseOpen(false);
     setSavedAt(new Date().toLocaleTimeString());
     setTab("Checkpoints");
+    setLatestCheckpoint(result.checkpoint);
     void refreshActivity();
   }
 
@@ -115,6 +153,26 @@ export default function ProjectPage() {
     const updated = await resumeProject(id, input);
     setProject(updated);
     setResumeOpen(false);
+    setSavedAt(new Date().toLocaleTimeString());
+    void refreshActivity();
+  }
+
+  async function handleClose() {
+    if (!id) return;
+    const updated = await closeProject(id);
+    setProject(updated);
+    setCloseOpen(false);
+    setPostCloseBanner(true);
+    setSavedAt(new Date().toLocaleTimeString());
+    void refreshActivity();
+  }
+
+  async function handleReopen(input: ReopenProjectInput) {
+    if (!id) return;
+    const updated = await reopenProject(id, input);
+    setProject(updated);
+    setReopenOpen(false);
+    setPostCloseBanner(false);
     setSavedAt(new Date().toLocaleTimeString());
     void refreshActivity();
   }
@@ -139,6 +197,12 @@ export default function ProjectPage() {
     return <div className="loading">Loading project…</div>;
   }
 
+  const isPaused = project.lifecycle_state === "PAUSED";
+  const isClosed = project.lifecycle_state === "CLOSED";
+  const isOperational = !isPaused && !isClosed;
+  const suggestFinalCheckpoint =
+    isClosed && !hasRecentCheckpoint(latestCheckpoint?.checkpoint_at);
+
   return (
     <>
       <div className="page-header">
@@ -147,34 +211,127 @@ export default function ProjectPage() {
           <p className="page-subtitle">
             ID <code>{project.id}</code>
             {savedAt ? ` · Saved ${savedAt}` : null}
-            {project.lifecycle_state === "PAUSED" ? " · PAUSED" : null}
+            {isPaused ? " · PAUSED" : null}
+            {isClosed ? " · CLOSED" : null}
           </p>
         </div>
-        <div className="form-actions">
-          {project.lifecycle_state === "PAUSED" ? (
+        <div className="form-actions project-lifecycle-actions">
+          {isOperational ? (
+            <>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setPauseOpen(true)}
+              >
+                Pause
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger-outline"
+                onClick={() => setCloseOpen(true)}
+              >
+                Close
+              </button>
+            </>
+          ) : null}
+          {isPaused ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setResumeOpen(true)}
+              >
+                Resume
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger-outline"
+                onClick={() => setCloseOpen(true)}
+              >
+                Close
+              </button>
+            </>
+          ) : null}
+          {isClosed ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setReopenOpen(true)}
+              >
+                Reopen
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={exportBusy}
+                onClick={() => void handleMarkdownExport()}
+              >
+                {exportBusy ? "Exporting…" : "Export Markdown"}
+              </button>
+            </>
+          ) : (
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={() => setResumeOpen(true)}
+              className="btn"
+              disabled={exportBusy}
+              onClick={() => void handleMarkdownExport()}
             >
-              Resume project…
+              {exportBusy ? "Exporting…" : "Export as Markdown"}
             </button>
-          ) : null}
+          )}
           <button
             type="button"
             className="btn"
-            disabled={exportBusy}
-            onClick={() => void handleMarkdownExport()}
+            onClick={() => navigate("/projects")}
           >
-            {exportBusy ? "Exporting…" : "Export as Markdown"}
-          </button>
-          <button type="button" className="btn" onClick={() => navigate("/")}>
-            Back to list
+            Back to library
           </button>
         </div>
       </div>
 
       {error ? <div className="error-banner">{error}</div> : null}
+
+      {postCloseBanner && isClosed ? (
+        <div className="info-banner card" role="status">
+          <strong>Project closed.</strong> Entities are preserved.
+          <div className="form-actions" style={{ marginTop: "0.75rem" }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={exportBusy}
+              onClick={() => void handleMarkdownExport()}
+            >
+              {exportBusy ? "Exporting…" : "Export Markdown"}
+            </button>
+            {suggestFinalCheckpoint ? (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setTab("Checkpoints");
+                  setPostCloseBanner(false);
+                }}
+              >
+                Create Final Checkpoint
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setPostCloseBanner(false)}
+            >
+              Dismiss
+            </button>
+          </div>
+          {suggestFinalCheckpoint ? (
+            <p className="muted" style={{ marginBottom: 0, marginTop: "0.5rem" }}>
+              No recent checkpoint on file — consider writing a final checkpoint
+              before you archive context elsewhere.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="tabs" role="tablist" aria-label="Project sections">
         {TABS.map((t) => (
@@ -199,12 +356,11 @@ export default function ProjectPage() {
               initial={project}
               submitLabel="Save changes"
               onSubmit={handleSubmit}
-              onCancel={() => navigate("/")}
-              excludeLifecycle={["PAUSED"]}
+              onCancel={() => navigate("/projects")}
+              excludeLifecycle={["PAUSED", "CLOSED"]}
+              lifecycleLocked={isClosed}
               onPauseIntent={
-                project.lifecycle_state === "PAUSED"
-                  ? undefined
-                  : () => setPauseOpen(true)
+                isOperational ? () => setPauseOpen(true) : undefined
               }
             />
             <p className="muted" style={{ marginTop: "1rem" }}>
@@ -226,7 +382,13 @@ export default function ProjectPage() {
         {tab === "Notes" ? <NotesPanel projectId={project.id} /> : null}
         {tab === "Links" ? <LinksPanel projectId={project.id} /> : null}
         {tab === "Checkpoints" ? (
-          <CheckpointsPanel projectId={project.id} />
+          <CheckpointsPanel
+            projectId={project.id}
+            onCreated={() => {
+              void refreshCheckpoints();
+              void refreshActivity();
+            }}
+          />
         ) : null}
         {tab === "Tasks" ? (
           <TasksPanel
@@ -251,6 +413,21 @@ export default function ProjectPage() {
         onClose={() => setResumeOpen(false)}
         onSubmit={handleResume}
       />
+      <CloseModal
+        open={closeOpen}
+        projectName={project.name}
+        nextAction={project.next_action}
+        latestCheckpoint={latestCheckpoint}
+        onClose={() => setCloseOpen(false)}
+        onConfirm={handleClose}
+      />
+      <ReopenModal
+        open={reopenOpen}
+        projectName={project.name}
+        onClose={() => setReopenOpen(false)}
+        onSubmit={handleReopen}
+      />
+
     </>
   );
 }

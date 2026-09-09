@@ -43,7 +43,7 @@ export const createProjectSchema = z.object({
   name: requiredName,
   objective: z.string().max(4000).optional().default(""),
   short_description: z.string().max(500).optional().default(""),
-  lifecycle_state: lifecycleStateSchema.optional().default("WAITING"),
+  lifecycle_state: lifecycleStateSchema.optional().default("PLANNING"),
   priority: prioritySchema.optional().default("NORMAL"),
   current_state: z.string().max(2000).optional().default(""),
   blocker: z.string().max(2000).optional().default(""),
@@ -207,11 +207,18 @@ export const resumeProjectSchema = z.object({
   lifecycle_state: resumeLifecycleSchema,
 });
 
+/** Reopen a CLOSED project into PLANNING or ACTIVE. */
+export const reopenProjectSchema = resumeProjectSchema;
+
+export const closeProjectSchema = z.object({}).strict();
+
 export type CreateCheckpointInput = z.input<typeof createCheckpointSchema>;
 export type CreateCheckpointParsed = z.infer<typeof createCheckpointSchema>;
 export type PauseProjectInput = z.input<typeof pauseProjectSchema>;
 export type PauseProjectParsed = z.infer<typeof pauseProjectSchema>;
 export type ResumeProjectInput = z.infer<typeof resumeProjectSchema>;
+export type ReopenProjectInput = z.infer<typeof reopenProjectSchema>;
+export type CloseProjectInput = z.infer<typeof closeProjectSchema>;
 
 export type CheckpointDTO = {
   id: string;

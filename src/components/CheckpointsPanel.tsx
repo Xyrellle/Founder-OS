@@ -4,9 +4,13 @@ import type { CheckpointDTO } from "../lib/validation";
 
 type CheckpointsPanelProps = {
   projectId: string;
+  onCreated?: () => void;
 };
 
-export default function CheckpointsPanel({ projectId }: CheckpointsPanelProps) {
+export default function CheckpointsPanel({
+  projectId,
+  onCreated,
+}: CheckpointsPanelProps) {
   const [checkpoints, setCheckpoints] = useState<CheckpointDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState("");
@@ -54,6 +58,7 @@ export default function CheckpointsPanel({ projectId }: CheckpointsPanelProps) {
       setUnresolved("");
       setExactNext("");
       await load();
+      onCreated?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Create failed");
     } finally {

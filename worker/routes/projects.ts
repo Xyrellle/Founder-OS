@@ -11,6 +11,7 @@ import {
   createProjectSchema,
   createTaskSchema,
   pauseProjectSchema,
+  reopenProjectSchema,
   resumeProjectSchema,
   updateLinkSchema,
   updateNoteSchema,
@@ -98,8 +99,28 @@ export async function handleProjects(
           { status: 400 },
         );
       }
+      // Close / reopen use dedicated endpoints (confirmation + activity).
+      if (parsed.data.lifecycle_state === "CLOSED") {
+        return Response.json(
+          {
+            error: "Use POST /api/projects/:id/close to close a project",
+          },
+          { status: 400 },
+        );
+      }
       const before = await projectsDb.getProject(env.DB, id);
       if (!before) return notFound("Project");
+      if (
+        before.lifecycle_state === "CLOSED" &&
+        parsed.data.lifecycle_state !== undefined
+      ) {
+        return Response.json(
+          {
+            error: "Use POST /api/projects/:id/reopen to reopen a closed project",
+          },
+          { status: 400 },
+        );
+      }
       const project = await projectsDb.updateProject(env.DB, id, parsed.data);
       if (!project) return notFound("Project");
       const events = planProjectPatchEvents(
@@ -182,6 +203,54 @@ export async function handleProjects(
       eventType: "project.resumed",
       summary: `Resumed project “${result.name}” as ${result.lifecycle_state}`,
       metadata: { lifecycle_state: result.lifecycle_state },
+    });
+    return Response.json({ project: result });
+  }
+
+  if (resource === "close" && !resourceId) {
+    if (request.method !== "POST") return methodNotAllowed();
+    const before = await projectsDb.getProject(env.DB, id);
+    if (!before) return notFound("Project");
+    const result = await projectsDb.closeProject(env.DB, id);
+    if ("error" in result) {
+      return Response.json({ error: result.error }, { status: result.status });
+    }
+    await activityDb.insertActivityEvent(env.DB, {
+      projectId: id,
+      eventType: "project.closed",
+      summary: `Closed project “${result.name}”`,
+      metadata: {
+        from: before.lifecycle_state,
+        to: result.lifecycle_state,
+      },
+    });
+    return Response.json({ project: result });
+  }
+
+  if (resource === "reopen" && !resourceId) {
+    if (request.method !== "POST") return methodNotAllowed();
+    const json = await readJson(request);
+    if (!json.ok) return json.response;
+    const parsed = reopenProjectSchema.safeParse(json.body);
+    if (!parsed.success) return validationError(parsed.error.flatten());
+    const before = await projectsDb.getProject(env.DB, id);
+    if (!before) return notFound("Project");
+    const result = await projectsDb.reopenProject(
+      env.DB,
+      id,
+      parsed.data.lifecycle_state,
+    );
+    if ("error" in result) {
+      return Response.json({ error: result.error }, { status: result.status });
+    }
+    await activityDb.insertActivityEvent(env.DB, {
+      projectId: id,
+      eventType: "project.reopened",
+      summary: `Reopened project “${result.name}” as ${result.lifecycle_state}`,
+      metadata: {
+        from: before.lifecycle_state,
+        to: result.lifecycle_state,
+      },
     });
     return Response.json({ project: result });
   }

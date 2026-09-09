@@ -7,6 +7,7 @@ export const ACTIVITY_EVENT_TYPES = [
   "project.paused",
   "project.resumed",
   "project.closed",
+  "project.reopened",
   "decision.created",
   "decision.superseded",
   "note.created",
@@ -58,6 +59,15 @@ export function planProjectPatchEvents(
       events.push({
         event_type: "project.closed",
         summary: `Closed project “${name}”`,
+        metadata: {
+          from: before.lifecycle_state,
+          to: after.lifecycle_state,
+        },
+      });
+    } else if (before.lifecycle_state === "CLOSED") {
+      events.push({
+        event_type: "project.reopened",
+        summary: `Reopened project “${name}” as ${after.lifecycle_state}`,
         metadata: {
           from: before.lifecycle_state,
           to: after.lifecycle_state,

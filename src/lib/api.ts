@@ -242,6 +242,31 @@ export async function resumeProject(
   return data.project;
 }
 
+
+export async function closeProject(projectId: string): Promise<ProjectDTO> {
+  const res = await fetch(projectPath(projectId, "close"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  const data = await parseJson<{ project: ProjectDTO }>(res);
+  return data.project;
+}
+
+export async function reopenProject(
+  projectId: string,
+  input: ResumeProjectInput,
+): Promise<ProjectDTO> {
+  const res = await fetch(projectPath(projectId, "reopen"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ project: ProjectDTO }>(res);
+  return data.project;
+}
+
+
 export async function fetchResumeItems(): Promise<ResumeItemDTO[]> {
   const res = await fetch("/api/resume");
   const data = await parseJson<{ items: ResumeItemDTO[] }>(res);
