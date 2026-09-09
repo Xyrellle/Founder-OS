@@ -191,12 +191,13 @@ export default function ProjectsPage() {
 
       {projects.length === 0 ? (
         <div className="empty-state card">
-          <p>No projects yet.</p>
+          <p>Projects is your full inventory across every lifecycle.</p>
           <p className="muted">
-            Create your first project to start the inventory.
+            Create a project to track current state, next action, notes, and
+            decisions — then return here anytime.
           </p>
           <Link to="/projects/new" className="btn btn-primary">
-            New Project
+            Create your first project
           </Link>
         </div>
       ) : visible.length === 0 ? (

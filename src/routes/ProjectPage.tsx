@@ -23,6 +23,10 @@ import {
   updateProject,
 } from "../lib/api";
 import type { ActivityEventDTO } from "../lib/activity";
+import {
+  formatStatusLabel,
+  statusSignalForProject,
+} from "../lib/dashboard";
 import { hasRecentCheckpoint } from "../lib/projectLibrary";
 import type {
   CheckpointDTO,
@@ -238,6 +242,8 @@ export default function ProjectPage() {
   const isOperational = !isPaused && !isClosed;
   const suggestFinalCheckpoint =
     isClosed && !hasRecentCheckpoint(latestCheckpoint?.checkpoint_at);
+  const signal = statusSignalForProject(project);
+  const statusText = formatStatusLabel(signal);
 
   return (
     <>
@@ -368,6 +374,45 @@ export default function ProjectPage() {
           ) : null}
         </div>
       ) : null}
+
+      <div className="project-top-summary card" aria-label="Project summary">
+        <dl className="project-summary-grid">
+          <div>
+            <dt>Goal</dt>
+            <dd>{project.objective.trim() || "—"}</dd>
+          </div>
+          <div>
+            <dt>Where it is now</dt>
+            <dd>{project.current_state.trim() || "—"}</dd>
+          </div>
+          <div>
+            <dt>What to do next</dt>
+            <dd>{project.next_action.trim() || "—"}</dd>
+          </div>
+          {project.blocker.trim() ? (
+            <div>
+              <dt>Blocker</dt>
+              <dd>{project.blocker.trim()}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Status</dt>
+            <dd>
+              <span
+                className={`status-signal status-${signal.key}`}
+                title={statusText}
+                aria-label={statusText}
+              >
+                <span className="status-dot" aria-hidden="true" />
+                <span className="status-emoji" aria-hidden="true">
+                  {signal.emoji}
+                </span>
+                <span className="status-label">{signal.label}</span>
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </div>
 
       <div className="tabs" role="tablist" aria-label="Project sections">
         {TABS.map((t) => (

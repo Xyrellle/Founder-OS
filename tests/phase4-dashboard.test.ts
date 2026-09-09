@@ -5,6 +5,7 @@ import {
   buildDashboardPayload,
   buildResumePreview,
   groupProjectsForDashboard,
+  isEmptyFirstRun,
   selectNeedsAttention,
   statusSignalForProject,
 } from "../src/lib/dashboard";
@@ -184,6 +185,28 @@ describe("selectNeedsAttention / grouping", () => {
     expect(g.needsAttention).toEqual([]);
     expect(g.nextActions).toEqual([]);
     expect(g.inMotion).toEqual([]);
+  });
+});
+
+describe("isEmptyFirstRun", () => {
+  it("shows first-run for no projects or CLOSED-only projects", () => {
+    const empty = groupProjectsForDashboard([]).counts;
+    const closed = groupProjectsForDashboard([
+      project({ id: "closed", name: "Closed", lifecycle_state: "CLOSED" }),
+    ]).counts;
+    expect(isEmptyFirstRun(empty)).toBe(true);
+    expect(isEmptyFirstRun(closed)).toBe(true);
+  });
+
+  it("keeps Command Center for open operational or PAUSED projects", () => {
+    const planning = groupProjectsForDashboard([
+      project({ id: "planning", name: "Plan", lifecycle_state: "PLANNING" }),
+    ]).counts;
+    const paused = groupProjectsForDashboard([
+      project({ id: "paused", name: "Pause", lifecycle_state: "PAUSED" }),
+    ]).counts;
+    expect(isEmptyFirstRun(planning)).toBe(false);
+    expect(isEmptyFirstRun(paused)).toBe(false);
   });
 });
 

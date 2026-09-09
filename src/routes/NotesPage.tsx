@@ -60,7 +60,16 @@ export default function NotesPage() {
       {notes ? (
         <div className="aggregate-page panel-card">
           {notes.length === 0 ? (
-            <div className="empty-state empty-state-compact">No notes yet.</div>
+            <div className="empty-state empty-state-compact">
+              <p>
+                Notes hold context you want beside a project — decisions stay
+                in Decisions.
+              </p>
+              <p className="muted">
+                Open a project and use the Notes tab to add the first one, or{" "}
+                <Link to="/projects/new">create a project</Link>.
+              </p>
+            </div>
           ) : (
             <ul className="aggregate-list">
               {notes.map((n) => (

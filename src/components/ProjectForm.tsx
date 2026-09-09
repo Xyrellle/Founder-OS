@@ -74,11 +74,14 @@ export default function ProjectForm({
     toValues(initial, mode),
   );
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProjectFormValues, string>>>({});
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<keyof ProjectFormValues, string>>
+  >({});
   const [saving, setSaving] = useState(false);
   const lifecycleOptions = LIFECYCLE_STATES.filter(
     (s) => !excludeLifecycle.includes(s) || s === values.lifecycle_state,
   );
+  const isCreate = mode === "create";
 
   function update<K extends keyof ProjectFormValues>(
     key: K,
@@ -125,54 +128,19 @@ export default function ProjectForm({
     }
   }
 
-  return (
-    <form
-      className="form-grid card"
-      onSubmit={handleSubmit}
-      noValidate
-      aria-busy={saving}
-    >
-      {error ? (
-        <div className="error-banner" role="alert">
-          {error}
-        </div>
-      ) : null}
+  const nameLabel = isCreate ? "What are you working on?" : "Name";
+  const objectiveLabel = isCreate
+    ? "What are you trying to achieve?"
+    : "Objective";
+  const currentStateLabel = isCreate
+    ? "Where is this project right now?"
+    : "Current state";
+  const nextActionLabel = isCreate
+    ? "What should you do next?"
+    : "Next action";
 
-      <div className="form-row">
-        <label htmlFor="name">
-          Name <span className="required-mark">*</span>
-        </label>
-        <input
-          id="name"
-          name="name"
-          type="text"
-          required
-          maxLength={200}
-          value={values.name}
-          onChange={(e) => update("name", e.target.value)}
-          aria-invalid={Boolean(fieldErrors.name)}
-          aria-describedby={
-            fieldErrors.name
-              ? "name-error"
-              : mode === "create"
-                ? "name-help"
-                : undefined
-          }
-          disabled={saving}
-          autoFocus={mode === "create"}
-        />
-        {mode === "create" && !fieldErrors.name ? (
-          <p id="name-help" className="field-help muted">
-            Short, recognizable title for the inventory and command center.
-          </p>
-        ) : null}
-        {fieldErrors.name ? (
-          <p id="name-error" className="field-error" role="alert">
-            {fieldErrors.name}
-          </p>
-        ) : null}
-      </div>
-
+  const advancedFields = (
+    <>
       <div className="form-row">
         <label htmlFor="short_description">Short description</label>
         <input
@@ -186,13 +154,13 @@ export default function ProjectForm({
           aria-describedby={
             fieldErrors.short_description
               ? "short_description-error"
-              : mode === "create"
+              : isCreate
                 ? "short_description-help"
                 : undefined
           }
           disabled={saving}
         />
-        {mode === "create" && !fieldErrors.short_description ? (
+        {isCreate && !fieldErrors.short_description ? (
           <p id="short_description-help" className="field-help muted">
             One-line context shown in the project library.
           </p>
@@ -200,23 +168,6 @@ export default function ProjectForm({
         {fieldErrors.short_description ? (
           <p id="short_description-error" className="field-error" role="alert">
             {fieldErrors.short_description}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="form-row">
-        <label htmlFor="objective">Objective</label>
-        <textarea
-          id="objective"
-          name="objective"
-          value={values.objective}
-          onChange={(e) => update("objective", e.target.value)}
-          aria-describedby={mode === "create" ? "objective-help" : undefined}
-          disabled={saving}
-        />
-        {mode === "create" ? (
-          <p id="objective-help" className="field-help muted">
-            What success looks like for this project.
           </p>
         ) : null}
       </div>
@@ -232,9 +183,7 @@ export default function ProjectForm({
               update("lifecycle_state", e.target.value as LifecycleState)
             }
             disabled={saving || lifecycleLocked}
-            aria-describedby={
-              mode === "create" ? "lifecycle-help" : undefined
-            }
+            aria-describedby={isCreate ? "lifecycle-help" : undefined}
           >
             {lifecycleOptions.map((s) => (
               <option key={s} value={s}>
@@ -242,7 +191,7 @@ export default function ProjectForm({
               </option>
             ))}
           </select>
-          {mode === "create" ? (
+          {isCreate ? (
             <p id="lifecycle-help" className="field-help muted">
               Defaults to Planning. Pause and Close use dedicated actions later.
             </p>
@@ -264,40 +213,6 @@ export default function ProjectForm({
             ))}
           </select>
         </div>
-      </div>
-
-      <div className="form-row">
-        <label htmlFor="current_state">Current state</label>
-        <textarea
-          id="current_state"
-          name="current_state"
-          value={values.current_state}
-          onChange={(e) => update("current_state", e.target.value)}
-          aria-describedby={mode === "create" ? "current_state-help" : undefined}
-          disabled={saving}
-        />
-        {mode === "create" ? (
-          <p id="current_state-help" className="field-help muted">
-            Where things stand right now (optional at create).
-          </p>
-        ) : null}
-      </div>
-
-      <div className="form-row">
-        <label htmlFor="next_action">Next action</label>
-        <textarea
-          id="next_action"
-          name="next_action"
-          value={values.next_action}
-          onChange={(e) => update("next_action", e.target.value)}
-          aria-describedby={mode === "create" ? "next_action-help" : undefined}
-          disabled={saving}
-        />
-        {mode === "create" ? (
-          <p id="next_action-help" className="field-help muted">
-            The single next step you would take if you opened this today.
-          </p>
-        ) : null}
       </div>
 
       <div className="form-row">
@@ -337,6 +252,118 @@ export default function ProjectForm({
           </div>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <form
+      className={`form-grid card${isCreate ? " project-form-create" : ""}`}
+      onSubmit={handleSubmit}
+      noValidate
+      aria-busy={saving}
+    >
+      {error ? (
+        <div className="error-banner" role="alert">
+          {error}
+        </div>
+      ) : null}
+
+      <div className="form-row">
+        <label htmlFor="name">
+          {nameLabel} <span className="required-mark">*</span>
+        </label>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          required
+          maxLength={200}
+          value={values.name}
+          onChange={(e) => update("name", e.target.value)}
+          aria-invalid={Boolean(fieldErrors.name)}
+          aria-describedby={
+            fieldErrors.name
+              ? "name-error"
+              : isCreate
+                ? "name-help"
+                : undefined
+          }
+          disabled={saving}
+          autoFocus={isCreate}
+        />
+        {isCreate && !fieldErrors.name ? (
+          <p id="name-help" className="field-help muted">
+            Short, recognizable title for the inventory and command center.
+          </p>
+        ) : null}
+        {fieldErrors.name ? (
+          <p id="name-error" className="field-error" role="alert">
+            {fieldErrors.name}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="form-row">
+        <label htmlFor="objective">{objectiveLabel}</label>
+        <textarea
+          id="objective"
+          name="objective"
+          value={values.objective}
+          onChange={(e) => update("objective", e.target.value)}
+          aria-describedby={isCreate ? "objective-help" : undefined}
+          disabled={saving}
+        />
+        {isCreate ? (
+          <p id="objective-help" className="field-help muted">
+            What success looks like for this project.
+          </p>
+        ) : null}
+      </div>
+
+      <div className="form-row">
+        <label htmlFor="current_state">{currentStateLabel}</label>
+        <textarea
+          id="current_state"
+          name="current_state"
+          value={values.current_state}
+          onChange={(e) => update("current_state", e.target.value)}
+          aria-describedby={isCreate ? "current_state-help" : undefined}
+          disabled={saving}
+        />
+        {isCreate ? (
+          <p id="current_state-help" className="field-help muted">
+            Where things stand right now (optional at create).
+          </p>
+        ) : null}
+      </div>
+
+      <div className="form-row">
+        <label htmlFor="next_action">{nextActionLabel}</label>
+        <textarea
+          id="next_action"
+          name="next_action"
+          value={values.next_action}
+          onChange={(e) => update("next_action", e.target.value)}
+          aria-describedby={isCreate ? "next_action-help" : undefined}
+          disabled={saving}
+        />
+        {isCreate ? (
+          <p id="next_action-help" className="field-help muted">
+            The single next step you would take if you opened this today.
+          </p>
+        ) : null}
+      </div>
+
+      {isCreate ? (
+        <details className="form-more-options">
+          <summary>More options</summary>
+          <div className="form-more-options-body">{advancedFields}</div>
+        </details>
+      ) : (
+        <>
+          {advancedFields}
+        </>
+      )}
 
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={saving}>

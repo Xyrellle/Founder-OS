@@ -87,6 +87,8 @@ type NavItem = {
   label: string;
   end?: boolean;
   icon: ReactNode;
+  /** Optional hover/title hint — no permanent clutter. */
+  title?: string;
   /** Custom active check; when omitted, NavLink default is used. */
   match?: (pathname: string) => boolean;
 };
@@ -101,6 +103,7 @@ function AppSidebar() {
         label: "Home",
         end: true,
         icon: <IconHome />,
+        title: "Daily command center",
         match: (p) => p === "/",
       },
       {
@@ -108,6 +111,7 @@ function AppSidebar() {
         label: "Projects",
         end: false,
         icon: <IconProjects />,
+        title: "Full project inventory",
         // Active on library + detail/new; Home stays exclusive on "/".
         match: (p) => p === "/projects" || p.startsWith("/projects/"),
       },
@@ -115,30 +119,35 @@ function AppSidebar() {
         to: "/tasks",
         label: "Tasks",
         icon: <IconTasks />,
+        title: "Open work across projects",
         match: (p) => p === "/tasks" || p.startsWith("/tasks/"),
       },
       {
         to: "/notes",
         label: "Notes",
         icon: <IconNotes />,
+        title: "Notes across projects",
         match: (p) => p === "/notes" || p.startsWith("/notes/"),
       },
       {
         to: "/resume",
         label: "Resume Center",
         icon: <IconResume />,
+        title: "Paused projects with checkpoints",
         match: (p) => p === "/resume" || p.startsWith("/resume/"),
       },
       {
         to: "/search",
         label: "Search",
         icon: <IconSearch />,
+        title: "Search projects, notes, decisions",
         match: (p) => p === "/search" || p.startsWith("/search/"),
       },
       {
         to: "/settings",
         label: "Settings",
         icon: <IconSettings />,
+        title: "Backup and export",
         match: (p) => p === "/settings" || p.startsWith("/settings/"),
       },
     ],
@@ -163,6 +172,7 @@ function AppSidebar() {
                   end={item.end}
                   className={`sidebar-link${active ? " active" : ""}`}
                   aria-current={active ? "page" : undefined}
+                  title={item.title}
                 >
                   <span className="sidebar-link-icon" aria-hidden="true">
                     {item.icon}

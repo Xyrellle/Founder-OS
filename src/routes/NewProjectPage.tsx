@@ -20,9 +20,8 @@ export default function NewProjectPage() {
         <div>
           <h1>New project</h1>
           <p className="page-subtitle">
-            Guided create — defaults to Planning, Normal priority, and no
-            attention flag. Pause and Close stay on dedicated actions after
-            create.
+            Answer a few questions to start. Advanced fields stay under More
+            options — defaults Planning, Normal, no attention flag.
           </p>
         </div>
       </div>

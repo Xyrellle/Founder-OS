@@ -90,6 +90,31 @@ export type DashboardCounts = {
   total: number;
 };
 
+/**
+ * True when Home should prioritize onboarding over a zeroed Command Center.
+ * Open operational = WAITING|PLANNING|ACTIVE|ONGOING|EXPERIMENTAL.
+ * PAUSED-only keeps Command Center (Resume-focused); CLOSED-only is first-run.
+ */
+export function isEmptyFirstRun(
+  counts: Pick<
+    DashboardCounts,
+    | "active"
+    | "planning"
+    | "waiting"
+    | "ongoing"
+    | "experimental"
+    | "paused"
+  >,
+): boolean {
+  const open =
+    counts.active +
+    counts.planning +
+    counts.waiting +
+    counts.ongoing +
+    counts.experimental;
+  return open === 0 && counts.paused === 0;
+}
+
 export type NextActionItem = {
   projectId: string;
   projectName: string;

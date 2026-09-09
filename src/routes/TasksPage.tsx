@@ -75,7 +75,14 @@ export default function TasksPage() {
 
           {visible.length === 0 ? (
             <div className="empty-state empty-state-compact">
-              No tasks in this view.
+              <p>
+                Tasks capture open work across projects. Nothing matches this
+                filter yet.
+              </p>
+              <p className="muted">
+                Add a task from a project&apos;s Tasks tab, or open{" "}
+                <Link to="/projects">Projects</Link> to start one.
+              </p>
             </div>
           ) : (
             <ul className="aggregate-list">

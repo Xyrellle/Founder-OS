@@ -67,7 +67,17 @@ export default function ResumeCenterPage() {
         <div className="loading">Loading paused projects…</div>
       ) : null}
       {items && items.length === 0 ? (
-        <div className="empty-state">No paused projects.</div>
+        <div className="empty-state card">
+          <p>
+            Resume Center lists paused projects with their latest checkpoint so
+            you can pick up exactly where you left off.
+          </p>
+          <p className="muted">
+            Nothing is paused right now. Pause from a project detail when you
+            need a clean handoff, or{" "}
+            <Link to="/projects">browse projects</Link>.
+          </p>
+        </div>
       ) : null}
       {items && items.length > 0 ? (
         <ul className="item-list">
