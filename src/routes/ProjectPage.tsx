@@ -482,22 +482,6 @@ export default function ProjectPage() {
               <dd>{project.blocker.trim()}</dd>
             </div>
           ) : null}
-          <div>
-            <dt>Status</dt>
-            <dd>
-              <span
-                className={`status-signal status-${signal.key}`}
-                title={statusText}
-                aria-label={statusText}
-              >
-                <span className="status-dot" aria-hidden="true" />
-                <span className="status-emoji" aria-hidden="true">
-                  {signal.emoji}
-                </span>
-                <span className="status-label">{signal.label}</span>
-              </span>
-            </dd>
-          </div>
         </dl>
       </div>
 
