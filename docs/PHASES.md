@@ -34,3 +34,11 @@ Do **not** create tables for Phase 2 entities until those phases start.
 - Cloudflare Access + Worker JWT validation
 - Optional `FOUNDER_EMAIL` allowlist secret
 - Prove remote vertical slice; no Phase 2 features
+
+## Phase 1.5 status
+
+Production Worker: `founder-os` on workers.dev.
+Access: Cloudflare Access self-hosted app protecting the Worker hostname (Founder email allow policy + OTP IdP).
+Worker secrets configured: `TEAM_DOMAIN`, `POLICY_AUD`, `FOUNDER_EMAIL` (not committed).
+`FOUNDER_OS_DEV_AUTH_BYPASS=0` in production.
+
