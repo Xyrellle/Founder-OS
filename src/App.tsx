@@ -248,6 +248,7 @@ export default function App() {
           <div className="main-inner">
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/projects" element={<Navigate to="/" replace />} />
               <Route path="/projects/new" element={<NewProjectPage />} />
               <Route path="/projects/:id" element={<ProjectPage />} />
               <Route path="/resume" element={<ResumeCenterPage />} />
