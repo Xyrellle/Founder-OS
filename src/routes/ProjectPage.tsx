@@ -11,6 +11,17 @@ import ProjectUpdatesPanel from "../components/ProjectUpdatesPanel";
 import ReopenModal from "../components/ReopenModal";
 import ResumeModal from "../components/ResumeModal";
 import TasksPanel from "../components/TasksPanel";
+import IconActionButton from "../components/IconActionButton";
+import {
+  IconArrowLeft,
+  IconCheckCircle,
+  IconDownload,
+  IconMore,
+  IconPause,
+  IconPencil,
+  IconPlay,
+  IconReopen,
+} from "../components/ProjectActionIcons";
 import {
   closeProject,
   downloadProjectMarkdown,
@@ -308,82 +319,82 @@ export default function ProjectPage() {
         <div className="form-actions project-lifecycle-actions">
           <div className="project-actions-primary">
             {!editing ? (
-              <button
-                type="button"
-                className="btn btn-primary"
+              <IconActionButton
+                label="Edit project"
+                variant="primary"
+                icon={<IconPencil />}
                 onClick={() => {
                   setEditing(true);
                   setTab("Overview");
                 }}
-              >
-                Edit
-              </button>
+              />
             ) : null}
             {isOperational ? (
               <>
-                <button
-                  type="button"
-                  className="btn"
+                <IconActionButton
+                  label="Pause project"
+                  icon={<IconPause />}
                   onClick={() => setPauseOpen(true)}
-                >
-                  Pause
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger-outline"
+                />
+                <IconActionButton
+                  label="Finish project"
+                  variant="danger"
+                  icon={<IconCheckCircle />}
                   onClick={() => setCloseOpen(true)}
-                >
-                  Finish
-                </button>
+                />
               </>
             ) : null}
             {isPaused ? (
               <>
-                <button
-                  type="button"
-                  className="btn"
+                <IconActionButton
+                  label="Resume project"
+                  variant="resume"
+                  icon={<IconPlay />}
                   onClick={() => setResumeOpen(true)}
-                >
-                  Resume
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger-outline"
+                />
+                <IconActionButton
+                  label="Finish project"
+                  variant="danger"
+                  icon={<IconCheckCircle />}
                   onClick={() => setCloseOpen(true)}
-                >
-                  Finish
-                </button>
+                />
               </>
             ) : null}
             {isClosed ? (
-              <button
-                type="button"
-                className="btn"
+              <IconActionButton
+                label="Reopen project"
+                icon={<IconReopen />}
                 onClick={() => setReopenOpen(true)}
-              >
-                Reopen
-              </button>
+              />
             ) : null}
           </div>
           <div className="project-actions-secondary">
-            <button
-              type="button"
-              className="btn"
+            <IconActionButton
+              label="Export as Markdown"
+              icon={<IconDownload />}
               disabled={exportBusy}
               onClick={() => void handleMarkdownExport()}
-            >
-              {exportBusy ? "Exporting…" : "Export Markdown"}
-            </button>
-            <button
-              type="button"
-              className="btn"
+            />
+            <IconActionButton
+              label="Back to Projects"
+              icon={<IconArrowLeft />}
               onClick={() => navigate("/projects")}
-            >
-              Back to Projects
-            </button>
+            />
           </div>
           <details className="mobile-more project-actions-more">
-            <summary className="btn">More</summary>
+            <summary
+              className="icon-action project-actions-more-summary"
+              aria-label="More actions"
+              title="More actions"
+              data-tooltip="More actions"
+            >
+              <span className="icon-action-glyph" aria-hidden="true">
+                <IconMore />
+              </span>
+              <span className="icon-action-tooltip" role="tooltip" aria-hidden="true">
+                More actions
+              </span>
+            </summary>
             <div className="mobile-more-menu">
               <button
                 type="button"
@@ -391,7 +402,7 @@ export default function ProjectPage() {
                 disabled={exportBusy}
                 onClick={() => void handleMarkdownExport()}
               >
-                {exportBusy ? "Exporting…" : "Export Markdown"}
+                {exportBusy ? "Exporting…" : "Export as Markdown"}
               </button>
               <button
                 type="button"
