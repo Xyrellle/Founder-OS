@@ -178,6 +178,40 @@ export async function resumeProject(
   return project;
 }
 
+/**
+ * Batch latest checkpoint per project (no N+1).
+ * Newest by checkpoint_at, then created_at.
+ */
+export async function listLatestCheckpointsByProjectIds(
+  db: D1Database,
+  projectIds: string[],
+): Promise<Map<string, CheckpointDTO>> {
+  const map = new Map<string, CheckpointDTO>();
+  if (projectIds.length === 0) return map;
+
+  const placeholders = projectIds.map(() => "?").join(", ");
+  const { results } = await db
+    .prepare(
+      `SELECT c.* FROM checkpoints c
+       INNER JOIN (
+         SELECT project_id,
+                MAX(checkpoint_at || '|' || created_at) AS max_key
+         FROM checkpoints
+         WHERE project_id IN (${placeholders})
+         GROUP BY project_id
+       ) latest
+         ON c.project_id = latest.project_id
+        AND (c.checkpoint_at || '|' || c.created_at) = latest.max_key`,
+    )
+    .bind(...projectIds)
+    .all<CheckpointRow>();
+
+  for (const row of results ?? []) {
+    map.set(row.project_id, rowToCheckpoint(row));
+  }
+  return map;
+}
+
 export async function listResumeItems(
   db: D1Database,
 ): Promise<ResumeItemDTO[]> {
@@ -189,21 +223,14 @@ export async function listResumeItems(
     )
     .all<ProjectRow>();
 
-  const items: ResumeItemDTO[] = [];
-  for (const row of projects ?? []) {
-    const checkpoint = await db
-      .prepare(
-        `SELECT * FROM checkpoints
-         WHERE project_id = ?
-         ORDER BY checkpoint_at DESC, created_at DESC
-         LIMIT 1`,
-      )
-      .bind(row.id)
-      .first<CheckpointRow>();
-    items.push({
-      project: rowToProject(row),
-      latest_checkpoint: checkpoint ? rowToCheckpoint(checkpoint) : null,
-    });
-  }
-  return items;
+  const rows = projects ?? [];
+  const latest = await listLatestCheckpointsByProjectIds(
+    db,
+    rows.map((r) => r.id),
+  );
+
+  return rows.map((row) => ({
+    project: rowToProject(row),
+    latest_checkpoint: latest.get(row.id) ?? null,
+  }));
 }

@@ -1,4 +1,5 @@
 import type { ActivityEventDTO } from "./activity";
+import type { DashboardPayload } from "./dashboard";
 import type { SearchResultDTO } from "./search";
 import type {
   CheckpointDTO,
@@ -50,6 +51,18 @@ export async function fetchProjects(): Promise<ProjectDTO[]> {
   const res = await fetch("/api/projects");
   const data = await parseJson<{ projects: ProjectDTO[] }>(res);
   return data.projects;
+}
+
+export async function fetchDashboard(args?: {
+  activityLimit?: number;
+}): Promise<DashboardPayload> {
+  const params = new URLSearchParams();
+  if (args?.activityLimit != null) {
+    params.set("activityLimit", String(args.activityLimit));
+  }
+  const qs = params.toString();
+  const res = await fetch(`/api/dashboard${qs ? `?${qs}` : ""}`);
+  return parseJson<DashboardPayload>(res);
 }
 
 export async function fetchProject(id: string): Promise<ProjectDTO> {

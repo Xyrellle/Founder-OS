@@ -49,7 +49,20 @@ Worker secrets configured: `TEAM_DOMAIN`, `POLICY_AUD`, `FOUNDER_EMAIL` (not com
 - Search + Settings pages; Recent Activity on Home / Project Overview
 - No AI / vector / external search; auth unchanged (`FOUNDER_OS_DEV_AUTH_BYPASS=0`)
 
-## Phase 4+ (not built)
+## Phase 4 — Daily Command Center & UX consolidation (implemented)
 
-- Richer dashboards / analytics
+- Home Command Center: Needs Attention, Active (incl. Ongoing/Experimental), Next/Planning, Waiting, Next Actions, Resume preview, Recent Activity
+- Truthful summary counts (Active / Planning / Waiting / Needs Attention / Paused)
+- Compact project rows with emoji+label status signals (attention overrides lifecycle)
+- `GET /api/dashboard` — single payload from projects + batched resume checkpoints + activity
+- Pure grouping helpers in `src/lib/dashboard.ts` (unit tested)
+- App shell Search nav + Ctrl/Cmd+K and `/` shortcut → `/search`
+- Responsive CSS for 1440 / 1024 / 768 / 390; no horizontal overflow
+- Settings: Export My Data retained (no density/timezone prefs)
+- No new migration required; auth unchanged (`FOUNDER_OS_DEV_AUTH_BYPASS=0`)
+- No AI
+
+## Phase 5+ (not built)
+
+- Richer analytics
 - Optional AI assistance (explicitly out of core)

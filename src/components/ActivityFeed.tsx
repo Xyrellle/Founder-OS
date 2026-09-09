@@ -32,9 +32,11 @@ export default function ActivityFeed({
 }: ActivityFeedProps) {
   return (
     <section className={`activity-feed${compact ? " compact" : ""}`}>
-      <div className="activity-feed-head">
-        <h2>{title}</h2>
-      </div>
+      {title ? (
+        <div className="activity-feed-head">
+          <h2>{title}</h2>
+        </div>
+      ) : null}
       {events.length === 0 ? (
         <p className="muted">{emptyMessage}</p>
       ) : (

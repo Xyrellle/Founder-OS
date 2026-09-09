@@ -101,6 +101,7 @@ export default function SearchPage() {
           <label htmlFor="search-q">Query</label>
           <input
             id="search-q"
+            name="q"
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}

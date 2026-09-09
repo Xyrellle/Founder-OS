@@ -1,50 +1,32 @@
-import { Link } from "react-router-dom";
-import { LIFECYCLE_LABELS, PRIORITY_LABELS } from "../lib/constants";
 import type { ProjectDTO } from "../lib/validation";
-import Badge from "./Badge";
+import DashboardProjectRow from "./DashboardProjectRow";
 
 type ProjectListProps = {
   projects: ProjectDTO[];
+  emptyMessage?: string;
+  showBlocker?: boolean;
+  compact?: boolean;
 };
 
-function snippet(text: string, max = 120): string {
-  const t = text.trim();
-  if (!t) return "—";
-  return t.length > max ? `${t.slice(0, max)}…` : t;
-}
-
-export default function ProjectList({ projects }: ProjectListProps) {
+export default function ProjectList({
+  projects,
+  emptyMessage = "No projects in this section.",
+  showBlocker = false,
+  compact = false,
+}: ProjectListProps) {
   if (projects.length === 0) {
-    return (
-      <div className="empty-state">
-        No projects yet. Create one to start the Phase 1 vertical slice.
-      </div>
-    );
+    return <div className="empty-state empty-state-compact">{emptyMessage}</div>;
   }
 
   return (
     <div className="project-list">
       {projects.map((p) => (
-        <Link key={p.id} to={`/projects/${p.id}`} className="project-row">
-          <div>
-            <div className="project-row-title">{p.name}</div>
-            <div className="project-row-meta">
-              <Badge kind="lifecycle" value={p.lifecycle_state}>
-                {LIFECYCLE_LABELS[p.lifecycle_state]}
-              </Badge>
-              <Badge kind="priority" value={p.priority}>
-                {PRIORITY_LABELS[p.priority]}
-              </Badge>
-              {p.needs_attention ? (
-                <Badge kind="attention">Needs attention</Badge>
-              ) : null}
-              {p.category ? <Badge>{p.category}</Badge> : null}
-            </div>
-            <div className="project-row-next">
-              <span className="muted">Next:</span> {snippet(p.next_action)}
-            </div>
-          </div>
-        </Link>
+        <DashboardProjectRow
+          key={p.id}
+          project={p}
+          showBlocker={showBlocker}
+          compact={compact}
+        />
       ))}
     </div>
   );

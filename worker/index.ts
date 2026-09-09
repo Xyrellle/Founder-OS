@@ -2,7 +2,9 @@ import { requireAccess } from "./auth/access";
 import { listActivityEvents } from "./db/activity";
 import { listResumeItems } from "./db/checkpoints";
 import { buildFullBackup } from "./db/export";
+import { listProjects } from "./db/projects";
 import { runSearch } from "./db/search";
+import { buildDashboardPayload } from "../src/lib/dashboard";
 import { parseSearchParams } from "../src/lib/search";
 import { handleProjects } from "./routes/projects";
 
@@ -27,6 +29,35 @@ export default {
 
     if (parts[0] === "projects") {
       return handleProjects(request, env, parts);
+    }
+
+    if (parts[0] === "dashboard" && parts.length === 1) {
+      if (request.method !== "GET") {
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      }
+      const limitRaw = url.searchParams.get("activityLimit");
+      let activityLimit = 12;
+      if (limitRaw != null) {
+        const n = Number(limitRaw);
+        if (!Number.isFinite(n) || n < 1) {
+          return Response.json(
+            { error: "activityLimit must be a positive integer" },
+            { status: 400 },
+          );
+        }
+        activityLimit = Math.min(Math.floor(n), 100);
+      }
+      const [projects, resumeItems, recentActivity] = await Promise.all([
+        listProjects(env.DB),
+        listResumeItems(env.DB),
+        listActivityEvents(env.DB, { limit: activityLimit }),
+      ]);
+      const dashboard = buildDashboardPayload({
+        projects,
+        resumeItems,
+        recentActivity,
+      });
+      return Response.json(dashboard);
     }
 
     if (parts[0] === "resume" && parts.length === 1) {
