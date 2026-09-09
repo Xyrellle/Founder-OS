@@ -43,7 +43,7 @@ export default {
         return Response.json({ error: "Method not allowed" }, { status: 405 });
       }
       const limitRaw = url.searchParams.get("activityLimit");
-      // Home defaults to a bounded activity strip (4–6).
+      // Home passes activityLimit=HOME_ACTIVITY_LIMIT (4); API default remains 6 when omitted.
       let activityLimit = 6;
       if (limitRaw != null) {
         const n = Number(limitRaw);

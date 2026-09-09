@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  HOME_ACTIVITY_LIMIT,
   aggregateNextActions,
   buildDashboardPayload,
   buildResumePreview,
@@ -321,6 +322,7 @@ describe("buildDashboardPayload", () => {
   });
 
   it("caps recentActivity to activityLimit (Home bound)", () => {
+    expect(HOME_ACTIVITY_LIMIT).toBe(4);
     const projects = [
       project({ id: "1", name: "A", lifecycle_state: "ACTIVE", next_action: "Go" }),
     ];
@@ -337,9 +339,9 @@ describe("buildDashboardPayload", () => {
       projects,
       resumeItems: [],
       recentActivity: many,
-      activityLimit: 5,
+      activityLimit: HOME_ACTIVITY_LIMIT,
     });
-    expect(payload.recentActivity).toHaveLength(5);
+    expect(payload.recentActivity).toHaveLength(HOME_ACTIVITY_LIMIT);
     expect(payload.openTaskCount).toBe(0);
     expect(payload.recentOpenTasks).toEqual([]);
   });

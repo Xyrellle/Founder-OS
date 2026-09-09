@@ -16,6 +16,9 @@ export const OPEN_OPERATIONAL_STATES: readonly LifecycleState[] = [
   "EXPERIMENTAL",
 ] as const;
 
+/** Home Recent Activity strip — deeper history via Search only. */
+export const HOME_ACTIVITY_LIMIT = 4;
+
 const PRIORITY_RANK: Record<Priority, number> = {
   HIGH: 0,
   NORMAL: 1,

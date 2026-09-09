@@ -100,7 +100,7 @@ Worker secrets configured: `TEAM_DOMAIN`, `POLICY_AUD`, `FOUNDER_EMAIL` (not com
 ## V1.1 — High-tier dashboard convergence (UI; not a new phase)
 
 - Presentation convergence toward the premium personal-OS Home feel (charcoal + emerald shell already from Phase 5)
-- Home grid: Active + Waiting/Paused | Resume + Recent Activity (bounded 4–6) | Next Actions + compact Needs Attention
+- Home grid: Active + Waiting/Paused | Resume + Recent Activity (max 4; deeper via Search) | Next Actions + compact Needs Attention
 - Truthful summary cards include real Open Tasks count via extended `GET /api/dashboard`
 - First-class `/tasks` and `/notes` list pages backed by tiny additive `GET /api/tasks` and `GET /api/notes` (aggregate existing tables; no schema change)
 - No AI, fake metrics, notifications, focus time, progress bars, weekly %, Phase 8, or architecture redesign

@@ -4,7 +4,11 @@ import ActivityFeed from "../components/ActivityFeed";
 import ProjectList from "../components/ProjectList";
 import { fetchDashboard } from "../lib/api";
 import type { DashboardPayload } from "../lib/dashboard";
-import { formatStatusLabel, statusSignalForProject } from "../lib/dashboard";
+import {
+  HOME_ACTIVITY_LIMIT,
+  formatStatusLabel,
+  statusSignalForProject,
+} from "../lib/dashboard";
 
 function timeGreeting(): string {
   const hour = new Date().getHours();
@@ -131,7 +135,7 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchDashboard({ activityLimit: 5 })
+    fetchDashboard({ activityLimit: HOME_ACTIVITY_LIMIT })
       .then((data) => {
         if (!cancelled) setDash(data);
       })
@@ -186,6 +190,7 @@ export default function HomePage() {
                 id="cc-active"
                 title="Active Projects"
                 count={dash.inMotion.length}
+                className="cc-section-active"
               >
                 <ProjectList
                   projects={dash.inMotion}
@@ -198,6 +203,7 @@ export default function HomePage() {
                 id="cc-waiting-paused"
                 title="Waiting / Paused"
                 count={waitingPaused.length}
+                className="cc-section-waiting"
               >
                 <ProjectList
                   projects={waitingPaused}
@@ -213,6 +219,7 @@ export default function HomePage() {
                 id="cc-resume"
                 title="Resume Center"
                 count={dash.resumePreview.length}
+                className="cc-section-resume"
                 action={
                   <Link to="/resume" className="btn btn-sm">
                     Open
@@ -276,6 +283,7 @@ export default function HomePage() {
               <Section
                 id="cc-activity"
                 title="Recent Activity"
+                className="cc-section-activity"
                 action={
                   <Link to="/search" className="quiet-link">
                     Search →
@@ -297,6 +305,7 @@ export default function HomePage() {
                 id="cc-next-actions"
                 title="Next Actions"
                 count={dash.nextActions.length}
+                className="cc-section-next"
               >
                 {dash.nextActions.length === 0 ? (
                   <div className="empty-state empty-state-compact">
@@ -368,7 +377,7 @@ export default function HomePage() {
                 id="cc-attention"
                 title="Needs Attention"
                 count={dash.needsAttention.length}
-                className="cc-attention-compact"
+                className="cc-section-attention cc-attention-compact"
               >
                 <ProjectList
                   projects={dash.needsAttention}
