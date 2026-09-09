@@ -64,14 +64,14 @@ Production URL: https://founder-os.ayanramirez123.workers.dev
 ## CI
 
 - [x] Workflow runs typecheck / lint / test (**code-verified** — `.github/workflows/ci.yml`)
-- [ ] Latest `main` CI green on GitHub Actions (**PENDING** — confirm after push)
+- [x] Latest `main` CI green on GitHub Actions (**code-verified** — run 34363008620 success after Phase 7 push)
 
 ## PRODUCTION
 
 - [ ] Health endpoint ok on workers.dev (**PENDING**)
 - [ ] Authenticated dashboard loads (**PENDING**)
 - [ ] Obsolete acceptance probes closed (not deleted) per cleanup list (**PENDING** — browser close)
-- [ ] Worker version recorded after any Phase 7 deploy (**PENDING** / fill after deploy)
+- [x] Worker version recorded after Phase 7 deploy: `453316e7-e7f7-4f07-beb4-a2969ed7942e` (**code-verified** — wrangler deploy)
 
 ### Production cleanup recommendations (read-only D1 classification)
 
