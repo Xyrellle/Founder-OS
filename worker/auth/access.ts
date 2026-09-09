@@ -10,6 +10,10 @@ export type AccessIdentity = {
  * Server-side Cloudflare Access JWT validation.
  * Dev bypass is ONLY allowed when FOUNDER_OS_DEV_AUTH_BYPASS === "1".
  * Production must leave this unset or "0" and configure TEAM_DOMAIN + POLICY_AUD.
+ *
+ * Optional defense-in-depth: if FOUNDER_EMAIL is set (Worker secret/var),
+ * a valid Access JWT whose email does not match is rejected.
+ * Bypass mode ignores FOUNDER_EMAIL (local-only).
  */
 export async function requireAccess(
   request: Request,
@@ -46,11 +50,17 @@ export async function requireAccess(
       issuer: teamDomain,
       audience,
     });
-    return {
-      email: typeof payload.email === "string" ? payload.email : undefined,
-      sub: typeof payload.sub === "string" ? payload.sub : undefined,
-      payload,
-    };
+    const email = typeof payload.email === "string" ? payload.email : undefined;
+    const sub = typeof payload.sub === "string" ? payload.sub : undefined;
+
+    const allow = env.FOUNDER_EMAIL?.trim();
+    if (allow) {
+      if (!email || email.toLowerCase() !== allow.toLowerCase()) {
+        return jsonError(403, "Identity not allowed");
+      }
+    }
+
+    return { email, sub, payload };
   } catch {
     return jsonError(401, "Invalid Cloudflare Access token");
   }

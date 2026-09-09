@@ -24,3 +24,13 @@
 - Richer dashboards
 
 Do **not** create tables for Phase 2 entities until those phases start.
+
+
+## Phase 1.5 — Production wire-up
+
+- Create remote D1 `founder-os` and set real `database_id`
+- Apply `0001_projects.sql` remotely
+- Deploy to workers.dev
+- Cloudflare Access + Worker JWT validation
+- Optional `FOUNDER_EMAIL` allowlist secret
+- Prove remote vertical slice; no Phase 2 features

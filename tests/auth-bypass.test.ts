@@ -7,6 +7,7 @@ describe("requireAccess", () => {
     const ok = await requireAccess(req, {
       DB: {} as D1Database,
       FOUNDER_OS_DEV_AUTH_BYPASS: "1",
+      FOUNDER_EMAIL: "someone@example.com",
     });
     expect(ok).not.toBeInstanceOf(Response);
     if (ok instanceof Response) return;
@@ -31,6 +32,7 @@ describe("requireAccess", () => {
       FOUNDER_OS_DEV_AUTH_BYPASS: "0",
       TEAM_DOMAIN: "https://example.cloudflareaccess.com",
       POLICY_AUD: "aud-tag",
+      FOUNDER_EMAIL: "founder@example.com",
     });
     expect(res).toBeInstanceOf(Response);
     if (!(res instanceof Response)) return;

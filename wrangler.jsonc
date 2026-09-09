@@ -11,7 +11,7 @@
     {
       "binding": "DB",
       "database_name": "founder-os",
-      "database_id": "00000000-0000-0000-0000-000000000001",
+      "database_id": "2eb4e0f3-2401-4a24-a061-5c8d4fec10cd",
       "migrations_dir": "migrations"
     }
   ],

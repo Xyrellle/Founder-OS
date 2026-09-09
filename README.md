@@ -98,3 +98,25 @@ docs/          PRODUCT · ARCHITECTURE · PHASES
 ## Cost target
 
 Designed for Cloudflare free tier (Workers requests + D1 rows/size within free limits). Single user, no AI APIs.
+
+
+## Production (workers.dev)
+
+Deployed Worker name: `founder-os`.
+
+Production requires:
+
+- `FOUNDER_OS_DEV_AUTH_BYPASS=0` (set in `wrangler.jsonc` vars)
+- Cloudflare Access in front of the Worker hostname
+- Worker secrets/vars: `TEAM_DOMAIN`, `POLICY_AUD`
+- Optional secret: `FOUNDER_EMAIL` (server-side allowlist; never commit)
+
+```bash
+npm run build
+npx wrangler deploy
+npx wrangler secret put FOUNDER_EMAIL
+npx wrangler secret put TEAM_DOMAIN   # e.g. https://<team>.cloudflareaccess.com
+npx wrangler secret put POLICY_AUD    # Access application AUD
+```
+
+Remote D1: binding `DB`, database name `founder-os` (id in `wrangler.jsonc`).
