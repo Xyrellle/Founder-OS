@@ -1,6 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import {
   NavLink,
+  Navigate,
   Route,
   Routes,
   useLocation,
