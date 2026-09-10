@@ -1,5 +1,7 @@
 # Founder OS
 
+**Cross-account / implementer handoff:** start at [`docs/CURRENT-STATE.md`](docs/CURRENT-STATE.md) — current product state, Cloudflare resources (names only), AI routing, and the exact next safe action.
+
 Private single-user founder project OS. Phase 0 foundation + Phase 1 projects vertical slice.
 
 **Stack:** React + TypeScript + Vite · Cloudflare Workers + D1 · `@cloudflare/vite-plugin` · no ORM · no Hono · Cloudflare Access (server-side JWT).
