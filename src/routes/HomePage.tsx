@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import ActivityFeed from "../components/ActivityFeed";
 import ProjectList from "../components/ProjectList";
-import ResumeModal from "../components/ResumeModal";
-import { fetchDashboard, resumeProject } from "../lib/api";
+import { fetchDashboard } from "../lib/api";
 import type { DashboardPayload } from "../lib/dashboard";
 import {
   HOME_ACTIVITY_LIMIT,
@@ -11,7 +10,6 @@ import {
   isEmptyFirstRun,
   statusSignalForProject,
 } from "../lib/dashboard";
-import type { ResumeProjectInput } from "../lib/validation";
 
 function timeGreeting(): string {
   const hour = new Date().getHours();
@@ -109,21 +107,8 @@ function FirstRunHome() {
 export default function HomePage() {
   const [dash, setDash] = useState<DashboardPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [resumeId, setResumeId] = useState<string | null>(null);
   const greeting = useMemo(() => timeGreeting(), []);
   const dateLabel = useMemo(() => formatDateLabel(), []);
-
-  async function reloadDashboard() {
-    const data = await fetchDashboard({ activityLimit: HOME_ACTIVITY_LIMIT });
-    setDash(data);
-  }
-
-  async function handleResume(input: ResumeProjectInput) {
-    if (!resumeId) return;
-    await resumeProject(resumeId, input);
-    setResumeId(null);
-    await reloadDashboard();
-  }
 
   useEffect(() => {
     let cancelled = false;
@@ -316,12 +301,6 @@ export default function HomePage() {
           </div>
         </>
       ) : null}
-
-      <ResumeModal
-        open={resumeId !== null}
-        onClose={() => setResumeId(null)}
-        onSubmit={handleResume}
-      />
     </>
   );
 }
