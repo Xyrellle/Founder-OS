@@ -10,6 +10,7 @@ import ReopenModal from "../components/ReopenModal";
 import ResumeModal from "../components/ResumeModal";
 import TasksPanel from "../components/TasksPanel";
 import IconActionButton from "../components/IconActionButton";
+import StatusPill from "../components/StatusPill";
 import {
   IconArrowLeft,
   IconCheckCircle,
@@ -42,7 +43,6 @@ import {
 } from "../lib/activityLabels";
 import { linkChipLabel } from "../lib/constants";
 import {
-  formatStatusLabel,
   statusSignalForProject,
 } from "../lib/dashboard";
 import type {
@@ -285,7 +285,6 @@ export default function ProjectPage() {
   const isClosed = project.lifecycle_state === "CLOSED";
   const isOperational = !isPaused && !isClosed;
   const signal = statusSignalForProject(project);
-  const statusText = formatStatusLabel(signal);
 
   const stoppedHere =
     (latestCheckpoint?.summary?.trim() &&
@@ -313,17 +312,7 @@ export default function ProjectPage() {
             </p>
           ) : null}
           <div className="project-header-badges" aria-label="Project status">
-            <span
-              className={`status-signal status-${signal.key}`}
-              title={statusText}
-              aria-label={statusText}
-            >
-              <span className="status-dot" aria-hidden="true" />
-              <span className="status-emoji" aria-hidden="true">
-                {signal.emoji}
-              </span>
-              <span className="status-label">{signal.label}</span>
-            </span>
+            <StatusPill signal={signal} />
             {project.priority === "HIGH" ? (
               <span className="project-priority-label">
                 {formatPriorityLabel(project.priority)}

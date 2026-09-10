@@ -30,10 +30,14 @@ export function IconProjects({ className, title }: IconProps) {
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
-        d="M4 7.5h16M4 12h16M4 16.5h10"
+        d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-10z"
       />
     </svg>
   );
+}
+
+export function IconFolder({ className, title }: IconProps) {
+  return <IconProjects className={className} title={title} />;
 }
 
 export function IconResume({ className, title }: IconProps) {
@@ -120,25 +124,64 @@ export function IconNotes({ className, title }: IconProps) {
   );
 }
 
+export function IconCheckCircle({ className, title }: IconProps) {
+  return (
+    <svg {...size} className={className} aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
+      {title ? <title>{title}</title> : null}
+      <circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" strokeWidth="1.75" />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="m8.5 12.2 2.4 2.4 4.6-5"
+      />
+    </svg>
+  );
+}
+
+export function IconClock({ className, title }: IconProps) {
+  return (
+    <svg {...size} className={className} aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
+      {title ? <title>{title}</title> : null}
+      <circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" strokeWidth="1.75" />
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        d="M12 7.5V12l3 2"
+      />
+    </svg>
+  );
+}
+
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <svg
-      className={className}
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <circle
-        cx="12"
-        cy="12"
-        r="8.25"
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="2"
-        opacity="0.95"
-      />
-      <circle cx="12" cy="12" r="3.25" fill="var(--accent)" opacity="0.85" />
-    </svg>
+    <span className={`brand-mark ${className ?? ""}`.trim()}>
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+        <defs>
+          <filter id="brand-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="1.6" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <circle
+          cx="12"
+          cy="12"
+          r="8.25"
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="2"
+          filter="url(#brand-glow)"
+          opacity="0.95"
+        />
+        <circle cx="12" cy="12" r="2.6" fill="var(--accent)" opacity="0.9" />
+      </svg>
+    </span>
   );
 }

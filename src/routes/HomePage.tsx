@@ -1,74 +1,87 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import ActivityFeed from "../components/ActivityFeed";
-import ProjectList from "../components/ProjectList";
+import ProjectCard from "../components/ProjectCard";
+import SectionHeader from "../components/SectionHeader";
+import {
+  IconCheckCircle,
+  IconClock,
+  IconFolder,
+  IconPlus,
+} from "../components/NavIcons";
 import { fetchDashboard } from "../lib/api";
 import type { DashboardPayload } from "../lib/dashboard";
 import {
   HOME_ACTIVITY_LIMIT,
-  formatStatusLabel,
   isEmptyFirstRun,
-  statusSignalForProject,
 } from "../lib/dashboard";
+import { activityLabel } from "../lib/activityLabels";
+import {
+  formatRelativeTime,
+  formatShortDay,
+} from "../lib/relativeTime";
+import type { ActivityEventDTO } from "../lib/activity";
 
-function timeGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
-function formatDateLabel(d = new Date()): string {
-  return d.toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function Section({
+function GlassSection({
   id,
   title,
-  count,
+  icon,
+  viewAllTo,
   children,
-  action,
   className = "",
 }: {
   id: string;
   title: string;
-  count?: number;
+  icon?: ReactNode;
+  viewAllTo?: string;
   children: ReactNode;
-  action?: ReactNode;
   className?: string;
 }) {
   return (
-    <section className={`cc-section ${className}`.trim()} aria-labelledby={id}>
-      <div className="cc-section-head">
-        <h2 id={id}>
-          {title}
-          {count != null ? (
-            <span className="cc-count muted"> ({count})</span>
-          ) : null}
-        </h2>
-        {action}
-      </div>
+    <section
+      className={`glass-panel home-section ${className}`.trim()}
+      aria-labelledby={id}
+    >
+      <SectionHeader
+        id={id}
+        title={title}
+        icon={icon}
+        viewAllTo={viewAllTo}
+      />
       {children}
     </section>
   );
 }
 
+function activityTone(eventType: string): string {
+  if (eventType.startsWith("task.")) return "tone-task";
+  if (eventType.startsWith("note.") || eventType.includes("next_action"))
+    return "tone-note";
+  if (eventType === "project.created") return "tone-project";
+  if (eventType.includes("paused") || eventType.includes("closed"))
+    return "tone-warn";
+  return "tone-default";
+}
+
 function FirstRunHome() {
   return (
     <div className="first-run-home" aria-labelledby="first-run-title">
-      <div className="first-run-card card">
+      <div className="home-hero home-hero--empty">
+        <div className="home-hero-copy">
+          <h1 id="first-run-title" className="home-hero-title">
+            Your <span className="accent-word">projects</span>
+          </h1>
+          <p className="home-hero-sub">
+            Turn ideas into progress. Keep moving forward.
+          </p>
+        </div>
+      </div>
+      <div className="first-run-card glass-panel">
         <p className="first-run-brand muted">Founder OS</p>
-        <h1 id="first-run-title">Welcome to Founder OS</h1>
+        <h2>Start with one clear project</h2>
         <p className="first-run-lead">
           Keep each project&apos;s goal, current state, next step, tasks, and
           updates in one calm place.
         </p>
-
         <ol className="first-run-steps">
           <li>
             <strong>Create a project</strong>
@@ -90,10 +103,9 @@ function FirstRunHome() {
             </span>
           </li>
         </ol>
-
         <div className="first-run-actions form-actions">
-          <Link to="/projects/new" className="btn btn-primary">
-            Create your first project
+          <Link to="/projects/new" className="btn btn-primary btn-glow">
+            <IconPlus /> Create your first project
           </Link>
           <Link to="/projects" className="btn">
             View Projects
@@ -104,11 +116,41 @@ function FirstRunHome() {
   );
 }
 
+function RecentUpdateRow({ event }: { event: ActivityEventDTO }) {
+  const label = activityLabel(event.event_type);
+  const summary = event.summary?.trim() || label;
+  const projectName = event.project_name ?? "Project";
+  const when = formatRelativeTime(event.created_at);
+
+  return (
+    <li className="home-update-row">
+      <Link
+        to={
+          event.project_id
+            ? `/projects/${encodeURIComponent(event.project_id)}`
+            : "/projects"
+        }
+        className="home-update-link"
+      >
+        <span
+          className={`home-update-icon ${activityTone(event.event_type)}`}
+          aria-hidden="true"
+        />
+        <span className="home-update-body">
+          <span className="home-update-title">{summary}</span>
+          <span className="home-update-project muted">{projectName}</span>
+        </span>
+        <time className="home-update-when muted" dateTime={event.created_at}>
+          {when}
+        </time>
+      </Link>
+    </li>
+  );
+}
+
 export default function HomePage() {
   const [dash, setDash] = useState<DashboardPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const greeting = useMemo(() => timeGreeting(), []);
-  const dateLabel = useMemo(() => formatDateLabel(), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,15 +173,23 @@ export default function HomePage() {
     [dash],
   );
 
-  const activeProjects = useMemo(() => {
-    if (!dash) return [];
-    return dash.inMotion;
-  }, [dash]);
-
-  const plannedProjects = useMemo(() => {
+  const spotlightProjects = useMemo(() => {
     if (!dash) return [];
     const attentionIds = new Set(dash.needsAttention.map((p) => p.id));
-    return dash.planning.filter((p) => !attentionIds.has(p.id));
+    const planned = dash.planning.filter((p) => !attentionIds.has(p.id));
+    const merged = [
+      ...dash.inMotion,
+      ...planned,
+      ...dash.needsAttention,
+    ];
+    const seen = new Set<string>();
+    const unique = [];
+    for (const p of merged) {
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      unique.push(p);
+    }
+    return unique.slice(0, 3);
   }, [dash]);
 
   const pausedProjects = useMemo(() => {
@@ -147,20 +197,20 @@ export default function HomePage() {
     return dash.paused;
   }, [dash]);
 
-  const blockedProjects = useMemo(() => {
+  const resumeItems = useMemo(() => {
     if (!dash) return [];
-    const attentionIds = new Set(dash.needsAttention.map((p) => p.id));
-    return dash.waiting.filter((p) => !attentionIds.has(p.id));
-  }, [dash]);
+    if (dash.resumePreview.length > 0) return dash.resumePreview.slice(0, 4);
+    return pausedProjects.slice(0, 4).map((project) => ({
+      project,
+      latest_checkpoint: null,
+      next_action: project.next_action,
+      checkpoint_at: project.paused_at,
+      checkpoint_context: "",
+    }));
+  }, [dash, pausedProjects]);
 
-  const hasYourProjects =
-    activeProjects.length > 0 ||
-    plannedProjects.length > 0 ||
-    pausedProjects.length > 0;
-
-  const showAttention =
-    Boolean(dash) &&
-    (dash!.needsAttention.length > 0 || blockedProjects.length > 0);
+  const nextActions = dash?.nextActions ?? [];
+  const recentActivity = dash?.recentActivity ?? [];
 
   return (
     <>
@@ -172,134 +222,126 @@ export default function HomePage() {
       {dash && showFirstRun ? <FirstRunHome /> : null}
 
       {dash && !showFirstRun ? (
-        <>
-          <div className="page-header home-header">
-            <div>
-              <h1 className="home-greeting">{greeting}</h1>
-              <p className="page-subtitle">Your projects and what to do next.</p>
+        <div className="home-dashboard">
+          <header className="home-hero">
+            <div className="home-hero-copy">
+              <h1 className="home-hero-title">
+                Your <span className="accent-word">projects</span>
+              </h1>
+              <p className="home-hero-sub">
+                Turn ideas into progress. Keep moving forward.
+              </p>
             </div>
-            <div className="greeting-meta">
-              <div className="greeting-date">{dateLabel}</div>
+            <div className="home-hero-aside">
+              <Link to="/projects/new" className="btn btn-primary btn-glow home-new-project">
+                <IconPlus /> New Project
+              </Link>
+              <div className="home-hero-motto" aria-hidden="true">
+                <span className="home-hero-motto-rule" />
+                <span>SMALL STEPS</span>
+                <span>BIG THINGS</span>
+                <span>A BRIGHTER TOMORROW</span>
+              </div>
             </div>
-          </div>
+          </header>
 
-          <div className="command-center home-simple">
-            {hasYourProjects ? (
-              <Section id="cc-your-projects" title="YOUR PROJECTS">
-                {activeProjects.length > 0 ? (
-                  <div className="home-bucket">
-                    <h3 className="home-bucket-title">Active</h3>
-                    <ProjectList
-                      projects={activeProjects}
-                      emptyMessage=""
-                      compact
-                    />
-                  </div>
-                ) : null}
-                {plannedProjects.length > 0 ? (
-                  <div className="home-bucket">
-                    <h3 className="home-bucket-title">Planned</h3>
-                    <ProjectList
-                      projects={plannedProjects}
-                      emptyMessage=""
-                      compact
-                    />
-                  </div>
-                ) : null}
-                {pausedProjects.length > 0 ? (
-                  <div className="home-bucket">
-                    <h3 className="home-bucket-title">Paused</h3>
-                    <ProjectList
-                      projects={pausedProjects}
-                      emptyMessage=""
-                      compact
-                    />
-                  </div>
-                ) : null}
-              </Section>
-            ) : null}
-
-            <Section
-              id="cc-next-actions"
-              title="WHAT TO DO NEXT"
-              count={dash.nextActions.length || undefined}
+          {spotlightProjects.length > 0 ? (
+            <GlassSection
+              id="home-projects"
+              title="Projects"
+              icon={<IconFolder />}
+              viewAllTo="/projects"
+              className="home-section-projects"
             >
-              {dash.nextActions.length === 0 ? (
-                <div className="empty-state empty-state-compact">
-                  No next steps yet. Open a project and set one.
-                </div>
-              ) : (
-                <ul className="next-actions-list">
-                  {dash.nextActions.slice(0, 8).map((item) => {
-                    const signal = statusSignalForProject({
-                      needs_attention: item.needs_attention,
-                      lifecycle_state: item.lifecycle_state,
-                    });
-                    return (
-                      <li key={item.projectId} className="next-action-item">
-                        <Link
-                          to={`/projects/${encodeURIComponent(item.projectId)}`}
-                          className="next-action-link"
-                        >
-                          <span
-                            className={`next-action-status status-signal status-${signal.key}`}
-                            title={formatStatusLabel(signal)}
-                          >
-                            <span className="status-dot" aria-hidden="true" />
-                            <span className="status-label sr-only">
-                              {signal.label}
-                            </span>
-                          </span>
-                          <span className="next-action-project">
-                            {item.projectName}
-                          </span>
-                          <span className="next-action-text">
+              <div className="project-card-grid">
+                {spotlightProjects.map((p) => (
+                  <ProjectCard key={p.id} project={p} />
+                ))}
+              </div>
+            </GlassSection>
+          ) : null}
+
+          <div className="home-split">
+            {nextActions.length > 0 ? (
+              <GlassSection
+                id="home-next"
+                title="What to do next"
+                icon={<IconCheckCircle />}
+                viewAllTo="/projects"
+                className="home-section-next"
+              >
+                <ul className="home-next-list">
+                  {nextActions.slice(0, 8).map((item) => (
+                    <li key={item.projectId} className="home-next-row">
+                      <Link
+                        to={`/projects/${encodeURIComponent(item.projectId)}`}
+                        className="home-next-link"
+                      >
+                        <span className="home-next-check" aria-hidden="true" />
+                        <span className="home-next-body">
+                          <span className="home-next-title">
                             {item.next_action}
                           </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
+                          <span className="home-next-project muted">
+                            {item.projectName}
+                          </span>
+                        </span>
+                        <span className="home-next-when muted">
+                          {formatShortDay(item.updated_at)}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
-              )}
-            </Section>
-
-            {dash.recentActivity.length > 0 ? (
-              <Section id="cc-activity" title="RECENT UPDATES">
-                <ActivityFeed
-                  events={dash.recentActivity}
-                  title=""
-                  compact
-                  showProject
-                  emptyMessage=""
-                />
-              </Section>
+              </GlassSection>
             ) : null}
 
-            {showAttention ? (
-              <Section id="cc-attention" title="NEEDS ATTENTION">
-                {dash.needsAttention.length > 0 ? (
-                  <ProjectList
-                    projects={dash.needsAttention}
-                    emptyMessage=""
-                    compact
-                  />
-                ) : null}
-                {blockedProjects.length > 0 ? (
-                  <div className="home-bucket">
-                    <h3 className="home-bucket-title">Blocked</h3>
-                    <ProjectList
-                      projects={blockedProjects}
-                      emptyMessage=""
-                      showBlocker
-                      compact
-                    />
-                  </div>
-                ) : null}
-              </Section>
+            {recentActivity.length > 0 ? (
+              <GlassSection
+                id="home-updates"
+                title="Recent updates"
+                icon={<IconClock />}
+                viewAllTo="/search"
+                className="home-section-updates"
+              >
+                <ul className="home-update-list">
+                  {recentActivity.map((e) => (
+                    <RecentUpdateRow key={e.id} event={e} />
+                  ))}
+                </ul>
+              </GlassSection>
             ) : null}
           </div>
-        </>
+
+          {resumeItems.length > 0 ? (
+            <GlassSection
+              id="home-resume"
+              title="Resume later"
+              icon={<IconClock />}
+              viewAllTo="/resume"
+              className="home-section-resume"
+            >
+              <div className="resume-card-grid">
+                {resumeItems.map((item) => (
+                  <ProjectCard
+                    key={item.project.id}
+                    project={item.project}
+                    variant="resume"
+                    meta={
+                      item.checkpoint_at || item.project.paused_at
+                        ? `Picked up ${formatRelativeTime(
+                            item.checkpoint_at ||
+                              item.project.paused_at ||
+                              item.project.updated_at,
+                          )}`
+                        : undefined
+                    }
+                  />
+                ))}
+              </div>
+            </GlassSection>
+          ) : null}
+        </div>
       ) : null}
     </>
   );

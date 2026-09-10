@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import ProjectLibraryRow from "../components/ProjectLibraryRow";
+import ProjectCard from "../components/ProjectCard";
+import { IconPlus } from "../components/NavIcons";
 import { fetchProjects } from "../lib/api";
 import {
   DEFAULT_LIBRARY_FILTERS,
@@ -64,55 +65,62 @@ export default function ProjectsPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header projects-page-header">
         <div>
-          <h1>Projects</h1>
+          <h1>
+            All <span className="accent-word">projects</span>
+          </h1>
           <p className="page-subtitle">
             All your current projects and future plans.
           </p>
         </div>
         <div className="form-actions">
-          <Link to="/projects/new" className="btn btn-primary">
-            New Project
+          <Link to="/projects/new" className="btn btn-primary btn-glow">
+            <IconPlus /> New Project
           </Link>
         </div>
       </div>
 
       {error ? <div className="error-banner">{error}</div> : null}
 
-      <div className="library-controls card" role="search">
+      <div className="library-controls glass-panel" role="search">
         <div className="library-controls-row library-controls-simple">
           <div className="form-row library-search">
-            <label htmlFor="library-q">Search</label>
+            <label htmlFor="library-q" className="sr-only">
+              Search
+            </label>
             <input
               id="library-q"
               type="search"
-              placeholder="Name, goal, next step…"
+              placeholder="Search name, goal, next step…"
               value={filters.query}
               onChange={(e) => updateFilter("query", e.target.value)}
               autoComplete="off"
             />
           </div>
-          <div className="form-row">
-            <label htmlFor="library-lifecycle">Status</label>
-            <select
-              id="library-lifecycle"
-              value={filters.lifecycle}
-              onChange={(e) =>
-                updateFilter(
-                  "lifecycle",
-                  e.target.value as LibraryLifecycleFilter,
-                )
-              }
-            >
-              {LIBRARY_LIFECYCLE_FILTERS.map((v) => (
-                <option key={v} value={v}>
-                  {LIBRARY_LIFECYCLE_FILTER_LABELS[v]}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
+
+        <div
+          className="filter-chip-row"
+          role="group"
+          aria-label="Filter by status"
+        >
+          {LIBRARY_LIFECYCLE_FILTERS.map((v) => {
+            const active = filters.lifecycle === v;
+            return (
+              <button
+                key={v}
+                type="button"
+                className={`filter-chip${active ? " active" : ""}`}
+                aria-pressed={active}
+                onClick={() => updateFilter("lifecycle", v as LibraryLifecycleFilter)}
+              >
+                {LIBRARY_LIFECYCLE_FILTER_LABELS[v]}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="library-controls-meta">
           <span className="muted">Showing {visible.length}</span>
           <label className="library-archive-toggle muted">
@@ -132,26 +140,26 @@ export default function ProjectsPage() {
       </div>
 
       {projects.length === 0 ? (
-        <div className="empty-state card">
+        <div className="empty-state glass-panel">
           <p>No projects yet.</p>
           <p className="muted">
             Create a project to track goal, current state, next step, and tasks.
           </p>
-          <Link to="/projects/new" className="btn btn-primary">
+          <Link to="/projects/new" className="btn btn-primary btn-glow">
             Create your first project
           </Link>
         </div>
       ) : visible.length === 0 ? (
-        <div className="empty-state card">
+        <div className="empty-state glass-panel">
           <p>No projects match these filters.</p>
           <button type="button" className="btn" onClick={clearFilters}>
             Reset filters
           </button>
         </div>
       ) : (
-        <div className="project-list library-list" aria-label="Projects">
+        <div className="project-card-grid project-card-grid--library" aria-label="Projects">
           {visible.map((p) => (
-            <ProjectLibraryRow key={p.id} project={p} />
+            <ProjectCard key={p.id} project={p} />
           ))}
         </div>
       )}

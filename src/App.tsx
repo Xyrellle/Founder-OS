@@ -9,7 +9,6 @@ import {
 import {
   BrandMark,
   IconHome,
-  IconPlus,
   IconProjects,
   IconSearch,
   IconSettings,
@@ -80,6 +79,22 @@ function shortcutHint(): string {
   return "Ctrl+K";
 }
 
+function formatTopbarDate(d = new Date()): string {
+  return d.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function timeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 type NavItem = {
   to: string;
   label: string;
@@ -130,40 +145,48 @@ function AppSidebar() {
 
   return (
     <aside className="app-sidebar" aria-label="Primary">
-      <NavLink to="/" className="sidebar-brand" end>
-        <BrandMark className="sidebar-brand-mark" />
-        <span className="sidebar-brand-text">Founder OS</span>
-      </NavLink>
-
-      <nav className="sidebar-nav">
-        <ul className="sidebar-nav-list">
-          {items.map((item) => {
-            const active = item.match ? item.match(pathname) : false;
-            return (
-              <li key={item.label}>
-                <NavLink
-                  to={item.to}
-                  end={item.end}
-                  className={`sidebar-link${active ? " active" : ""}`}
-                  aria-current={active ? "page" : undefined}
-                  title={item.title}
-                >
-                  <span className="sidebar-link-icon" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                  <span className="sidebar-link-label">{item.label}</span>
-                </NavLink>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-
-      <div className="sidebar-footer">
-        <NavLink to="/projects/new" className="sidebar-new-project">
-          <IconPlus />
-          <span>New Project</span>
+      <div className="sidebar-panel">
+        <NavLink to="/" className="sidebar-brand" end>
+          <BrandMark className="sidebar-brand-mark" />
+          <span className="sidebar-brand-text">Founder OS</span>
         </NavLink>
+
+        <nav className="sidebar-nav">
+          <ul className="sidebar-nav-list">
+            {items.map((item) => {
+              const active = item.match ? item.match(pathname) : false;
+              return (
+                <li key={item.label}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className={`sidebar-link${active ? " active" : ""}`}
+                    aria-current={active ? "page" : undefined}
+                    title={item.title}
+                  >
+                    <span className="sidebar-link-icon" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span className="sidebar-link-label">{item.label}</span>
+                  </NavLink>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="sidebar-atmosphere" aria-hidden="true">
+          <div className="sidebar-atmosphere-fade" />
+          <blockquote className="sidebar-quote">
+            A clearer mind builds a brighter future.
+          </blockquote>
+          <div className="sidebar-quote-rule" />
+          <ul className="sidebar-values">
+            <li>IDEAS</li>
+            <li>PROGRESS</li>
+            <li>A BETTER YOU</li>
+          </ul>
+        </div>
       </div>
     </aside>
   );
@@ -172,6 +195,8 @@ function AppSidebar() {
 function TopUtilityBar() {
   const navigate = useNavigate();
   const hint = shortcutHint();
+  const dateLabel = useMemo(() => formatTopbarDate(), []);
+  const greeting = useMemo(() => timeGreeting(), []);
 
   function goSearch() {
     navigate("/search");
@@ -195,12 +220,19 @@ function TopUtilityBar() {
       </button>
 
       <div className="topbar-trailing">
+        <time className="topbar-date" dateTime={new Date().toISOString()}>
+          {dateLabel}
+        </time>
+        <span className="topbar-divider" aria-hidden="true" />
         <ThemeToggle />
         <div className="topbar-identity" title="Founder">
           <span className="topbar-avatar" aria-hidden="true">
             F
           </span>
-          <span className="topbar-identity-text">Founder</span>
+          <span className="topbar-identity-text">
+            <span className="topbar-greet">{greeting},</span>{" "}
+            <strong>Founder</strong>
+          </span>
         </div>
       </div>
     </header>
@@ -261,11 +293,6 @@ function MobileTopNav() {
               Settings
             </NavLink>
           </li>
-          <li>
-            <NavLink to="/projects/new" className="mobile-new-project">
-              New
-            </NavLink>
-          </li>
         </ul>
       </nav>
     </header>
@@ -275,7 +302,12 @@ function MobileTopNav() {
 export default function App() {
   return (
     <div className="app-shell">
-      <div className="app-glow" aria-hidden="true" />
+      <div className="app-scene" aria-hidden="true">
+        <div className="app-scene-image" />
+        <div className="app-scene-mist" />
+        <div className="app-scene-vignette" />
+        <div className="app-glow" />
+      </div>
       <AppSidebar />
       <div className="app-frame">
         <MobileTopNav />
