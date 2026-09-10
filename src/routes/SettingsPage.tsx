@@ -43,9 +43,7 @@ export default function SettingsPage() {
       <div className="page-header">
         <div>
           <h1>Settings</h1>
-          <p className="page-subtitle">
-            Preferences and backup for your private Founder OS.
-          </p>
+          <p className="page-subtitle">Appearance, projects, and data.</p>
         </div>
       </div>
 
@@ -58,10 +56,7 @@ export default function SettingsPage() {
                 Theme
               </div>
               <p id={themeDescId} className="settings-row-desc muted">
-                {isLight
-                  ? "Light — warm neutrals with emerald accent"
-                  : "Dark — charcoal command center"}
-                . Saved on this device.
+                {isLight ? "Light" : "Dark"}. Saved on this device.
               </p>
             </div>
             <PremiumSwitch
@@ -84,7 +79,7 @@ export default function SettingsPage() {
                 Mouse trail
               </div>
               <p id={trailDescId} className="settings-row-desc muted">
-                Soft emerald pointer sparkle while you move. Off by default.
+                Soft pointer sparkle while you move.
                 {trailDisabled ? " Desktop only on this device." : null}
               </p>
             </div>
@@ -120,19 +115,11 @@ export default function SettingsPage() {
       </section>
 
       <section className="card settings-section panel-card">
-        <h2>Projects visibility</h2>
-        <p className="muted settings-section-lead">
-          Archived projects stay in your backup but stay hidden from Home,
-          Projects, Tasks, Notes, Resume, and Search by default.
-        </p>
+        <h2>Projects</h2>
         <p className="settings-inline-action">
           <Link to="/projects" className="settings-archive-link">
-            View archived projects
+            View archived
           </Link>
-          <span className="muted">
-            {" "}
-            — open Projects and enable the archive toggle when you need them.
-          </span>
         </p>
       </section>
 
@@ -142,8 +129,7 @@ export default function SettingsPage() {
           <div className="settings-row-copy">
             <div className="settings-row-title">Export My Data</div>
             <p className="settings-row-desc muted">
-              Download a JSON backup of your projects, tasks, notes, and related
-              activity. No secrets included.
+              Download a backup of your projects, tasks, notes, and updates.
             </p>
           </div>
           <div className="settings-row-control settings-row-control--start">

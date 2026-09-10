@@ -20,8 +20,8 @@ export default function NewProjectPage() {
         <div>
           <h1>New project</h1>
           <p className="page-subtitle">
-            Answer a few questions to start. Advanced fields stay under More
-            options — defaults Planning, Normal, no attention flag.
+            Start with a name, goal, and status. Extra fields stay under More
+            options.
           </p>
         </div>
       </div>
@@ -31,7 +31,6 @@ export default function NewProjectPage() {
         submitLabel="Create project"
         onSubmit={handleSubmit}
         onCancel={() => navigate("/projects")}
-        excludeLifecycle={["PAUSED", "CLOSED"]}
       />
     </>
   );

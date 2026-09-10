@@ -17,6 +17,23 @@ function shortcutHint(): string {
   return "Ctrl+K";
 }
 
+const PRIMARY_TYPES = ["project", "task", "note"] as const;
+const ADVANCED_TYPES = ["decision", "checkpoint", "link"] as const;
+
+const TYPE_LABELS: Record<(typeof SEARCH_RESULT_TYPES)[number], string> = {
+  project: "Project",
+  task: "Task",
+  note: "Note",
+  decision: "Decision",
+  checkpoint: "Checkpoint",
+  link: "Update",
+};
+
+function resultTypeLabel(type: SearchResultDTO["type"]): string {
+  if (type === "link") return "Update";
+  return TYPE_LABELS[type] ?? type;
+}
+
 export default function SearchPage() {
   const [params, setParams] = useSearchParams();
   const initialQ = params.get("q") ?? "";
@@ -30,6 +47,12 @@ export default function SearchPage() {
   const [results, setResults] = useState<SearchResultDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(
+    () =>
+      ADVANCED_TYPES.includes(
+        initialType as (typeof ADVANCED_TYPES)[number],
+      ),
+  );
   const hint = useMemo(() => shortcutHint(), []);
 
   useEffect(() => {
@@ -72,7 +95,14 @@ export default function SearchPage() {
     })
       .then((data) => {
         if (!cancelled) {
-          setResults(data);
+          // Hide decision/checkpoint from default "all" results unless advanced filter
+          const filtered =
+            activeQuery.type || showAdvanced
+              ? data
+              : data.filter(
+                  (r) => r.type !== "decision" && r.type !== "checkpoint",
+                );
+          setResults(filtered);
           setLoading(false);
         }
       })
@@ -86,7 +116,7 @@ export default function SearchPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeQuery]);
+  }, [activeQuery, showAdvanced]);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -103,7 +133,7 @@ export default function SearchPage() {
         <div>
           <h1>Search</h1>
           <p className="page-subtitle">
-            Find projects, notes, decisions, checkpoints, tasks, and links.
+            Find projects, tasks, notes, and updates.
           </p>
         </div>
       </div>
@@ -120,7 +150,7 @@ export default function SearchPage() {
               className="topbar-search-input"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search projects, notes, decisions…"
+              placeholder="Search projects, tasks, notes…"
               autoFocus
             />
             <kbd className="search-input-kbd">{hint}</kbd>
@@ -135,11 +165,19 @@ export default function SearchPage() {
               onChange={(e) => setType(e.target.value)}
             >
               <option value="">All types</option>
-              {SEARCH_RESULT_TYPES.map((t) => (
+              {PRIMARY_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t}
+                  {TYPE_LABELS[t]}
                 </option>
               ))}
+              <option value="link">Update</option>
+              {showAdvanced
+                ? ADVANCED_TYPES.filter((t) => t !== "link").map((t) => (
+                    <option key={t} value={t}>
+                      {TYPE_LABELS[t]} (advanced)
+                    </option>
+                  ))
+                : null}
             </select>
           </div>
           <div className="form-row">
@@ -162,6 +200,13 @@ export default function SearchPage() {
           <button type="submit" className="btn btn-primary">
             Search
           </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setShowAdvanced((v) => !v)}
+          >
+            {showAdvanced ? "Hide advanced" : "Advanced"}
+          </button>
         </div>
       </form>
 
@@ -172,7 +217,7 @@ export default function SearchPage() {
         <div className="empty-state">
           {activeQuery.q.trim()
             ? "No matches."
-            : "Enter a query to search your operating system."}
+            : "Enter a query to search."}
         </div>
       ) : null}
 
@@ -182,7 +227,7 @@ export default function SearchPage() {
             <li key={`${r.type}-${r.projectId}-${r.href}-${i}`} className="card">
               <div className="item-card-head">
                 <div>
-                  <span className="badge">{r.type}</span>{" "}
+                  <span className="badge">{resultTypeLabel(r.type)}</span>{" "}
                   <Link to={r.href}>{r.title}</Link>
                 </div>
                 <Link className="muted" to={`/projects/${r.projectId}`}>

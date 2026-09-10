@@ -9,13 +9,10 @@ import {
 import {
   BrandMark,
   IconHome,
-  IconNotes,
   IconPlus,
   IconProjects,
-  IconResume,
   IconSearch,
   IconSettings,
-  IconTasks,
 } from "./components/NavIcons";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
@@ -88,9 +85,7 @@ type NavItem = {
   label: string;
   end?: boolean;
   icon: ReactNode;
-  /** Optional hover/title hint — no permanent clutter. */
   title?: string;
-  /** Custom active check; when omitted, NavLink default is used. */
   match?: (pathname: string) => boolean;
 };
 
@@ -104,7 +99,7 @@ function AppSidebar() {
         label: "Home",
         end: true,
         icon: <IconHome />,
-        title: "Daily command center",
+        title: "Home",
         match: (p) => p === "/",
       },
       {
@@ -112,43 +107,21 @@ function AppSidebar() {
         label: "Projects",
         end: false,
         icon: <IconProjects />,
-        title: "Full project inventory",
-        // Active on library + detail/new; Home stays exclusive on "/".
+        title: "All projects",
         match: (p) => p === "/projects" || p.startsWith("/projects/"),
-      },
-      {
-        to: "/tasks",
-        label: "Tasks",
-        icon: <IconTasks />,
-        title: "Open work across projects",
-        match: (p) => p === "/tasks" || p.startsWith("/tasks/"),
-      },
-      {
-        to: "/notes",
-        label: "Notes",
-        icon: <IconNotes />,
-        title: "Notes across projects",
-        match: (p) => p === "/notes" || p.startsWith("/notes/"),
-      },
-      {
-        to: "/resume",
-        label: "Resume Center",
-        icon: <IconResume />,
-        title: "Paused projects with checkpoints",
-        match: (p) => p === "/resume" || p.startsWith("/resume/"),
       },
       {
         to: "/search",
         label: "Search",
         icon: <IconSearch />,
-        title: "Search projects, notes, decisions",
+        title: "Search projects, tasks, notes, updates",
         match: (p) => p === "/search" || p.startsWith("/search/"),
       },
       {
         to: "/settings",
         label: "Settings",
         icon: <IconSettings />,
-        title: "Backup and export",
+        title: "Appearance and data",
         match: (p) => p === "/settings" || p.startsWith("/settings/"),
       },
     ],
@@ -216,7 +189,7 @@ function TopUtilityBar() {
         <span className="topbar-search-glow" aria-hidden="true" />
         <IconSearch className="topbar-search-icon" />
         <span className="topbar-search-placeholder">
-          Search projects, notes, decisions…
+          Search projects, tasks, notes…
         </span>
         <kbd className="topbar-kbd">{hint}</kbd>
       </button>
@@ -239,6 +212,9 @@ function MobileTopNav() {
   const projectsActive =
     pathname === "/projects" || pathname.startsWith("/projects/");
   const homeActive = pathname === "/";
+  const searchActive = pathname === "/search" || pathname.startsWith("/search/");
+  const settingsActive =
+    pathname === "/settings" || pathname.startsWith("/settings/");
 
   return (
     <header className="mobile-top-nav">
@@ -268,23 +244,22 @@ function MobileTopNav() {
             </NavLink>
           </li>
           <li>
-            <NavLink to="/tasks">Tasks</NavLink>
+            <NavLink
+              to="/search"
+              className={searchActive ? "active" : undefined}
+              aria-current={searchActive ? "page" : undefined}
+            >
+              Search
+            </NavLink>
           </li>
           <li>
-            <NavLink to="/resume">Resume</NavLink>
-          </li>
-          <li>
-            <NavLink to="/search">Search</NavLink>
-          </li>
-          <li className="mobile-nav-overflow">
-            <details className="mobile-more">
-              <summary>More</summary>
-              <div className="mobile-more-menu">
-                <NavLink to="/notes">Notes</NavLink>
-                <NavLink to="/settings">Settings</NavLink>
-                <NavLink to="/projects/new">New Project</NavLink>
-              </div>
-            </details>
+            <NavLink
+              to="/settings"
+              className={settingsActive ? "active" : undefined}
+              aria-current={settingsActive ? "page" : undefined}
+            >
+              Settings
+            </NavLink>
           </li>
           <li>
             <NavLink to="/projects/new" className="mobile-new-project">
@@ -313,6 +288,7 @@ export default function App() {
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/projects/new" element={<NewProjectPage />} />
               <Route path="/projects/:id" element={<ProjectPage />} />
+              {/* Compatibility routes — not in primary nav */}
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/notes" element={<NotesPage />} />
               <Route path="/resume" element={<ResumeCenterPage />} />

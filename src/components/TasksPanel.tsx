@@ -95,7 +95,7 @@ export default function TasksPanel({
           >
             {task.title}
           </strong>
-          <Badge>{task.status}</Badge>
+          <Badge>{task.status === "DONE" ? "Done" : "To do"}</Badge>
         </div>
         <div className="form-actions">
           <button
@@ -111,7 +111,7 @@ export default function TasksPanel({
               className="btn btn-primary"
               onClick={() => promote(task)}
             >
-              Set as next
+              Set as next step
             </button>
           ) : null}
         </div>
@@ -148,7 +148,7 @@ export default function TasksPanel({
         <>
           <section className="task-section" aria-label="Open tasks">
             <h3 className="task-section-title">
-              Open <span className="muted">({open.length})</span>
+              TO DO <span className="muted">({open.length})</span>
             </h3>
             {open.length === 0 ? (
               <p className="muted empty-state-compact">No open tasks.</p>
@@ -158,7 +158,7 @@ export default function TasksPanel({
           </section>
           <section className="task-section" aria-label="Done tasks">
             <h3 className="task-section-title">
-              Done <span className="muted">({done.length})</span>
+              DONE <span className="muted">({done.length})</span>
             </h3>
             {done.length === 0 ? (
               <p className="muted empty-state-compact">No completed tasks.</p>

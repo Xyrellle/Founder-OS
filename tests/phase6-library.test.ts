@@ -104,12 +104,20 @@ describe("CREATE_PROJECT_DEFAULTS", () => {
 });
 
 describe("filterProjects", () => {
-  it("filters by lifecycle including CLOSED", () => {
+  it("filters by friendly Finished (CLOSED)", () => {
     const closed = filterProjects(sample, {
       ...DEFAULT_LIBRARY_FILTERS,
-      lifecycle: "CLOSED",
+      lifecycle: "FINISHED",
     });
     expect(closed.map((p) => p.id)).toEqual(["c"]);
+  });
+
+  it("filters Active as ACTIVE|ONGOING|EXPERIMENTAL", () => {
+    const active = filterProjects(sample, {
+      ...DEFAULT_LIBRARY_FILTERS,
+      lifecycle: "ACTIVE",
+    });
+    expect(active.map((p) => p.id).sort()).toEqual(["a", "f", "g"]);
   });
 
   it("filters Needs Attention", () => {
@@ -161,6 +169,7 @@ describe("filterProjects", () => {
       attention: "NEEDS_ATTENTION",
       priority: "ALL",
       query: "ship",
+      includeArchive: false,
     });
     expect(result.map((p) => p.id)).toEqual(["a"]);
   });

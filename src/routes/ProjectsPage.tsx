@@ -4,20 +4,11 @@ import ProjectLibraryRow from "../components/ProjectLibraryRow";
 import { fetchProjects } from "../lib/api";
 import {
   DEFAULT_LIBRARY_FILTERS,
-  LIBRARY_ATTENTION_FILTER_LABELS,
-  LIBRARY_ATTENTION_FILTERS,
   LIBRARY_LIFECYCLE_FILTER_LABELS,
   LIBRARY_LIFECYCLE_FILTERS,
-  LIBRARY_PRIORITY_FILTER_LABELS,
-  LIBRARY_PRIORITY_FILTERS,
-  LIBRARY_SORT_LABELS,
-  LIBRARY_SORTS,
   filterAndSortProjects,
   hasActiveLibraryFilters,
-  type LibraryAttentionFilter,
   type LibraryLifecycleFilter,
-  type LibraryPriorityFilter,
-  type LibrarySort,
   type ProjectLibraryFilters,
 } from "../lib/projectLibrary";
 import type { ProjectDTO } from "../lib/validation";
@@ -28,7 +19,6 @@ export default function ProjectsPage() {
   const [filters, setFilters] = useState<ProjectLibraryFilters>(
     DEFAULT_LIBRARY_FILTERS,
   );
-  const [sort, setSort] = useState<LibrarySort>("updated_desc");
 
   useEffect(() => {
     let cancelled = false;
@@ -48,8 +38,8 @@ export default function ProjectsPage() {
 
   const visible = useMemo(() => {
     if (!projects) return [];
-    return filterAndSortProjects(projects, filters, sort);
-  }, [projects, filters, sort]);
+    return filterAndSortProjects(projects, filters, "updated_desc");
+  }, [projects, filters]);
 
   const filtered = hasActiveLibraryFilters(filters);
 
@@ -62,7 +52,6 @@ export default function ProjectsPage() {
 
   function clearFilters() {
     setFilters(DEFAULT_LIBRARY_FILTERS);
-    setSort("updated_desc");
   }
 
   if (error && !projects) {
@@ -79,7 +68,7 @@ export default function ProjectsPage() {
         <div>
           <h1>Projects</h1>
           <p className="page-subtitle">
-            All your real projects and future plans.
+            All your current projects and future plans.
           </p>
         </div>
         <div className="form-actions">
@@ -92,13 +81,13 @@ export default function ProjectsPage() {
       {error ? <div className="error-banner">{error}</div> : null}
 
       <div className="library-controls card" role="search">
-        <div className="library-controls-row">
+        <div className="library-controls-row library-controls-simple">
           <div className="form-row library-search">
             <label htmlFor="library-q">Search</label>
             <input
               id="library-q"
               type="search"
-              placeholder="Name, objective, state, next action…"
+              placeholder="Name, goal, next step…"
               value={filters.query}
               onChange={(e) => updateFilter("query", e.target.value)}
               autoComplete="off"
@@ -123,75 +112,20 @@ export default function ProjectsPage() {
               ))}
             </select>
           </div>
-          <div className="form-row">
-            <label htmlFor="library-attention">Attention</label>
-            <select
-              id="library-attention"
-              value={filters.attention}
-              onChange={(e) =>
-                updateFilter(
-                  "attention",
-                  e.target.value as LibraryAttentionFilter,
-                )
-              }
-            >
-              {LIBRARY_ATTENTION_FILTERS.map((v) => (
-                <option key={v} value={v}>
-                  {LIBRARY_ATTENTION_FILTER_LABELS[v]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="form-row">
-            <label htmlFor="library-priority">Priority</label>
-            <select
-              id="library-priority"
-              value={filters.priority}
-              onChange={(e) =>
-                updateFilter(
-                  "priority",
-                  e.target.value as LibraryPriorityFilter,
-                )
-              }
-            >
-              {LIBRARY_PRIORITY_FILTERS.map((v) => (
-                <option key={v} value={v}>
-                  {LIBRARY_PRIORITY_FILTER_LABELS[v]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="form-row">
-            <label htmlFor="library-sort">Sort</label>
-            <select
-              id="library-sort"
-              value={sort}
-              onChange={(e) => setSort(e.target.value as LibrarySort)}
-            >
-              {LIBRARY_SORTS.map((v) => (
-                <option key={v} value={v}>
-                  {LIBRARY_SORT_LABELS[v]}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
         <div className="library-controls-meta">
-          <span className="muted">
-            Showing {visible.length}
-            {filters.includeArchive ? ` of ${projects.length}` : null}
-          </span>
+          <span className="muted">Showing {visible.length}</span>
           <label className="library-archive-toggle muted">
             <input
               type="checkbox"
               checked={filters.includeArchive}
               onChange={(e) => updateFilter("includeArchive", e.target.checked)}
             />{" "}
-            View archived projects
+            View archived
           </label>
-          {filtered || sort !== "updated_desc" ? (
+          {filtered ? (
             <button type="button" className="btn btn-sm" onClick={clearFilters}>
-              Reset filters
+              Reset
             </button>
           ) : null}
         </div>
@@ -199,10 +133,9 @@ export default function ProjectsPage() {
 
       {projects.length === 0 ? (
         <div className="empty-state card">
-          <p>Projects is your inventory of real work and future plans.</p>
+          <p>No projects yet.</p>
           <p className="muted">
-            Create a project to track current state, next action, notes, and
-            decisions — then return here anytime.
+            Create a project to track goal, current state, next step, and tasks.
           </p>
           <Link to="/projects/new" className="btn btn-primary">
             Create your first project
@@ -211,13 +144,12 @@ export default function ProjectsPage() {
       ) : visible.length === 0 ? (
         <div className="empty-state card">
           <p>No projects match these filters.</p>
-          <p className="muted">Try clearing search or widening status.</p>
           <button type="button" className="btn" onClick={clearFilters}>
             Reset filters
           </button>
         </div>
       ) : (
-        <div className="project-list library-list" aria-label="Project library">
+        <div className="project-list library-list" aria-label="Projects">
           {visible.map((p) => (
             <ProjectLibraryRow key={p.id} project={p} />
           ))}

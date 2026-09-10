@@ -28,14 +28,17 @@ type ProjectFormProps = {
   submitLabel: string;
   onSubmit: (values: ProjectFormValues) => Promise<void>;
   onCancel?: () => void;
-  /** Lifecycle values hidden from the select (e.g. PAUSED/CLOSED — use dedicated flows). */
   excludeLifecycle?: LifecycleState[];
   onPauseIntent?: () => void;
-  /** When true, lifecycle select is disabled (e.g. CLOSED projects). */
   lifecycleLocked?: boolean;
-  /** Create mode: guided labels + create defaults. */
   mode?: "create" | "edit";
 };
+
+const CREATE_STATUS_OPTIONS: LifecycleState[] = [
+  "PLANNING",
+  "ACTIVE",
+  "PAUSED",
+];
 
 function toValues(
   initial?: Partial<ProjectFormValues> | ProjectDTO,
@@ -78,10 +81,13 @@ export default function ProjectForm({
     Partial<Record<keyof ProjectFormValues, string>>
   >({});
   const [saving, setSaving] = useState(false);
-  const lifecycleOptions = LIFECYCLE_STATES.filter(
-    (s) => !excludeLifecycle.includes(s) || s === values.lifecycle_state,
-  );
   const isCreate = mode === "create";
+
+  const lifecycleOptions = isCreate
+    ? CREATE_STATUS_OPTIONS
+    : LIFECYCLE_STATES.filter(
+        (s) => !excludeLifecycle.includes(s) || s === values.lifecycle_state,
+      );
 
   function update<K extends keyof ProjectFormValues>(
     key: K,
@@ -128,51 +134,62 @@ export default function ProjectForm({
     }
   }
 
-  const nameLabel = isCreate ? "What are you working on?" : "Name";
+  const nameLabel = isCreate ? "Name" : "Name";
   const objectiveLabel = isCreate
     ? "What are you trying to achieve?"
-    : "Objective";
+    : "Goal";
   const currentStateLabel = isCreate
-    ? "Where is this project right now?"
+    ? "Where is it now?"
     : "Current state";
   const nextActionLabel = isCreate
     ? "What should you do next?"
-    : "Next action";
+    : "Next step";
 
-  const advancedFields = (
+  const moreOptionsFields = (
     <>
-      <div className="form-row">
-        <label htmlFor="short_description">Short description</label>
-        <input
-          id="short_description"
-          name="short_description"
-          type="text"
-          maxLength={500}
-          value={values.short_description}
-          onChange={(e) => update("short_description", e.target.value)}
-          aria-invalid={Boolean(fieldErrors.short_description)}
-          aria-describedby={
-            fieldErrors.short_description
-              ? "short_description-error"
-              : isCreate
-                ? "short_description-help"
-                : undefined
-          }
-          disabled={saving}
-        />
-        {isCreate && !fieldErrors.short_description ? (
-          <p id="short_description-help" className="field-help muted">
-            One-line context shown in the project library.
-          </p>
-        ) : null}
-        {fieldErrors.short_description ? (
-          <p id="short_description-error" className="field-error" role="alert">
-            {fieldErrors.short_description}
-          </p>
-        ) : null}
-      </div>
+      {!isCreate ? null : (
+        <div className="form-row">
+          <label htmlFor="short_description">Short description</label>
+          <input
+            id="short_description"
+            name="short_description"
+            type="text"
+            maxLength={500}
+            value={values.short_description}
+            onChange={(e) => update("short_description", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.short_description)}
+            disabled={saving}
+          />
+          {fieldErrors.short_description ? (
+            <p id="short_description-error" className="field-error" role="alert">
+              {fieldErrors.short_description}
+            </p>
+          ) : null}
+        </div>
+      )}
 
-      <div className="form-row two-col">
+      {!isCreate ? (
+        <div className="form-row">
+          <label htmlFor="short_description">Short description</label>
+          <input
+            id="short_description"
+            name="short_description"
+            type="text"
+            maxLength={500}
+            value={values.short_description}
+            onChange={(e) => update("short_description", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.short_description)}
+            disabled={saving}
+          />
+          {fieldErrors.short_description ? (
+            <p className="field-error" role="alert">
+              {fieldErrors.short_description}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!isCreate ? (
         <div className="form-row">
           <label htmlFor="lifecycle_state">Status</label>
           <select
@@ -183,7 +200,6 @@ export default function ProjectForm({
               update("lifecycle_state", e.target.value as LifecycleState)
             }
             disabled={saving || lifecycleLocked}
-            aria-describedby={isCreate ? "lifecycle-help" : undefined}
           >
             {lifecycleOptions.map((s) => (
               <option key={s} value={s}>
@@ -191,28 +207,24 @@ export default function ProjectForm({
               </option>
             ))}
           </select>
-          {isCreate ? (
-            <p id="lifecycle-help" className="field-help muted">
-              Defaults to Planning. Pause and Finish use dedicated actions later.
-            </p>
-          ) : null}
         </div>
-        <div className="form-row">
-          <label htmlFor="priority">Priority</label>
-          <select
-            id="priority"
-            name="priority"
-            value={values.priority}
-            onChange={(e) => update("priority", e.target.value as Priority)}
-            disabled={saving}
-          >
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {PRIORITY_LABELS[p]}
-              </option>
-            ))}
-          </select>
-        </div>
+      ) : null}
+
+      <div className="form-row">
+        <label htmlFor="priority">Priority</label>
+        <select
+          id="priority"
+          name="priority"
+          value={values.priority}
+          onChange={(e) => update("priority", e.target.value as Priority)}
+          disabled={saving}
+        >
+          {PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {PRIORITY_LABELS[p]}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="form-row">
@@ -228,7 +240,7 @@ export default function ProjectForm({
 
       <div className="form-row two-col">
         <div className="form-row">
-          <label htmlFor="category">Category (optional)</label>
+          <label htmlFor="category">Category</label>
           <input
             id="category"
             name="category"
@@ -281,21 +293,9 @@ export default function ProjectForm({
           value={values.name}
           onChange={(e) => update("name", e.target.value)}
           aria-invalid={Boolean(fieldErrors.name)}
-          aria-describedby={
-            fieldErrors.name
-              ? "name-error"
-              : isCreate
-                ? "name-help"
-                : undefined
-          }
           disabled={saving}
           autoFocus={isCreate}
         />
-        {isCreate && !fieldErrors.name ? (
-          <p id="name-help" className="field-help muted">
-            Short, recognizable title for the inventory and command center.
-          </p>
-        ) : null}
         {fieldErrors.name ? (
           <p id="name-error" className="field-error" role="alert">
             {fieldErrors.name}
@@ -310,14 +310,8 @@ export default function ProjectForm({
           name="objective"
           value={values.objective}
           onChange={(e) => update("objective", e.target.value)}
-          aria-describedby={isCreate ? "objective-help" : undefined}
           disabled={saving}
         />
-        {isCreate ? (
-          <p id="objective-help" className="field-help muted">
-            What success looks like for this project.
-          </p>
-        ) : null}
       </div>
 
       <div className="form-row">
@@ -327,14 +321,9 @@ export default function ProjectForm({
           name="current_state"
           value={values.current_state}
           onChange={(e) => update("current_state", e.target.value)}
-          aria-describedby={isCreate ? "current_state-help" : undefined}
           disabled={saving}
+          placeholder={isCreate ? "Optional" : undefined}
         />
-        {isCreate ? (
-          <p id="current_state-help" className="field-help muted">
-            Where things stand right now (optional at create).
-          </p>
-        ) : null}
       </div>
 
       <div className="form-row">
@@ -344,25 +333,39 @@ export default function ProjectForm({
           name="next_action"
           value={values.next_action}
           onChange={(e) => update("next_action", e.target.value)}
-          aria-describedby={isCreate ? "next_action-help" : undefined}
           disabled={saving}
+          placeholder={isCreate ? "Optional" : undefined}
         />
-        {isCreate ? (
-          <p id="next_action-help" className="field-help muted">
-            The single next step you would take if you opened this today.
-          </p>
-        ) : null}
       </div>
+
+      {isCreate ? (
+        <div className="form-row">
+          <label htmlFor="lifecycle_state">Status</label>
+          <select
+            id="lifecycle_state"
+            name="lifecycle_state"
+            value={values.lifecycle_state}
+            onChange={(e) =>
+              update("lifecycle_state", e.target.value as LifecycleState)
+            }
+            disabled={saving}
+          >
+            {lifecycleOptions.map((s) => (
+              <option key={s} value={s}>
+                {LIFECYCLE_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
 
       {isCreate ? (
         <details className="form-more-options">
           <summary>More options</summary>
-          <div className="form-more-options-body">{advancedFields}</div>
+          <div className="form-more-options-body">{moreOptionsFields}</div>
         </details>
       ) : (
-        <>
-          {advancedFields}
-        </>
+        moreOptionsFields
       )}
 
       <div className="form-actions">

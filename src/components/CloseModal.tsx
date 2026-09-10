@@ -11,25 +11,11 @@ type CloseModalProps = {
   onConfirm: () => Promise<void>;
 };
 
-function formatWhen(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
-  }
-}
-
 export default function CloseModal({
   open,
   projectName,
   nextAction,
-  latestCheckpoint,
+  latestCheckpoint: _latestCheckpoint,
   onClose,
   onConfirm,
 }: CloseModalProps) {
@@ -52,11 +38,6 @@ export default function CloseModal({
 
   if (!open) return null;
 
-  const checkpointSummary =
-    latestCheckpoint?.summary?.trim() ||
-    latestCheckpoint?.last_verified_state?.trim() ||
-    null;
-
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div
@@ -68,10 +49,10 @@ export default function CloseModal({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="close-modal-title">Close project</h2>
+        <h2 id="close-modal-title">Finish project</h2>
         <p className="muted">
-          Closing marks the project CLOSED and sets closed_at. History, notes,
-          decisions, and checkpoints are preserved. This is not a delete.
+          Mark this project finished. Your notes, tasks, and history stay
+          preserved — this is not a delete.
         </p>
         <dl className="kv-list close-confirm-summary">
           <div>
@@ -79,24 +60,8 @@ export default function CloseModal({
             <dd>{projectName}</dd>
           </div>
           <div>
-            <dt>Next action</dt>
+            <dt>Next step</dt>
             <dd>{nextAction.trim() || "—"}</dd>
-          </div>
-          <div>
-            <dt>Latest checkpoint</dt>
-            <dd>
-              {latestCheckpoint ? (
-                <>
-                  {checkpointSummary || "(no summary)"}
-                  <span className="muted">
-                    {" "}
-                    · {formatWhen(latestCheckpoint.checkpoint_at)}
-                  </span>
-                </>
-              ) : (
-                "None yet"
-              )}
-            </dd>
           </div>
         </dl>
         {error ? <div className="error-banner">{error}</div> : null}
@@ -107,7 +72,7 @@ export default function CloseModal({
               className="btn btn-danger"
               disabled={saving}
             >
-              {saving ? "Closing…" : "Confirm close"}
+              {saving ? "Finishing…" : "Finish project"}
             </button>
             <button
               type="button"

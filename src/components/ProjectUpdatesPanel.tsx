@@ -7,7 +7,6 @@ import {
   filterActivityByChip,
   formatActivityTime,
   groupActivityByDay,
-  isCheckpointEvent,
   timelineEventsAfterLatest,
   type ActivityFilterChip,
 } from "../lib/activityLabels";
@@ -24,6 +23,7 @@ export default function ProjectUpdatesPanel({
 }: ProjectUpdatesPanelProps) {
   const [chip, setChip] = useState<ActivityFilterChip>("All");
   const [visible, setVisible] = useState(INITIAL_VISIBLE);
+  const [showFilters, setShowFilters] = useState(false);
 
   const filtered = useMemo(
     () => filterActivityByChip(events, chip),
@@ -52,7 +52,7 @@ export default function ProjectUpdatesPanel({
             <strong>No updates yet</strong>
           </p>
           <p className="muted">
-            Saves, checkpoints, tasks, and status changes will show up here.
+            Status changes, tasks, and notes will show up here.
           </p>
         </div>
       </div>
@@ -61,18 +61,30 @@ export default function ProjectUpdatesPanel({
 
   return (
     <div className="project-updates panel-stack">
-      <div className="updates-filter-chips" role="toolbar" aria-label="Filter updates">
-        {ACTIVITY_FILTER_CHIPS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className={`chip${chip === c ? " active" : ""}`}
-            aria-pressed={chip === c}
-            onClick={() => onChip(c)}
-          >
-            {c}
-          </button>
-        ))}
+      <div className="updates-filter-bar">
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+        >
+          Filter
+        </button>
+        {showFilters ? (
+          <div className="updates-filter-chips" role="toolbar" aria-label="Filter updates">
+            {ACTIVITY_FILTER_CHIPS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={`chip${chip === c ? " active" : ""}`}
+                aria-pressed={chip === c}
+                onClick={() => onChip(c)}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {filtered.length === 0 ? (
@@ -83,9 +95,7 @@ export default function ProjectUpdatesPanel({
         <>
           {latest ? (
             <section
-              className={`card latest-update-card${
-                isCheckpointEvent(latest.event_type) ? " is-milestone" : ""
-              }`}
+              className="card latest-update-card"
               aria-label="Latest update"
             >
               <div className="latest-update-kicker muted">Latest update</div>
@@ -93,7 +103,9 @@ export default function ProjectUpdatesPanel({
                 <span className="activity-icon" aria-hidden="true">
                   {activityIcon(latest.event_type)}
                 </span>
-                <span className="badge activity-event-label">{activityLabel(latest.event_type)}</span>
+                <span className="badge activity-event-label">
+                  {activityLabel(latest.event_type)}
+                </span>
                 <time dateTime={latest.created_at} className="muted">
                   {formatActivityTime(latest.created_at)}
                 </time>
@@ -103,30 +115,19 @@ export default function ProjectUpdatesPanel({
           ) : null}
 
           {timelineEvents.length > 0 ? (
-          <div className="updates-timeline" aria-label="Update timeline">
-            {groups.map((g) => (
-              <section key={g.key} className="timeline-day-group">
-                <h3 className="timeline-day-label">{g.label}</h3>
-                <ul className="timeline-list">
-                  {g.events.map((e) => {
-                    const milestone = isCheckpointEvent(e.event_type);
-                    return (
-                      <li
-                        key={e.id}
-                        className={`timeline-item${
-                          milestone ? " timeline-milestone" : ""
-                        }`}
-                      >
+            <div className="updates-timeline" aria-label="Update timeline">
+              {groups.map((g) => (
+                <section key={g.key} className="timeline-day-group">
+                  <h3 className="timeline-day-label">{g.label}</h3>
+                  <ul className="timeline-list">
+                    {g.events.map((e) => (
+                      <li key={e.id} className="timeline-item">
                         <div className="timeline-rail" aria-hidden="true">
                           <span className="timeline-dot">
                             {activityIcon(e.event_type)}
                           </span>
                         </div>
-                        <div
-                          className={`timeline-card${
-                            milestone ? " card is-milestone" : ""
-                          }`}
-                        >
+                        <div className="timeline-card">
                           <div className="timeline-meta">
                             <span className="badge activity-event-label">
                               {activityLabel(e.event_type)}
@@ -136,19 +137,13 @@ export default function ProjectUpdatesPanel({
                             </time>
                           </div>
                           <div className="timeline-summary">{e.summary}</div>
-                          {milestone ? (
-                            <div className="timeline-milestone-tag muted">
-                              Milestone
-                            </div>
-                          ) : null}
                         </div>
                       </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           ) : null}
 
           {hasOlder ? (

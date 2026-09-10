@@ -37,13 +37,13 @@ export type StatusSignal = {
 
 const LIFECYCLE_STATUS: Record<
   LifecycleState,
-  { emoji: string; label: string }
+  { emoji: string; label: string; key?: string }
 > = {
-  WAITING: { emoji: "🟠", label: "Waiting" },
-  PLANNING: { emoji: "🟡", label: "Planning" },
+  WAITING: { emoji: "🟠", label: "Blocked", key: "BLOCKED" },
+  PLANNING: { emoji: "🟡", label: "Planned", key: "PLANNED" },
   ACTIVE: { emoji: "🟢", label: "Active" },
-  ONGOING: { emoji: "🔵", label: "Ongoing" },
-  EXPERIMENTAL: { emoji: "🟣", label: "Experimental" },
+  ONGOING: { emoji: "🟢", label: "Active", key: "ACTIVE" },
+  EXPERIMENTAL: { emoji: "🟢", label: "Active", key: "ACTIVE" },
   PAUSED: { emoji: "⚪", label: "Paused" },
   CLOSED: { emoji: "⚫", label: "Finished" },
 };
@@ -67,7 +67,7 @@ export function statusSignalForProject(project: {
   }
   const base = LIFECYCLE_STATUS[project.lifecycle_state];
   return {
-    key: project.lifecycle_state,
+    key: base.key ?? project.lifecycle_state,
     emoji: base.emoji,
     label: base.label,
     kind: "lifecycle",

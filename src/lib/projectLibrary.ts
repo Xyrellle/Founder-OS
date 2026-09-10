@@ -1,6 +1,12 @@
 import type { LifecycleState, Priority } from "./constants";
 import { filterOutArchived } from "./archive";
-import { LIFECYCLE_LABELS, PRIORITY_LABELS } from "./constants";
+import {
+  FRIENDLY_STATUS_FILTER_LABELS,
+  FRIENDLY_STATUS_FILTERS,
+  PRIORITY_LABELS,
+  lifecycleMatchesFriendlyFilter,
+  type FriendlyStatusFilter,
+} from "./constants";
 import type { ProjectDTO } from "./validation";
 
 /** Guided create defaults (Phase 6). */
@@ -10,19 +16,9 @@ export const CREATE_PROJECT_DEFAULTS = {
   needs_attention: false as const,
 };
 
-export const LIBRARY_LIFECYCLE_FILTERS = [
-  "ALL",
-  "ACTIVE",
-  "ONGOING",
-  "PLANNING",
-  "WAITING",
-  "EXPERIMENTAL",
-  "PAUSED",
-  "CLOSED",
-] as const;
+export const LIBRARY_LIFECYCLE_FILTERS = FRIENDLY_STATUS_FILTERS;
 
-export type LibraryLifecycleFilter =
-  (typeof LIBRARY_LIFECYCLE_FILTERS)[number];
+export type LibraryLifecycleFilter = FriendlyStatusFilter;
 
 export const LIBRARY_ATTENTION_FILTERS = ["ALL", "NEEDS_ATTENTION"] as const;
 export type LibraryAttentionFilter =
@@ -54,16 +50,7 @@ export const LIBRARY_SORT_LABELS: Record<LibrarySort, string> = {
 export const LIBRARY_LIFECYCLE_FILTER_LABELS: Record<
   LibraryLifecycleFilter,
   string
-> = {
-  ALL: "All",
-  ACTIVE: LIFECYCLE_LABELS.ACTIVE,
-  ONGOING: LIFECYCLE_LABELS.ONGOING,
-  PLANNING: LIFECYCLE_LABELS.PLANNING,
-  WAITING: LIFECYCLE_LABELS.WAITING,
-  EXPERIMENTAL: LIFECYCLE_LABELS.EXPERIMENTAL,
-  PAUSED: LIFECYCLE_LABELS.PAUSED,
-  CLOSED: LIFECYCLE_LABELS.CLOSED,
-};
+> = { ...FRIENDLY_STATUS_FILTER_LABELS };
 
 export const LIBRARY_ATTENTION_FILTER_LABELS: Record<
   LibraryAttentionFilter,
@@ -139,7 +126,7 @@ export function filterProjects(
   return scoped.filter((p) => {
     if (
       filters.lifecycle !== "ALL" &&
-      p.lifecycle_state !== filters.lifecycle
+      !lifecycleMatchesFriendlyFilter(p.lifecycle_state, filters.lifecycle)
     ) {
       return false;
     }

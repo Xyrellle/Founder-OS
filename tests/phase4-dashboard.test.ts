@@ -70,10 +70,16 @@ describe("statusSignalForProject", () => {
     ).toMatchObject({ emoji: "🟢", label: "Active" });
     expect(
       statusSignalForProject({ needs_attention: false, lifecycle_state: "ONGOING" }),
-    ).toMatchObject({ emoji: "🔵", label: "Ongoing" });
+    ).toMatchObject({ emoji: "🟢", label: "Active" });
     expect(
       statusSignalForProject({ needs_attention: false, lifecycle_state: "EXPERIMENTAL" }),
-    ).toMatchObject({ emoji: "🟣", label: "Experimental" });
+    ).toMatchObject({ emoji: "🟢", label: "Active" });
+    expect(
+      statusSignalForProject({ needs_attention: false, lifecycle_state: "WAITING" }).label,
+    ).toBe("Blocked");
+    expect(
+      statusSignalForProject({ needs_attention: false, lifecycle_state: "PLANNING" }).label,
+    ).toBe("Planned");
     expect(
       statusSignalForProject({ needs_attention: false, lifecycle_state: "PAUSED" }),
     ).toMatchObject({ emoji: "⚪", label: "Paused" });

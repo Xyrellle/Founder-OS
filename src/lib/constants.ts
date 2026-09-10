@@ -15,14 +15,53 @@ export const PRIORITIES = ["HIGH", "NORMAL", "LOW"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 
 export const LIFECYCLE_LABELS: Record<LifecycleState, string> = {
-  WAITING: "Waiting",
-  PLANNING: "Planning",
+  WAITING: "Blocked",
+  PLANNING: "Planned",
   ACTIVE: "Active",
-  ONGOING: "Ongoing",
-  EXPERIMENTAL: "Experimental",
+  ONGOING: "Active",
+  EXPERIMENTAL: "Active",
   PAUSED: "Paused",
   CLOSED: "Finished",
 };
+
+/** Friendly buckets for filters / home sections (labels only). */
+export const FRIENDLY_STATUS_FILTERS = [
+  "ALL",
+  "ACTIVE",
+  "PLANNED",
+  "PAUSED",
+  "FINISHED",
+  "BLOCKED",
+] as const;
+export type FriendlyStatusFilter = (typeof FRIENDLY_STATUS_FILTERS)[number];
+
+export const FRIENDLY_STATUS_FILTER_LABELS: Record<FriendlyStatusFilter, string> = {
+  ALL: "All",
+  ACTIVE: "Active",
+  PLANNED: "Planned",
+  PAUSED: "Paused",
+  FINISHED: "Finished",
+  BLOCKED: "Blocked",
+};
+
+export function friendlyStatusLabel(state: LifecycleState): string {
+  return LIFECYCLE_LABELS[state];
+}
+
+export function lifecycleMatchesFriendlyFilter(
+  state: LifecycleState,
+  filter: FriendlyStatusFilter,
+): boolean {
+  if (filter === "ALL") return true;
+  if (filter === "ACTIVE") {
+    return state === "ACTIVE" || state === "ONGOING" || state === "EXPERIMENTAL";
+  }
+  if (filter === "PLANNED") return state === "PLANNING";
+  if (filter === "PAUSED") return state === "PAUSED";
+  if (filter === "FINISHED") return state === "CLOSED";
+  if (filter === "BLOCKED") return state === "WAITING";
+  return true;
+}
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
   HIGH: "High",
@@ -69,6 +108,25 @@ export const LINK_KIND_LABELS: Record<LinkKind, string> = {
   WEBSITE: "Website",
   OTHER: "Other",
 };
+/** Compact link chip labels for Overview. */
+export function linkChipLabel(kind: LinkKind): string {
+  switch (kind) {
+    case "GITHUB_REPOSITORY":
+    case "GITHUB_PULL_REQUEST":
+      return "GitHub";
+    case "WEBSITE":
+      return "Website";
+    case "FIGMA":
+      return "Figma";
+    case "RAILWAY":
+      return "Railway";
+    case "DOCUMENTATION":
+      return "Docs";
+    default:
+      return "Other";
+  }
+}
+
 
 export const TASK_STATUSES = ["OPEN", "DONE"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];

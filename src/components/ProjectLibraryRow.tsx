@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { formatFriendlyDate } from "../lib/activityLabels";
 import {
   formatStatusLabel,
   statusSignalForProject,
@@ -13,22 +14,8 @@ type ProjectLibraryRowProps = {
 
 function snippet(text: string, max = 110): string {
   const t = text.trim();
-  if (!t) return "—";
+  if (!t) return "";
   return t.length > max ? `${t.slice(0, max)}…` : t;
-}
-
-function formatUpdated(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
-  }
 }
 
 export default function ProjectLibraryRow({ project: p }: ProjectLibraryRowProps) {
@@ -36,6 +23,10 @@ export default function ProjectLibraryRow({ project: p }: ProjectLibraryRowProps
   const statusText = formatStatusLabel(signal);
   const closed = p.lifecycle_state === "CLOSED";
   const paused = p.lifecycle_state === "PAUSED";
+  const stateOrNext =
+    p.current_state.trim() || p.next_action.trim()
+      ? p.current_state.trim() || p.next_action.trim()
+      : "";
 
   return (
     <Link
@@ -48,11 +39,7 @@ export default function ProjectLibraryRow({ project: p }: ProjectLibraryRowProps
         <div className="dashboard-row-top">
           <span
             className={`status-signal status-${signal.key}`}
-            title={
-              signal.kind === "attention"
-                ? `Needs attention · ${p.lifecycle_state}`
-                : signal.label
-            }
+            title={statusText}
             aria-label={statusText}
           >
             <span className="status-dot" aria-hidden="true" />
@@ -62,11 +49,10 @@ export default function ProjectLibraryRow({ project: p }: ProjectLibraryRowProps
             <span className="status-label">{signal.label}</span>
           </span>
           <span className="project-row-title">{p.name}</span>
-          <Badge kind="priority" value={p.priority}>
-            {PRIORITY_LABELS[p.priority]}
-          </Badge>
-          {p.category && p.category !== "__archive" ? (
-            <span className="library-category muted">{p.category}</span>
+          {p.priority === "HIGH" ? (
+            <Badge kind="priority" value={p.priority}>
+              {PRIORITY_LABELS[p.priority]}
+            </Badge>
           ) : null}
         </div>
         <div className="dashboard-row-body">
@@ -75,32 +61,17 @@ export default function ProjectLibraryRow({ project: p }: ProjectLibraryRowProps
               {snippet(p.short_description, 140)}
             </div>
           ) : null}
-          {p.current_state.trim() ? (
-            <div className="project-row-state">
-              <span className="muted">State:</span>{" "}
-              {snippet(p.current_state, 90)}
-            </div>
-          ) : null}
-          <div className="project-row-next">
-            <span className="muted">Next:</span> {snippet(p.next_action)}
-          </div>
-          {p.blocker.trim() ? (
-            <div className="project-row-blocker">
-              <span className="muted">Blocker:</span> {snippet(p.blocker, 120)}
+          {stateOrNext ? (
+            <div className="project-row-next">
+              <span className="muted">
+                {p.current_state.trim() ? "State" : "Next"}:
+              </span>{" "}
+              {snippet(stateOrNext)}
             </div>
           ) : null}
         </div>
         <div className="dashboard-row-foot muted">
-          Updated {formatUpdated(p.updated_at)}
-          {closed && p.closed_at ? (
-            <> · Finished {formatUpdated(p.closed_at)}</>
-          ) : null}
-          {paused && p.paused_at ? (
-            <> · Paused {formatUpdated(p.paused_at)} · Resumable</>
-          ) : null}
-          {signal.kind === "attention" ? (
-            <> · status {p.lifecycle_state === "CLOSED" ? "Finished" : p.lifecycle_state}</>
-          ) : null}
+          Updated {formatFriendlyDate(p.updated_at)}
         </div>
       </div>
     </Link>

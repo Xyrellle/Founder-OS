@@ -47,13 +47,11 @@ export default function ResumeModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="resume-modal-title">Resume project</h2>
-        <p className="muted">
-          Checkpoints are kept. Choose ACTIVE or PLANNING.
-        </p>
+        <p className="muted">Continue as Active or Planned.</p>
         {error ? <div className="error-banner">{error}</div> : null}
         <form className="form-grid" onSubmit={handleSubmit}>
           <div className="form-row">
-            <label htmlFor="resume-lifecycle">Status</label>
+            <label htmlFor="resume-lifecycle">Resume as</label>
             <select
               id="resume-lifecycle"
               value={lifecycle}
@@ -62,12 +60,12 @@ export default function ResumeModal({
               }
             >
               <option value="ACTIVE">Active</option>
-              <option value="PLANNING">Planning</option>
+              <option value="PLANNING">Planned</option>
             </select>
           </div>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? "Resuming…" : "Resume project"}
+              {saving ? "Resuming…" : "Resume Project"}
             </button>
             <button
               type="button"
