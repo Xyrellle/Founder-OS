@@ -107,20 +107,20 @@
 }
 
 [data-theme="light"] {
-  /* Warm mist page — translucent frosted glass over cinematic landscape */
-  --surface-0: #f3f0ea;
-  --surface-1: rgba(255, 252, 247, 0.62);
-  --surface-2: rgba(255, 252, 247, 0.72);
-  --surface-3: #ddd6cc;
+  /* Soft light / dim daylight — sage·stone·fog (RGB ~210–230), NOT white SaaS */
+  --surface-0: #d2d6cf;
+  --surface-1: rgba(218, 220, 213, 0.60);
+  --surface-2: rgba(226, 226, 218, 0.66);
+  --surface-3: rgba(232, 231, 223, 0.72);
 
   --bg: var(--surface-0);
-  --bg-elevated: rgba(255, 252, 247, 0.78);
-  --bg-hover: rgba(239, 232, 222, 0.72);
+  --bg-elevated: rgba(226, 226, 218, 0.72);
+  --bg-hover: rgba(210, 214, 207, 0.55);
 
-  /* Sage / emerald edges — soft layer separation, not pure white slabs */
-  --border: rgba(110, 170, 145, 0.22);
-  --border-strong: rgba(110, 170, 145, 0.38);
-  --border-subtle: rgba(110, 170, 145, 0.16);
+  /* Sage / forest edges — clear separation without bright mint */
+  --border: rgba(55, 115, 90, 0.28);
+  --border-strong: rgba(55, 115, 90, 0.38);
+  --border-subtle: rgba(55, 115, 90, 0.20);
 
   /* Charcoal primary / muted slate secondary / emerald accent */
   --text: #161c19;
@@ -130,8 +130,8 @@
   --accent: #059669;
   --accent-soft: #10b981;
   --accent-strong: #047857;
-  --accent-dim: rgba(5, 150, 105, 0.12);
-  --accent-glow: rgba(16, 185, 129, 0.18);
+  --accent-dim: rgba(5, 150, 105, 0.14);
+  --accent-glow: rgba(16, 185, 129, 0.16);
 
   --on-accent: #062218;
   --on-accent-strong: #041810;
@@ -153,39 +153,39 @@
   --priority-normal: #4a544e;
   --priority-low: #6b746e;
 
-  /* Frosted chrome — translucent so landscape breathes */
-  --chrome-sidebar: rgba(250, 248, 243, 0.55);
-  --chrome-topbar: rgba(250, 248, 243, 0.48);
-  --chrome-mobile: rgba(250, 248, 243, 0.78);
-  --glass-bg: rgba(255, 252, 247, 0.64);
-  --glass-bg-strong: rgba(255, 252, 247, 0.78);
-  --empty-bg: rgba(228, 223, 214, 0.42);
-  --overlay: rgba(26, 32, 29, 0.4);
-  --shadow-elevated: 0 10px 30px rgba(60, 80, 70, 0.1), 0 18px 50px rgba(60, 80, 70, 0.08);
-  --inset-highlight: rgba(255, 255, 255, 0.58);
-  --glow-secondary: rgba(5, 150, 105, 0.12);
+  /* Frosted chrome — sage-gray (sidebar slightly darker than cards) */
+  --chrome-sidebar: rgba(200, 205, 196, 0.58);
+  --chrome-topbar: rgba(210, 214, 207, 0.38);
+  --chrome-mobile: rgba(205, 210, 202, 0.82);
+  --glass-bg: rgba(218, 220, 213, 0.58);
+  --glass-bg-strong: rgba(226, 226, 218, 0.70);
+  --empty-bg: rgba(200, 205, 196, 0.40);
+  --overlay: rgba(26, 32, 29, 0.42);
+  --shadow-elevated: 0 10px 30px rgba(45, 60, 52, 0.14), 0 18px 50px rgba(45, 60, 52, 0.10);
+  --inset-highlight: rgba(236, 238, 232, 0.28);
+  --glow-secondary: rgba(5, 150, 105, 0.10);
 
-  /* Edge system (light only) — sage/emerald + soft elevation */
-  --edge-emerald: rgba(110, 170, 145, 0.42);
-  --edge-sage: rgba(110, 170, 145, 0.38);
-  --edge-inner: rgba(110, 170, 145, 0.12);
-  --shadow-card: 0 10px 30px rgba(60, 80, 70, 0.1), 0 1px 3px rgba(60, 80, 70, 0.04);
-  --shadow-panel: 0 18px 50px rgba(60, 80, 70, 0.08), 0 10px 30px rgba(60, 80, 70, 0.1);
+  /* Edge system (light only) — muted forest green + soft gray-green elevation */
+  --edge-emerald: rgba(55, 115, 90, 0.36);
+  --edge-sage: rgba(55, 115, 90, 0.30);
+  --edge-inner: rgba(55, 115, 90, 0.12);
+  --shadow-card: 0 10px 28px rgba(45, 60, 52, 0.12), 0 1px 3px rgba(45, 60, 52, 0.06);
+  --shadow-panel: 0 16px 44px rgba(45, 60, 52, 0.11), 0 8px 24px rgba(45, 60, 52, 0.10);
 
-  --search-inner: rgba(255, 252, 247, 0.68);
-  --search-edge: rgba(110, 170, 145, 0.38);
-  --search-edge-glow: rgba(5, 150, 105, 0.55);
-  --search-glow-soft: rgba(16, 185, 129, 0.2);
-  --search-glow-mid: rgba(5, 150, 105, 0.12);
+  --search-inner: rgba(205, 210, 202, 0.52);
+  --search-edge: rgba(55, 115, 90, 0.32);
+  --search-edge-glow: rgba(5, 150, 105, 0.48);
+  --search-glow-soft: rgba(16, 185, 129, 0.16);
+  --search-glow-mid: rgba(5, 150, 105, 0.10);
   --search-icon: #5a635c;
 
-  --toggle-track: #ddd6cc;
-  --toggle-ring: rgba(5, 150, 105, 0.45);
-  --toggle-orb: #ffffff;
-  --toggle-orb-glow: rgba(251, 191, 36, 0.35);
+  --toggle-track: #c0c6bb;
+  --toggle-ring: rgba(5, 150, 105, 0.42);
+  --toggle-orb: #e4e7e0;
+  --toggle-orb-glow: rgba(251, 191, 36, 0.32);
 
   /* Shared blur recipe for frosted surfaces */
-  --glass-blur: blur(14px) saturate(1.2);
+  --glass-blur: blur(14px) saturate(1.12);
 }
 
 *,
