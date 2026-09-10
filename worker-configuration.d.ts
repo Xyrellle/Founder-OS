@@ -9,4 +9,8 @@ interface Env {
   POLICY_AUD?: string;
   /** Optional server-side allowlist (set via wrangler secret; do not commit). */
   FOUNDER_EMAIL?: string;
+  /** Optional Groq Free API key (Worker secret only). */
+  GROQ_API_KEY?: string;
+  /** Optional OpenRouter API key (Worker secret only; free models only). */
+  OPENROUTER_API_KEY?: string;
 }

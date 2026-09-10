@@ -1,7 +1,6 @@
 import {
   AI_ASSIST_HISTORY_LIMIT,
   AI_ASSIST_MODES,
-  FOUNDER_OS_AI_MODEL,
   parseTaskSuggestions,
   type AiAssistMode,
   type AiAssistScope,
@@ -21,12 +20,17 @@ import { listNotes } from "../db/notes";
 import { getProject, listProjects } from "../db/projects";
 import { countOpenTasksByProject, listTasks } from "../db/tasks";
 import { notFound, readJson, validationError } from "../routes/http";
+import { extractAiText } from "./extract";
+import { FREE_AI_MODELS } from "./models";
+import { routeAssist } from "./router";
+import type { GlobalIndexProject, LocalProjectBundle } from "./types";
 
 export { parseTaskSuggestions };
+export { extractAiText };
+export type { GlobalIndexProject };
 
 const MAX_CONTEXT_CHARS = 18_000;
 const MAX_ASK_MESSAGE = 2000;
-const MAX_TOKENS = 700;
 
 /** Light in-isolate rate limit (single-user OK). */
 const RATE_WINDOW_MS = 60_000;
@@ -130,19 +134,6 @@ export type ProjectAssistContextInput = {
   updates: ActivityEventDTO[];
   latestCheckpoint: CheckpointDTO | null;
   mode?: AiAssistMode;
-};
-
-export type GlobalIndexProject = {
-  id: string;
-  name: string;
-  lifecycle_state: string;
-  priority: string;
-  current_state: string;
-  next_action: string;
-  blocker: string;
-  needs_attention: boolean;
-  open_task_count: number;
-  updated_at: string;
 };
 
 export function buildProjectAssistContext(
@@ -398,35 +389,6 @@ export function parseAssistRequestBody(body: unknown): ParsedAssistRequest {
   };
 }
 
-export function extractAiText(result: unknown): string {
-  if (result == null) return "";
-  if (typeof result === "string") return result;
-  if (typeof result !== "object") return "";
-  const r = result as Record<string, unknown>;
-  if (typeof r.response === "string") return r.response;
-  if (Array.isArray(r.choices) && r.choices.length > 0) {
-    const choice = r.choices[0] as {
-      message?: { content?: unknown };
-      text?: unknown;
-    };
-    const content = choice?.message?.content;
-    if (typeof content === "string") return content;
-    if (Array.isArray(content)) {
-      return content
-        .map((part) =>
-          part &&
-          typeof part === "object" &&
-          typeof (part as { text?: unknown }).text === "string"
-            ? (part as { text: string }).text
-            : "",
-        )
-        .join("")
-        .trim();
-    }
-    if (typeof choice?.text === "string") return choice.text;
-  }
-  return "";
-}
 
 export function userPromptForMode(
   mode: AiAssistMode,
@@ -475,42 +437,6 @@ export function __resetAssistRateLimitForTests(): void {
   rateBuckets.clear();
 }
 
-function unavailablePayload(
-  mode: AiAssistMode,
-  scope: AiAssistScope,
-): ProjectAssistResponse {
-  return {
-    mode,
-    scope,
-    text: "AI Assist is temporarily unavailable. Your projects and data are fine — try again in a bit, or continue without AI.",
-    unavailable: true,
-  };
-}
-
-function unavailableResponse(
-  mode: AiAssistMode,
-  scope: AiAssistScope,
-): Response {
-  return Response.json(unavailablePayload(mode, scope), { status: 503 });
-}
-
-function friendlyAiError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err);
-  const lower = msg.toLowerCase();
-  return (
-    lower.includes("403") ||
-    lower.includes("429") ||
-    lower.includes("503") ||
-    lower.includes("capacity") ||
-    lower.includes("quota") ||
-    lower.includes("neuron") ||
-    lower.includes("rate") ||
-    lower.includes("paid") ||
-    lower.includes("forbidden") ||
-    lower.includes("model")
-  );
-}
-
 function logAssistTiming(info: {
   scope: AiAssistScope;
   mode: AiAssistMode;
@@ -518,6 +444,7 @@ function logAssistTiming(info: {
   contextBuildMs: number;
   inferenceMs?: number;
   ok: boolean;
+  provider?: string;
 }): void {
   try {
     console.log(
@@ -529,7 +456,8 @@ function logAssistTiming(info: {
         contextBuildMs: info.contextBuildMs,
         inferenceMs: info.inferenceMs ?? null,
         ok: info.ok,
-        model: FOUNDER_OS_AI_MODEL,
+        provider: info.provider ?? null,
+        modelPrimary: FREE_AI_MODELS.cloudflarePrimary,
       }),
     );
   } catch {
@@ -541,7 +469,10 @@ async function loadProjectDataBlock(
   env: Env,
   projectId: string,
   mode: AiAssistMode,
-): Promise<{ project: ProjectDTO; dataBlock: string } | Response> {
+): Promise<
+  | { project: ProjectDTO; dataBlock: string; bundle: LocalProjectBundle }
+  | Response
+> {
   const project = await getProject(env.DB, projectId);
   if (!project) return notFound("Project");
 
@@ -570,18 +501,28 @@ async function loadProjectDataBlock(
       ? tasks.filter((t) => t.status === "DONE").slice(0, profile.doneTasks)
       : [];
   const latestCheckpoint = checkpoints[0] ?? null;
+  const notesSlice = notes.slice(0, profile.notes);
+
+  const bundle: LocalProjectBundle = {
+    project,
+    openTasks,
+    doneTasks,
+    notes: notesSlice,
+    updates,
+    latestCheckpoint,
+  };
 
   const dataBlock = buildProjectAssistContext({
     project,
     openTasks,
     doneTasks,
-    notes: notes.slice(0, profile.notes),
+    notes: notesSlice,
     updates,
     latestCheckpoint,
     mode,
   });
 
-  return { project, dataBlock };
+  return { project, dataBlock, bundle };
 }
 
 async function loadGlobalDataBlock(
@@ -632,6 +573,7 @@ function buildMessages(
 /**
  * POST /api/ai/assist (and legacy /api/ai/project-assist)
  * Read-only vs D1 — never creates tasks/notes/updates.
+ * Uses sequential free router (CF → CF → Groq → OpenRouter → local).
  */
 export async function handleAssist(
   request: Request,
@@ -660,6 +602,8 @@ export async function handleAssist(
   let dataBlock: string;
   let scope: AiAssistScope = parsed.scope;
   let projectName: string | undefined;
+  let projectBundle: LocalProjectBundle | null = null;
+  let globalProjects: GlobalIndexProject[] | undefined;
 
   if (parsed.scope === "project" || parsed.projectId) {
     const projectId = parsed.projectId!;
@@ -667,10 +611,12 @@ export async function handleAssist(
     if (loaded instanceof Response) return loaded;
     dataBlock = loaded.dataBlock;
     projectName = loaded.project.name;
+    projectBundle = loaded.bundle;
     scope = "project";
   } else {
     const loaded = await loadGlobalDataBlock(env);
     dataBlock = loaded.dataBlock;
+    globalProjects = loaded.projects;
     scope = "global";
   }
   const contextBuildMs = Date.now() - tContext;
@@ -683,133 +629,61 @@ export async function handleAssist(
     parsed.history,
   );
 
-  if (!env.AI) {
-    logAssistTiming({
-      scope,
-      mode: parsed.mode,
-      stream: parsed.stream,
-      contextBuildMs,
-      ok: false,
-    });
-    return unavailableResponse(parsed.mode, scope);
-  }
-
-  if (parsed.stream) {
-    const tInf = Date.now();
-    try {
-      const streamResult = await env.AI.run(FOUNDER_OS_AI_MODEL, {
-        messages,
-        stream: true,
-        max_tokens: MAX_TOKENS,
-      });
-      const inferenceMs = Date.now() - tInf;
-      logAssistTiming({
-        scope,
-        mode: parsed.mode,
-        stream: true,
-        contextBuildMs,
-        inferenceMs,
-        ok: true,
-      });
-
-      if (
-        streamResult &&
-        typeof streamResult === "object" &&
-        "getReader" in (streamResult as object)
-      ) {
-        return new Response(streamResult as ReadableStream, {
-          headers: {
-            "content-type": "text/event-stream",
-            "cache-control": "no-cache",
-            "x-ai-scope": scope,
-            "x-ai-mode": parsed.mode,
-            ...(projectName
-              ? { "x-ai-project": encodeURIComponent(projectName) }
-              : {}),
-          },
-        });
-      }
-
-      // Some runtimes may still return a final object even when stream:true.
-      const text = extractAiText(streamResult).trim();
-      if (!text) return unavailableResponse(parsed.mode, scope);
-      const encoder = new TextEncoder();
-      const fallbackStream = new ReadableStream({
-        start(controller) {
-          controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify({ response: text })}\n\n`),
-          );
-          controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-          controller.close();
-        },
-      });
-      return new Response(fallbackStream, {
-        headers: {
-          "content-type": "text/event-stream",
-          "cache-control": "no-cache",
-        },
-      });
-    } catch (err) {
-      logAssistTiming({
-        scope,
-        mode: parsed.mode,
-        stream: true,
-        contextBuildMs,
-        inferenceMs: Date.now() - tInf,
-        ok: false,
-      });
-      void friendlyAiError(err);
-      return unavailableResponse(parsed.mode, scope);
-    }
-  }
-
-  let result: unknown;
   const tInf = Date.now();
-  try {
-    result = await env.AI.run(FOUNDER_OS_AI_MODEL, {
-      messages,
-      max_tokens: MAX_TOKENS,
-    });
-  } catch (err) {
-    logAssistTiming({
-      scope,
-      mode: parsed.mode,
-      stream: false,
-      contextBuildMs,
-      inferenceMs: Date.now() - tInf,
-      ok: false,
-    });
-    void friendlyAiError(err);
-    return unavailableResponse(parsed.mode, scope);
-  }
-
+  const routed = await routeAssist({
+    env,
+    messages,
+    dataBlock,
+    mode: parsed.mode,
+    scope,
+    message: parsed.message,
+    stream: parsed.stream,
+    history: parsed.history,
+    projectBundle,
+    globalProjects,
+  });
   const inferenceMs = Date.now() - tInf;
-  const text = extractAiText(result).trim();
-  if (!text) {
-    logAssistTiming({
-      scope,
-      mode: parsed.mode,
-      stream: false,
-      contextBuildMs,
-      inferenceMs,
-      ok: false,
-    });
-    return unavailableResponse(parsed.mode, scope);
-  }
 
   logAssistTiming({
     scope,
     mode: parsed.mode,
-    stream: false,
+    stream: parsed.stream,
     contextBuildMs,
     inferenceMs,
     ok: true,
+    provider: routed.provider,
   });
 
+  const headers: Record<string, string> = {
+    "x-ai-scope": scope,
+    "x-ai-mode": parsed.mode,
+    "x-ai-provider": routed.provider,
+  };
+  if (routed.fallbackLabel) {
+    headers["x-ai-fallback-label"] = encodeURIComponent(routed.fallbackLabel);
+  }
+  if (projectName) {
+    headers["x-ai-project"] = encodeURIComponent(projectName);
+  }
+
+  if (parsed.stream) {
+    return new Response(routed.stream, {
+      headers: {
+        "content-type": "text/event-stream",
+        "cache-control": "no-cache",
+        ...headers,
+      },
+    });
+  }
+
+  // Non-streaming: read SSE stream back into text
+  const text = (await readSseText(routed.stream)).trim();
   const response: ProjectAssistResponse = {
     mode: parsed.mode,
     scope,
     text,
+    provider: routed.provider,
+    fallbackLabel: routed.fallbackLabel,
   };
 
   if (parsed.mode === "tasks") {
@@ -819,7 +693,42 @@ export async function handleAssist(
     }
   }
 
-  return Response.json(response);
+  return Response.json(response, { headers });
+}
+
+async function readSseText(stream: ReadableStream<Uint8Array>): Promise<string> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let full = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split("\n");
+    buffer = parts.pop() ?? "";
+    for (const rawLine of parts) {
+      const line = rawLine.replace(/\r$/, "");
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === "[DONE]") continue;
+      try {
+        const parsed: unknown = JSON.parse(payload);
+        if (typeof parsed === "string") {
+          full += parsed;
+          continue;
+        }
+        if (parsed && typeof parsed === "object") {
+          const r = parsed as Record<string, unknown>;
+          if (typeof r.response === "string") full += r.response;
+          else if (typeof r.text === "string") full += r.text;
+        }
+      } catch {
+        full += payload;
+      }
+    }
+  }
+  return full;
 }
 
 /** @deprecated Prefer handleAssist — kept for route alias. */

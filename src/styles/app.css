@@ -5969,9 +5969,55 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 }
 
 .ai-assist-card-body {
-  white-space: pre-wrap;
+  white-space: normal;
   font-size: var(--text-card);
   line-height: 1.45;
+}
+
+.ai-md {
+  display: grid;
+  gap: 0.35rem;
+  line-height: 1.45;
+}
+
+.ai-md-p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ai-md-gap {
+  height: 0.35rem;
+}
+
+.ai-md-ul,
+.ai-md-ol {
+  margin: 0.15rem 0 0.35rem;
+  padding-left: 1.25rem;
+}
+
+.ai-md-pre {
+  margin: 0.25rem 0;
+  padding: 0.65rem 0.75rem;
+  overflow: auto;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--panel) 86%, black);
+  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  font-size: 0.82rem;
+}
+
+.ai-md-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em;
+  padding: 0.05em 0.3em;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--panel) 80%, black);
+}
+
+.ai-assist-fallback-label {
+  display: block;
+  margin-top: 0.55rem;
+  font-size: 0.75rem;
+  opacity: 0.72;
 }
 
 .ai-assist-tasks,

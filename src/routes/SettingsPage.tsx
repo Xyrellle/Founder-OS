@@ -146,6 +146,10 @@ export default function SettingsPage() {
                   Optional ✦ helper in the top bar and on project pages. Off
                   hides both. Never runs until you click. Saved on this device.
                 </p>
+                <p className="settings-row-desc muted" style={{ marginTop: "0.55rem" }}>
+                  Automatic · Free only. Cloudflare preferred; external
+                  fallbacks may receive project context when needed.
+                </p>
               </div>
               <PremiumSwitch
                 variant="plain"

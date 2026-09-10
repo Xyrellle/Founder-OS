@@ -102,12 +102,23 @@ export type ProjectAssistTaskSuggestion = {
   title: string;
 };
 
+export type AiAssistProviderId =
+  | "cloudflare"
+  | "cloudflare-secondary"
+  | "groq"
+  | "openrouter"
+  | "local";
+
 export type ProjectAssistResponse = {
   mode: AiAssistMode;
   text: string;
   taskSuggestions?: ProjectAssistTaskSuggestion[];
+  /** @deprecated Local/router fallbacks replace UNAVAILABLE as normal UX. */
   unavailable?: boolean;
   scope?: AiAssistScope;
+  provider?: AiAssistProviderId;
+  /** Tiny label after answer for non-primary providers. */
+  fallbackLabel?: string;
 };
 
 export function isAiAssistMode(value: unknown): value is AiAssistMode {
@@ -297,18 +308,28 @@ export async function streamAssist(
     await parseJsonError(res);
   }
 
+  const providerHeader = res.headers.get("x-ai-provider");
+  const fallbackHeader = res.headers.get("x-ai-fallback-label");
+  const provider = parseProviderId(providerHeader);
+  const fallbackLabel = fallbackHeader
+    ? safeDecode(fallbackHeader)
+    : undefined;
+
   const ct = (res.headers.get("content-type") ?? "").toLowerCase();
   if (!ct.includes("text/event-stream") || !res.body) {
     const data = await parseJson<ProjectAssistResponse>(res);
     if (data.text) opts.onToken(data.text);
-    return data;
+    return {
+      ...data,
+      provider: data.provider ?? provider,
+      fallbackLabel: data.fallbackLabel ?? fallbackLabel,
+    };
   }
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   let full = "";
-  let unavailable = false;
 
   while (true) {
     const { done, value } = await reader.read();
@@ -321,27 +342,6 @@ export async function streamAssist(
       if (!line.startsWith("data:")) continue;
       const payload = line.slice(5).trimStart();
       if (payload === "[DONE]") continue;
-      try {
-        const parsed: unknown = JSON.parse(payload);
-        if (
-          parsed &&
-          typeof parsed === "object" &&
-          (parsed as { unavailable?: unknown }).unavailable === true
-        ) {
-          unavailable = true;
-          const text =
-            typeof (parsed as { text?: unknown }).text === "string"
-              ? (parsed as { text: string }).text
-              : "";
-          if (text) {
-            full += text;
-            opts.onToken(text);
-          }
-          continue;
-        }
-      } catch {
-        /* not a control object */
-      }
       const token = extractSseToken(payload);
       if (token) {
         full += token;
@@ -359,27 +359,53 @@ export async function streamAssist(
     }
   }
 
-  const text = full.trim();
-  if (!text) {
+  const textOut = full.trim();
+  if (!textOut) {
+    // Soft message — not an UNAVAILABLE dead-end card. Retry re-runs the router.
     return {
       mode: input.mode,
-      text: "AI Assist is temporarily unavailable. Your projects and data are fine — try again in a bit, or continue without AI.",
-      unavailable: true,
+      text: "No answer came back. Tap Retry to run the free router again, or continue without AI — your data is fine.",
       scope: input.scope,
+      provider: provider ?? "local",
+      fallbackLabel: fallbackLabel ?? "Using saved Founder OS data",
     };
   }
 
   const response: ProjectAssistResponse = {
     mode: input.mode,
-    text,
-    unavailable: unavailable || undefined,
+    text: textOut,
     scope: input.scope,
+    provider,
+    fallbackLabel,
   };
   if (input.mode === "tasks") {
-    const taskSuggestions = parseTaskSuggestions(text);
+    const taskSuggestions = parseTaskSuggestions(textOut);
     if (taskSuggestions.length > 0) {
       response.taskSuggestions = taskSuggestions;
     }
   }
   return response;
+}
+
+function parseProviderId(
+  value: string | null | undefined,
+): AiAssistProviderId | undefined {
+  if (
+    value === "cloudflare" ||
+    value === "cloudflare-secondary" ||
+    value === "groq" ||
+    value === "openrouter" ||
+    value === "local"
+  ) {
+    return value;
+  }
+  return undefined;
+}
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }

@@ -15,6 +15,7 @@ import {
 } from "../lib/ai";
 import { createNote, createTask, fetchProjects } from "../lib/api";
 import { useModalA11y } from "../lib/modalA11y";
+import SafeMarkdown from "./SafeMarkdown";
 import type { ProjectDTO } from "../lib/validation";
 
 type AiAssistPanelProps = {
@@ -524,7 +525,9 @@ export default function AiAssistPanel({
                 <header className="ai-assist-card-head">
                   <strong>{streamLabel || "Response"}</strong>
                 </header>
-                <div className="ai-assist-card-body">{streamText}</div>
+                <div className="ai-assist-card-body">
+                  <SafeMarkdown text={streamText} />
+                </div>
               </article>
             ) : null}
           </div>
@@ -541,11 +544,15 @@ export default function AiAssistPanel({
             <article key={item.id} className="ai-assist-card">
               <header className="ai-assist-card-head">
                 <strong>{item.label}</strong>
-                {item.response.unavailable ? (
-                  <span className="badge">Unavailable</span>
-                ) : null}
               </header>
-              <div className="ai-assist-card-body">{item.response.text}</div>
+              <div className="ai-assist-card-body">
+                <SafeMarkdown text={item.response.text} />
+                {item.response.fallbackLabel ? (
+                  <span className="ai-assist-fallback-label muted">
+                    {item.response.fallbackLabel}
+                  </span>
+                ) : null}
+              </div>
               {item.mode === "tasks" &&
               (item.response.taskSuggestions?.length ?? 0) > 0 &&
               selectedProjectId ? (
@@ -584,9 +591,7 @@ export default function AiAssistPanel({
                   </button>
                 </div>
               ) : null}
-              {item.mode === "update" &&
-              !item.response.unavailable &&
-              selectedProjectId ? (
+              {item.mode === "update" && selectedProjectId ? (
                 <div className="ai-assist-draft-actions">
                   <button
                     type="button"

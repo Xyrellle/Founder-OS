@@ -3,3 +3,7 @@
 FOUNDER_OS_DEV_AUTH_BYPASS=1
 # TEAM_DOMAIN=https://your-team.cloudflareaccess.com
 # POLICY_AUD=your-access-application-aud-tag
+
+# Optional free external AI fallbacks (Worker secrets in production; never commit).
+# GROQ_API_KEY=
+# OPENROUTER_API_KEY=
