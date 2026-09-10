@@ -79,7 +79,7 @@ export default function SettingsPage() {
                 Mouse trail
               </div>
               <p id={trailDescId} className="settings-row-desc muted">
-                Soft pointer sparkle while you move.
+                Soft magnetic pointer follower while you move.
                 {trailDisabled ? " Desktop only on this device." : null}
               </p>
             </div>

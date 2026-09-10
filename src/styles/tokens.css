@@ -73,6 +73,14 @@
   --toggle-orb: #e8fff5;
   --toggle-orb-glow: rgba(52, 211, 153, 0.45);
 
+  /* Mouse trail — brighter emerald glow on dark */
+  --mouse-trail-core: #a7f3d0;
+  --mouse-trail-mid: color-mix(in srgb, #34d399 78%, transparent);
+  --mouse-trail-glow: rgba(52, 211, 153, 0.42);
+  --mouse-trail-halo: rgba(110, 231, 183, 0.22);
+  --mouse-trail-pulse: rgba(167, 243, 208, 0.55);
+  --mouse-trail-size: 11px;
+
   --radius: 14px;
   --radius-sm: 10px;
   --radius-lg: 18px;
@@ -183,6 +191,14 @@
   --toggle-ring: rgba(5, 150, 105, 0.42);
   --toggle-orb: #e4e7e0;
   --toggle-orb-glow: rgba(251, 191, 36, 0.32);
+
+  /* Mouse trail — muted sage, lower opacity on light */
+  --mouse-trail-core: #6b9f86;
+  --mouse-trail-mid: color-mix(in srgb, #059669 42%, transparent);
+  --mouse-trail-glow: rgba(5, 150, 105, 0.18);
+  --mouse-trail-halo: rgba(16, 185, 129, 0.10);
+  --mouse-trail-pulse: rgba(5, 150, 105, 0.28);
+  --mouse-trail-size: 10px;
 
   /* Shared blur recipe for frosted surfaces */
   --glass-blur: blur(14px) saturate(1.12);

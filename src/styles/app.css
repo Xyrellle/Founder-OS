@@ -3125,26 +3125,62 @@ textarea {
 .mouse-trail-layer {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  /* Above chrome/bg, below modals (50) and tooltips (80) */
+  z-index: 40;
   pointer-events: none;
   overflow: hidden;
 }
 
-.mouse-trail-dot {
+.mouse-trail-dot,
+.mouse-trail-halo,
+.mouse-trail-pulse {
   position: absolute;
   top: 0;
   left: 0;
   border-radius: 50%;
   pointer-events: none;
   will-change: transform, opacity;
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%) scale(0);
+  backface-visibility: hidden;
+}
+
+.mouse-trail-dot {
+  width: var(--mouse-trail-size);
+  height: var(--mouse-trail-size);
   background: radial-gradient(
-    circle at 40% 35%,
-    color-mix(in srgb, #a7f3d0 85%, white),
-    color-mix(in srgb, var(--accent) 70%, transparent) 55%,
-    transparent 75%
+    circle at 38% 32%,
+    color-mix(in srgb, var(--mouse-trail-core) 92%, white),
+    var(--mouse-trail-mid) 52%,
+    transparent 72%
   );
-  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-soft) 35%, transparent);
-  transition: opacity 180ms linear;
+  box-shadow: 0 0 10px var(--mouse-trail-glow);
+}
+
+.mouse-trail-dot--0 {
+  width: calc(var(--mouse-trail-size) + 2px);
+  height: calc(var(--mouse-trail-size) + 2px);
+  box-shadow:
+    0 0 12px var(--mouse-trail-glow),
+    0 0 22px color-mix(in srgb, var(--mouse-trail-glow) 55%, transparent);
+}
+
+.mouse-trail-halo {
+  width: 28px;
+  height: 28px;
+  background: radial-gradient(
+    circle,
+    var(--mouse-trail-halo) 0%,
+    transparent 70%
+  );
+  box-shadow: 0 0 18px var(--mouse-trail-halo);
+}
+
+.mouse-trail-pulse {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--mouse-trail-pulse);
+  background: transparent;
+  box-shadow: 0 0 14px var(--mouse-trail-glow);
 }
 
 @media (prefers-reduced-motion: reduce) {
