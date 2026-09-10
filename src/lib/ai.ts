@@ -22,8 +22,13 @@ export type AiAssistPreference = "on" | "off";
 
 export const AI_ASSIST_STORAGE_KEY = "founder-os-ai-assist";
 
-/** Ephemeral panel history bound (client + optional request payload). */
-export const AI_ASSIST_HISTORY_LIMIT = 6;
+/** Ephemeral chat turns bound (client + request payload). ~8–12 messages. */
+export const AI_ASSIST_HISTORY_LIMIT = 12;
+
+/** Soft char budget for serialized history (externals clip further). */
+export const AI_ASSIST_HISTORY_CHAR_BUDGET = 6_000;
+
+export const AI_ASSIST_CHAT_STORAGE_KEY = "founder-os-ai-chat-v1";
 
 /** Default ON — only exact "off" disables. */
 export function parseAiAssistPreference(
@@ -35,6 +40,7 @@ export function parseAiAssistPreference(
 type StorageLike = {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 };
 
 function getLocalStorage(): StorageLike | null {
@@ -208,6 +214,104 @@ export function parseTaskSuggestions(
   return suggestions.slice(0, 12);
 }
 
+
+/** Bound recent turns by count then char budget (keeps newest). */
+export function boundAssistHistory(
+  history: AssistHistoryTurn[],
+): AssistHistoryTurn[] {
+  const clipped = history
+    .slice(-AI_ASSIST_HISTORY_LIMIT)
+    .map((h) => ({
+      role: h.role,
+      content: String(h.content).slice(0, 800),
+    }))
+    .filter((h) => h.content.trim().length > 0);
+  let total = 0;
+  const kept: AssistHistoryTurn[] = [];
+  for (let i = clipped.length - 1; i >= 0; i -= 1) {
+    const turn = clipped[i]!;
+    const next = total + turn.content.length;
+    if (kept.length > 0 && next > AI_ASSIST_HISTORY_CHAR_BUDGET) break;
+    kept.unshift(turn);
+    total = next;
+  }
+  return kept;
+}
+
+export type PersistedAssistChat = {
+  contextKey: string;
+  messages: Array<{
+    id: string;
+    role: "user" | "assistant";
+    content: string;
+    mode?: AiAssistMode;
+    fallbackLabel?: string;
+    taskSuggestions?: ProjectAssistTaskSuggestion[];
+  }>;
+};
+
+function getSessionStorage(): StorageLike | null {
+  try {
+    const ss = (globalThis as { sessionStorage?: StorageLike }).sessionStorage;
+    return ss ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function assistChatContextKey(projectId: string | null | undefined): string {
+  return projectId && projectId.trim() ? `project:${projectId.trim()}` : "global";
+}
+
+export function readStoredAssistChat(
+  contextKey: string,
+): PersistedAssistChat | null {
+  const ss = getSessionStorage();
+  if (!ss) return null;
+  try {
+    const raw = ss.getItem(AI_ASSIST_CHAT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    const rec = parsed as PersistedAssistChat;
+    if (rec.contextKey !== contextKey || !Array.isArray(rec.messages)) return null;
+    return rec;
+  } catch {
+    return null;
+  }
+}
+
+export function persistAssistChat(chat: PersistedAssistChat): void {
+  const ss = getSessionStorage();
+  if (!ss) return;
+  try {
+    const slim: PersistedAssistChat = {
+      contextKey: chat.contextKey,
+      messages: chat.messages.slice(-AI_ASSIST_HISTORY_LIMIT).map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: String(m.content).slice(0, 2000),
+        mode: m.mode,
+        fallbackLabel: m.fallbackLabel,
+        taskSuggestions: m.taskSuggestions?.slice(0, 12),
+      })),
+    };
+    ss.setItem(AI_ASSIST_CHAT_STORAGE_KEY, JSON.stringify(slim));
+  } catch {
+    /* private mode / quota */
+  }
+}
+
+export function clearStoredAssistChat(): void {
+  const ss = getSessionStorage();
+  if (!ss?.removeItem) return;
+  try {
+    ss.removeItem(AI_ASSIST_CHAT_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 function assistBody(input: AssistRequest): Record<string, unknown> {
   const body: Record<string, unknown> = {
     scope: input.scope,
@@ -219,10 +323,7 @@ function assistBody(input: AssistRequest): Record<string, unknown> {
     body.message = input.message;
   }
   if (input.history && input.history.length > 0) {
-    body.history = input.history.slice(-AI_ASSIST_HISTORY_LIMIT).map((h) => ({
-      role: h.role,
-      content: String(h.content).slice(0, 800),
-    }));
+    body.history = boundAssistHistory(input.history);
   }
   return body;
 }

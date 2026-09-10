@@ -1,15 +1,20 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent,
 } from "react";
 import {
   AI_ASSIST_HISTORY_LIMIT,
+  assistChatContextKey,
+  boundAssistHistory,
+  persistAssistChat,
+  readStoredAssistChat,
   type AiAssistMode,
   type AssistHistoryTurn,
-  type ProjectAssistResponse,
   type ProjectAssistTaskSuggestion,
   streamAssist,
 } from "../lib/ai";
@@ -29,15 +34,17 @@ type AiAssistPanelProps = {
   onNoteSaved?: () => void;
 };
 
-type HistoryItem = {
+type ChatMsg = {
   id: string;
-  mode: AiAssistMode;
-  label: string;
-  response: ProjectAssistResponse;
-  selected: Record<number, boolean>;
+  role: "user" | "assistant";
+  content: string;
+  mode?: AiAssistMode;
+  taskSuggestions?: ProjectAssistTaskSuggestion[];
+  selected?: Record<number, boolean>;
   adding?: boolean;
   savingDraft?: boolean;
   actionMsg?: string | null;
+  fallbackLabel?: string;
   streaming?: boolean;
 };
 
@@ -68,16 +75,39 @@ const GLOBAL_QUICK: {
   },
 ];
 
-function historyToTurns(items: HistoryItem[]): AssistHistoryTurn[] {
+function newId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function messagesToHistory(messages: ChatMsg[]): AssistHistoryTurn[] {
   const turns: AssistHistoryTurn[] = [];
-  for (const item of [...items].reverse()) {
-    turns.push({ role: "user", content: item.label.slice(0, 400) });
-    turns.push({
-      role: "assistant",
-      content: item.response.text.slice(0, 800),
-    });
+  for (const m of messages) {
+    if (m.streaming) continue;
+    const content = m.content.trim();
+    if (!content) continue;
+    turns.push({ role: m.role, content });
   }
-  return turns.slice(-AI_ASSIST_HISTORY_LIMIT);
+  return boundAssistHistory(turns);
+}
+
+function restoreMessages(contextKey: string): ChatMsg[] {
+  const stored = readStoredAssistChat(contextKey);
+  if (!stored) return [];
+  return stored.messages
+    .filter((m) => m.role === "user" || m.role === "assistant")
+    .slice(-AI_ASSIST_HISTORY_LIMIT)
+    .map((m) => ({
+      id: m.id || newId("restored"),
+      role: m.role,
+      content: m.content,
+      mode: m.mode,
+      fallbackLabel: m.fallbackLabel,
+      taskSuggestions: m.taskSuggestions,
+      selected:
+        m.taskSuggestions && m.taskSuggestions.length > 0
+          ? Object.fromEntries(m.taskSuggestions.map((_, i) => [i, true]))
+          : undefined,
+    }));
 }
 
 export default function AiAssistPanel({
@@ -95,27 +125,31 @@ export default function AiAssistPanel({
   const [ask, setAsk] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [projects, setProjects] = useState<ProjectDTO[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
     null,
   );
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [streamText, setStreamText] = useState("");
-  const [streamLabel, setStreamLabel] = useState("");
   const abortRef = useRef<AbortController | null>(null);
   const streamAccRef = useRef("");
+  const streamMsgIdRef = useRef<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const stickToBottomRef = useRef(true);
+  const contextKeyRef = useRef<string>(assistChatContextKey(null));
+  const hydratedRef = useRef(false);
 
   const selectedProject =
     projects.find((p) => p.id === selectedProjectId) ?? null;
   const scope = selectedProjectId ? "project" : "global";
+  const contextKey = assistChatContextKey(selectedProjectId);
 
+  // Open / preferred context
   useEffect(() => {
     if (!open) {
       abortRef.current?.abort();
       abortRef.current = null;
       setBusy(false);
-      setStreamText("");
       setError(null);
       setPickerOpen(false);
       return;
@@ -140,6 +174,61 @@ export default function AiAssistPanel({
     };
   }, [open, initialProjectId, routeProjectId]);
 
+  // Context switch → reset / restore thread (avoid mixing projects)
+  useEffect(() => {
+    if (!open) return;
+    const key = assistChatContextKey(selectedProjectId);
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      contextKeyRef.current = key;
+      setMessages(restoreMessages(key));
+      return;
+    }
+    if (contextKeyRef.current === key) return;
+    contextKeyRef.current = key;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setBusy(false);
+    streamAccRef.current = "";
+    streamMsgIdRef.current = null;
+    setAsk("");
+    setError(null);
+    setMessages(restoreMessages(key));
+    stickToBottomRef.current = true;
+  }, [open, selectedProjectId]);
+
+  // Persist ephemeral thread while panel open
+  useEffect(() => {
+    if (!open || busy) return;
+    persistAssistChat({
+      contextKey,
+      messages: messages
+        .filter((m) => !m.streaming && m.content.trim())
+        .map((m) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          mode: m.mode,
+          fallbackLabel: m.fallbackLabel,
+          taskSuggestions: m.taskSuggestions,
+        })),
+    });
+  }, [open, busy, contextKey, messages]);
+
+  function onScrollThread() {
+    const el = scrollRef.current;
+    if (!el) return;
+    const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stickToBottomRef.current = dist < 80;
+  }
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const el = scrollRef.current;
+    if (!el || !stickToBottomRef.current) return;
+    el.scrollTop = el.scrollHeight;
+  }, [open, messages, busy]);
+
   function stopGenerating() {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -153,10 +242,6 @@ export default function AiAssistPanel({
       return;
     }
 
-    setBusy(true);
-    setError(null);
-    setStreamText("");
-    streamAccRef.current = "";
     const displayLabel =
       label ??
       (mode === "ask"
@@ -167,7 +252,35 @@ export default function AiAssistPanel({
             GLOBAL_QUICK.find((q) => q.mode === mode)?.label ??
             mode)
           : (PROJECT_QUICK.find((q) => q.mode === mode)?.label ?? mode));
-    setStreamLabel(displayLabel);
+
+    const userContent =
+      mode === "ask" ? message?.trim() || displayLabel : displayLabel;
+
+    const historyForRequest = messagesToHistory(messages);
+    const userMsg: ChatMsg = {
+      id: newId("u"),
+      role: "user",
+      content: userContent,
+      mode,
+    };
+    const assistantId = newId("a");
+    streamMsgIdRef.current = assistantId;
+    streamAccRef.current = "";
+
+    setBusy(true);
+    setError(null);
+    stickToBottomRef.current = true;
+    setMessages((prev) => [
+      ...prev,
+      userMsg,
+      {
+        id: assistantId,
+        role: "assistant",
+        content: "",
+        mode,
+        streaming: true,
+      },
+    ]);
 
     const ac = new AbortController();
     abortRef.current = ac;
@@ -178,15 +291,22 @@ export default function AiAssistPanel({
           scope,
           projectId: selectedProjectId ?? undefined,
           mode,
-          message,
+          message: mode === "ask" ? userContent : message,
           stream: true,
-          history: historyToTurns(history),
+          history: historyForRequest,
         },
         {
           signal: ac.signal,
           onToken: (chunk) => {
             streamAccRef.current += chunk;
-            setStreamText(streamAccRef.current);
+            const acc = streamAccRef.current;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? { ...m, content: acc, streaming: true }
+                  : m,
+              ),
+            );
           },
         },
       );
@@ -196,54 +316,55 @@ export default function AiAssistPanel({
         selected[i] = true;
       });
 
-      setHistory((prev) =>
-        [
-          {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            mode,
-            label: displayLabel,
-            response,
-            selected,
-          },
-          ...prev,
-        ].slice(0, AI_ASSIST_HISTORY_LIMIT),
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? {
+                ...m,
+                content: response.text,
+                mode,
+                streaming: false,
+                taskSuggestions: response.taskSuggestions,
+                selected,
+                fallbackLabel: response.fallbackLabel,
+              }
+            : m,
+        ),
       );
-      setStreamText("");
       if (mode === "ask") setAsk("");
     } catch (err) {
       if (ac.signal.aborted) {
         const partial = streamAccRef.current.trim();
         if (partial) {
-          setHistory((prev) =>
-            [
-              {
-                id: `${Date.now()}-stop`,
-                mode,
-                label: `${displayLabel} (stopped)`,
-                response: {
-                  mode,
-                  text: partial,
-                  scope: scope as "project" | "global",
-                },
-                selected: {},
-              },
-              ...prev,
-            ].slice(0, AI_ASSIST_HISTORY_LIMIT),
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    content: partial,
+                    streaming: false,
+                    mode,
+                  }
+                : m,
+            ),
           );
+        } else {
+          setMessages((prev) => prev.filter((m) => m.id !== assistantId));
         }
-        setStreamText("");
-        streamAccRef.current = "";
       } else {
+        setMessages((prev) =>
+          prev.filter((m) => m.id !== assistantId && m.id !== userMsg.id),
+        );
         setError(
           err instanceof Error
             ? err.message
             : "AI Assist could not complete that request.",
         );
-        setStreamText("");
-        streamAccRef.current = "";
       }
+      streamAccRef.current = "";
     } finally {
       if (abortRef.current === ac) abortRef.current = null;
+      streamMsgIdRef.current = null;
       setBusy(false);
     }
   }
@@ -255,29 +376,37 @@ export default function AiAssistPanel({
     await run("ask", message);
   }
 
+  function onComposerKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (busy || !ask.trim()) return;
+      void run("ask", ask.trim());
+    }
+  }
+
   function toggleSelected(itemId: string, index: number) {
-    setHistory((prev) =>
+    setMessages((prev) =>
       prev.map((h) =>
         h.id !== itemId
           ? h
           : {
               ...h,
-              selected: { ...h.selected, [index]: !h.selected[index] },
+              selected: { ...h.selected, [index]: !h.selected?.[index] },
             },
       ),
     );
   }
 
-  async function addSelected(item: HistoryItem) {
+  async function addSelected(item: ChatMsg) {
     if (!selectedProjectId) return;
-    const suggestions = item.response.taskSuggestions ?? [];
+    const suggestions = item.taskSuggestions ?? [];
     const titles = suggestions
-      .filter((_, i) => item.selected[i])
+      .filter((_, i) => item.selected?.[i])
       .map((t) => t.title.trim())
       .filter(Boolean);
     if (titles.length === 0) return;
 
-    setHistory((prev) =>
+    setMessages((prev) =>
       prev.map((h) =>
         h.id === item.id ? { ...h, adding: true, actionMsg: null } : h,
       ),
@@ -286,7 +415,7 @@ export default function AiAssistPanel({
       for (const title of titles) {
         await createTask(selectedProjectId, { title });
       }
-      setHistory((prev) =>
+      setMessages((prev) =>
         prev.map((h) =>
           h.id === item.id
             ? {
@@ -303,7 +432,7 @@ export default function AiAssistPanel({
       onTasksAdded?.();
       window.dispatchEvent(new Event("founder-os-ai-tasks-added"));
     } catch (err) {
-      setHistory((prev) =>
+      setMessages((prev) =>
         prev.map((h) =>
           h.id === item.id
             ? {
@@ -318,11 +447,11 @@ export default function AiAssistPanel({
     }
   }
 
-  async function saveDraft(item: HistoryItem) {
+  async function saveDraft(item: ChatMsg) {
     if (!selectedProjectId) return;
-    const body = item.response.text.trim();
+    const body = item.content.trim();
     if (!body) return;
-    setHistory((prev) =>
+    setMessages((prev) =>
       prev.map((h) =>
         h.id === item.id ? { ...h, savingDraft: true, actionMsg: null } : h,
       ),
@@ -333,7 +462,7 @@ export default function AiAssistPanel({
         body,
         kind: "NOTE",
       });
-      setHistory((prev) =>
+      setMessages((prev) =>
         prev.map((h) =>
           h.id === item.id
             ? { ...h, savingDraft: false, actionMsg: "Saved as note." }
@@ -343,7 +472,7 @@ export default function AiAssistPanel({
       onNoteSaved?.();
       window.dispatchEvent(new Event("founder-os-ai-note-saved"));
     } catch (err) {
-      setHistory((prev) =>
+      setMessages((prev) =>
         prev.map((h) =>
           h.id === item.id
             ? {
@@ -360,11 +489,7 @@ export default function AiAssistPanel({
 
   if (!open) return null;
 
-  const subtext = selectedProject
-    ? `Helping with ${selectedProject.name}`
-    : "Ask about your Founder OS projects.";
-
-  const pickerProjects = projects;
+  const contextLabel = selectedProject ? selectedProject.name : "All projects";
 
   return (
     <div
@@ -389,33 +514,25 @@ export default function AiAssistPanel({
               </span>{" "}
               AI Assist
             </h2>
-            <p className="muted ai-assist-sub">{subtext}</p>
+            <p className="muted ai-assist-sub ai-assist-context-line">
+              <span className="ai-assist-context-label">Context</span>{" "}
+              <strong>{contextLabel}</strong>
+            </p>
           </div>
-          <button type="button" className="btn btn-sm" onClick={onClose}>
-            Close
-          </button>
-        </div>
-
-        <div className="ai-assist-context">
-          {selectedProject ? (
-            <p className="ai-assist-context-line">
-              <span className="muted">Context:</span>{" "}
-              <strong>{selectedProject.name}</strong>
-            </p>
-          ) : (
-            <p className="ai-assist-context-line muted">
-              Global context — lightweight project index
-            </p>
-          )}
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => setPickerOpen((v) => !v)}
-            aria-expanded={pickerOpen}
-            aria-controls={pickerId}
-          >
-            {selectedProject ? "Change project" : "Select project"}
-          </button>
+          <div className="ai-assist-header-actions">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setPickerOpen((v) => !v)}
+              aria-expanded={pickerOpen}
+              aria-controls={pickerId}
+            >
+              {selectedProject ? "Change project" : "Select project"}
+            </button>
+            <button type="button" className="btn btn-sm" onClick={onClose}>
+              Close
+            </button>
+          </div>
         </div>
 
         {pickerOpen ? (
@@ -431,11 +548,10 @@ export default function AiAssistPanel({
                 const v = e.target.value;
                 setSelectedProjectId(v ? v : null);
                 setPickerOpen(false);
-                setHistory([]);
               }}
             >
               <option value="">All projects (global)</option>
-              {pickerProjects.map((p) => (
+              {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                   {p.lifecycle_state === "PAUSED" ? " · Paused" : ""}
@@ -455,7 +571,8 @@ export default function AiAssistPanel({
               disabled={busy}
               onClick={() => {
                 const message =
-                  "message" in q && typeof (q as { message?: unknown }).message === "string"
+                  "message" in q &&
+                  typeof (q as { message?: unknown }).message === "string"
                     ? (q as { message: string }).message
                     : undefined;
                 void run(q.mode, message, q.label);
@@ -466,34 +583,133 @@ export default function AiAssistPanel({
           ))}
         </div>
 
-        <form className="ai-assist-ask" onSubmit={(e) => void onAsk(e)}>
+        {error ? (
+          <div className="error-banner" role="alert">
+            {error}
+          </div>
+        ) : null}
+
+        <div
+          className="ai-assist-thread"
+          ref={scrollRef}
+          onScroll={onScrollThread}
+          aria-live="polite"
+        >
+          {messages.length === 0 && !busy ? (
+            <p className="muted ai-assist-empty">
+              Say hi, ask anything, or tap a quick action. Thread stays while
+              this panel is open.
+            </p>
+          ) : null}
+
+          {messages.map((item) =>
+            item.role === "user" ? (
+              <div key={item.id} className="ai-assist-bubble ai-assist-bubble-user">
+                <span className="ai-assist-bubble-role">You</span>
+                <div className="ai-assist-bubble-body">{item.content}</div>
+              </div>
+            ) : (
+              <div
+                key={item.id}
+                className={`ai-assist-bubble ai-assist-bubble-ai${item.streaming ? " ai-assist-bubble-streaming" : ""}`}
+              >
+                <span className="ai-assist-bubble-role">
+                  <span className="ai-assist-spark" aria-hidden="true">
+                    ✦
+                  </span>{" "}
+                  AI
+                  {item.streaming && !item.content ? " · Thinking…" : ""}
+                </span>
+                <div className="ai-assist-bubble-body">
+                  {item.content ? (
+                    <SafeMarkdown text={item.content} />
+                  ) : item.streaming ? (
+                    <span className="muted">…</span>
+                  ) : null}
+                  {item.fallbackLabel ? (
+                    <span className="ai-assist-fallback-label muted">
+                      {item.fallbackLabel}
+                    </span>
+                  ) : null}
+                </div>
+                {item.mode === "tasks" &&
+                (item.taskSuggestions?.length ?? 0) > 0 &&
+                selectedProjectId &&
+                !item.streaming ? (
+                  <div className="ai-assist-tasks">
+                    <ul className="ai-assist-task-list">
+                      {(item.taskSuggestions as ProjectAssistTaskSuggestion[]).map(
+                        (t, i) => (
+                          <li key={`${item.id}-t-${i}`}>
+                            <label className="ai-assist-task-row">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(item.selected?.[i])}
+                                disabled={item.adding || busy}
+                                onChange={() => toggleSelected(item.id, i)}
+                              />
+                              <span>{t.title}</span>
+                            </label>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={
+                        item.adding ||
+                        busy ||
+                        !(item.taskSuggestions ?? []).some(
+                          (_, i) => item.selected?.[i],
+                        )
+                      }
+                      onClick={() => void addSelected(item)}
+                    >
+                      {item.adding ? "Adding…" : "Add selected"}
+                    </button>
+                  </div>
+                ) : null}
+                {item.mode === "update" &&
+                selectedProjectId &&
+                !item.streaming ? (
+                  <div className="ai-assist-draft-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={item.savingDraft || busy}
+                      onClick={() => void saveDraft(item)}
+                    >
+                      {item.savingDraft ? "Saving…" : "Save as note"}
+                    </button>
+                  </div>
+                ) : null}
+                {item.actionMsg ? (
+                  <p className="muted ai-assist-action-msg">{item.actionMsg}</p>
+                ) : null}
+              </div>
+            ),
+          )}
+        </div>
+
+        <form className="ai-assist-composer" onSubmit={(e) => void onAsk(e)}>
           <label htmlFor={askId} className="sr-only">
-            {selectedProject
-              ? "Ask about this project"
-              : "Ask about your projects"}
+            Message AI Assist
           </label>
           <textarea
             id={askId}
             className="ai-assist-ask-input"
             rows={2}
             placeholder={
-              selectedProject
-                ? "Ask anything about this project…"
-                : "Ask about your Founder OS projects…"
+              selectedProject ? "Ask anything…" : "Message AI Assist…"
             }
             value={ask}
             disabled={busy}
             onChange={(e) => setAsk(e.target.value)}
+            onKeyDown={onComposerKeyDown}
             maxLength={2000}
           />
           <div className="ai-assist-ask-actions">
-            <button
-              type="submit"
-              className="btn btn-primary btn-sm"
-              disabled={busy || !ask.trim()}
-            >
-              Ask
-            </button>
             {busy ? (
               <button
                 type="button"
@@ -502,115 +718,19 @@ export default function AiAssistPanel({
               >
                 Stop
               </button>
-            ) : null}
+            ) : (
+              <button
+                type="submit"
+                className="btn btn-primary btn-sm"
+                disabled={!ask.trim()}
+              >
+                Send
+              </button>
+            )}
           </div>
         </form>
-
-        {error ? (
-          <div className="error-banner" role="alert">
-            {error}
-          </div>
-        ) : null}
-
-        {busy ? (
-          <div className="ai-assist-live" aria-live="polite">
-            <p className="muted ai-assist-busy">
-              <span className="ai-assist-spark" aria-hidden="true">
-                ✦
-              </span>{" "}
-              Thinking…
-            </p>
-            {streamText ? (
-              <article className="ai-assist-card ai-assist-card-streaming">
-                <header className="ai-assist-card-head">
-                  <strong>{streamLabel || "Response"}</strong>
-                </header>
-                <div className="ai-assist-card-body">
-                  <SafeMarkdown text={streamText} />
-                </div>
-              </article>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="ai-assist-history">
-          {history.length === 0 && !busy ? (
-            <p className="muted" style={{ margin: 0 }}>
-              Pick a quick action or ask a question. History stays in this panel
-              only.
-            </p>
-          ) : null}
-          {history.map((item) => (
-            <article key={item.id} className="ai-assist-card">
-              <header className="ai-assist-card-head">
-                <strong>{item.label}</strong>
-              </header>
-              <div className="ai-assist-card-body">
-                <SafeMarkdown text={item.response.text} />
-                {item.response.fallbackLabel ? (
-                  <span className="ai-assist-fallback-label muted">
-                    {item.response.fallbackLabel}
-                  </span>
-                ) : null}
-              </div>
-              {item.mode === "tasks" &&
-              (item.response.taskSuggestions?.length ?? 0) > 0 &&
-              selectedProjectId ? (
-                <div className="ai-assist-tasks">
-                  <ul className="ai-assist-task-list">
-                    {(
-                      item.response
-                        .taskSuggestions as ProjectAssistTaskSuggestion[]
-                    ).map((t, i) => (
-                      <li key={`${item.id}-t-${i}`}>
-                        <label className="ai-assist-task-row">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(item.selected[i])}
-                            disabled={item.adding || busy}
-                            onChange={() => toggleSelected(item.id, i)}
-                          />
-                          <span>{t.title}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={
-                      item.adding ||
-                      busy ||
-                      !(item.response.taskSuggestions ?? []).some(
-                        (_, i) => item.selected[i],
-                      )
-                    }
-                    onClick={() => void addSelected(item)}
-                  >
-                    {item.adding ? "Adding…" : "Add selected"}
-                  </button>
-                </div>
-              ) : null}
-              {item.mode === "update" && selectedProjectId ? (
-                <div className="ai-assist-draft-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={item.savingDraft || busy}
-                    onClick={() => void saveDraft(item)}
-                  >
-                    {item.savingDraft ? "Saving…" : "Save as note"}
-                  </button>
-                </div>
-              ) : null}
-              {item.actionMsg ? (
-                <p className="muted ai-assist-action-msg">{item.actionMsg}</p>
-              ) : null}
-            </article>
-          ))}
-        </div>
-
       </div>
     </div>
   );
 }
+

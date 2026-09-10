@@ -5800,17 +5800,22 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   line-height: 1;
 }
 
-.ai-assist-context {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+.ai-assist-context-line {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
 }
 
-.ai-assist-context-line {
-  margin: 0;
-  font-size: 0.88rem;
+.ai-assist-context-label {
+  opacity: 0.7;
+  font-weight: 500;
+}
+
+.ai-assist-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .ai-assist-picker {
@@ -5831,16 +5836,78 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 .ai-assist-ask-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
 }
 
-.ai-assist-live {
-  display: grid;
-  gap: 0.55rem;
+.ai-assist-thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.15rem 0.1rem 0.5rem;
+  -webkit-overflow-scrolling: touch;
 }
 
-.ai-assist-card-streaming {
+.ai-assist-empty {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+}
+
+.ai-assist-bubble {
+  max-width: 94%;
+  border-radius: 14px;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--panel, var(--bg-elevated)) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.ai-assist-bubble-user {
+  align-self: flex-end;
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.ai-assist-bubble-ai {
+  align-self: flex-start;
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.ai-assist-bubble-streaming {
   border-style: dashed;
+}
+
+.ai-assist-bubble-role {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: 0.3rem;
+}
+
+.ai-assist-bubble-body {
+  font-size: var(--text-card, 0.92rem);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ai-assist-composer {
+  display: grid;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  padding-top: 0.15rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  position: sticky;
+  bottom: 0;
+  background: color-mix(in srgb, var(--panel, var(--bg-elevated)) 92%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 @media (max-width: 640px) {
@@ -5891,8 +5958,9 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  overflow: auto;
+  overflow: hidden;
   box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35);
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
 
 .ai-assist-header {
@@ -5925,15 +5993,11 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
 }
 
-.ai-assist-ask {
-  display: grid;
-  gap: 0.5rem;
-}
-
 .ai-assist-ask-input {
   width: 100%;
-  resize: vertical;
-  min-height: 3.2rem;
+  resize: none;
+  min-height: 2.8rem;
+  max-height: 7.5rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-2, var(--bg-elevated));
@@ -5946,32 +6010,11 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   margin: 0;
 }
 
-.ai-assist-history {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-bottom: var(--space-4);
-}
-
 .ai-assist-card {
   border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
   border-radius: var(--radius-md);
   padding: 0.75rem 0.85rem;
   background: color-mix(in srgb, var(--accent) 6%, transparent);
-}
-
-.ai-assist-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.45rem;
-}
-
-.ai-assist-card-body {
-  white-space: normal;
-  font-size: var(--text-card);
-  line-height: 1.45;
 }
 
 .ai-md {
@@ -6057,8 +6100,32 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   .ai-assist-panel {
     width: 100%;
     height: min(92vh, 100%);
+    max-height: 100dvh;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     border-left: none;
     border-top: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  }
+
+  .ai-assist-bubble {
+    max-width: 100%;
+  }
+
+  .ai-assist-composer {
+    padding-bottom: 0.15rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .ai-assist-panel {
+    height: min(94vh, 100%);
+    gap: var(--space-2);
+  }
+
+  .ai-assist-quick {
+    gap: 0.3rem;
+  }
+
+  .ai-assist-chip {
+    font-size: 0.78rem;
   }
 }

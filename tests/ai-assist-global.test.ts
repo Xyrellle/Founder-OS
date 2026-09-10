@@ -236,3 +236,37 @@ describe("handleAssist — global read-only", () => {
     expect(body.scope).toBe("global");
   });
 });
+
+describe("conversational history bound", () => {
+  it("accepts history turns and keeps newest within limit", async () => {
+    const { boundAssistHistory, AI_ASSIST_HISTORY_LIMIT } = await import(
+      "../src/lib/ai"
+    );
+    const many = Array.from({ length: 20 }, (_, i) => ({
+      role: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
+      content: `turn-${i} ${"x".repeat(20)}`,
+    }));
+    const bound = boundAssistHistory(many);
+    expect(bound.length).toBeLessThanOrEqual(AI_ASSIST_HISTORY_LIMIT);
+    expect(bound[bound.length - 1]?.content).toContain("turn-19");
+  });
+
+  it("parseAssistRequestBody passes history through", () => {
+    const parsed = parseAssistRequestBody({
+      scope: "global",
+      mode: "ask",
+      message: "Why?",
+      history: [
+        { role: "user", content: "What next" },
+        {
+          role: "assistant",
+          content: "**Do next:** Ship AI chat\n**Because:** flagged attention",
+        },
+      ],
+    });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.history).toHaveLength(2);
+    expect(parsed.message).toBe("Why?");
+  });
+});

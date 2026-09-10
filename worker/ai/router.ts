@@ -43,6 +43,12 @@ export async function routeAssist(
 
   let skipCloudflare = false;
 
+  // Temporary probe flag: force CF skip so Groq/OpenRouter failover can be verified.
+  // Set FOUNDER_OS_AI_FORCE_SKIP_CF=1 only for short probes; leave unset/0 in normal prod.
+  if (req.env.FOUNDER_OS_AI_FORCE_SKIP_CF === "1") {
+    skipCloudflare = true;
+  }
+
   // 1) Cloudflare primary
   if (req.env.AI && !skipCloudflare) {
     const result = await runCloudflarePrimary(req.env, cfMessages, {
@@ -86,6 +92,7 @@ export async function routeAssist(
     scope: req.scope,
     mode: req.mode,
     message: req.message,
+    history: req.history,
     project: req.projectBundle,
     globalProjects: req.globalProjects,
   });
@@ -138,7 +145,8 @@ function clip(text: string, max: number): string {
 /** Test helper: which remote steps would run given env secrets / AI binding. */
 export function listEligibleProviders(env: Env): FreeProviderId[] {
   const out: FreeProviderId[] = [];
-  if (env.AI) {
+  const skipCf = env.FOUNDER_OS_AI_FORCE_SKIP_CF === "1";
+  if (env.AI && !skipCf) {
     out.push("cloudflare", "cloudflare-secondary");
   }
   if (hasGroqKey(env)) out.push("groq");

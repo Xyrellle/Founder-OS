@@ -212,6 +212,69 @@ describe("routeAssist sequential free router", () => {
     expect(routed.fallbackLabel).toMatch(/Cloudflare/i);
   });
 
+  it("FORCE_SKIP_CF skips both CF models and streams Groq", async () => {
+    let cfHit = false;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      expect(url).toContain("api.groq.com");
+      const enc = new TextEncoder();
+      const body = new ReadableStream({
+        start(c) {
+          c.enqueue(
+            enc.encode(
+              `data: ${JSON.stringify({ choices: [{ delta: { content: "GROQ_OK" } }] })}\n\n`,
+            ),
+          );
+          c.enqueue(enc.encode("data: [DONE]\n\n"));
+          c.close();
+        },
+      });
+      return new Response(body, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    }) as typeof fetch;
+
+    try {
+      const env = {
+        FOUNDER_OS_AI_FORCE_SKIP_CF: "1",
+        AI: {
+          async run() {
+            cfHit = true;
+            throw new Error("CF should be skipped");
+          },
+        },
+        GROQ_API_KEY: "test-groq-key",
+        DB: {} as D1Database,
+        MEDIA_BUCKET: {} as R2Bucket,
+      } as unknown as Env;
+
+      expect(listEligibleProviders(env)).toEqual(["groq", "local"]);
+
+      const routed = await routeAssist({
+        env,
+        messages: [
+          { role: "system", content: "probe" },
+          { role: "user", content: "Reply with exactly: GROQ_OK" },
+        ],
+        dataBlock: "",
+        mode: "summary",
+        scope: "global",
+        stream: true,
+        history: [],
+        globalProjects: [],
+      });
+      expect(cfHit).toBe(false);
+      expect(routed.provider).toBe("groq");
+      expect(routed.fallbackLabel).toMatch(/Groq/i);
+      const text = await readStreamText(routed.stream);
+      expect(text).toContain("GROQ_OK");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it("all remote fail → local deterministic", async () => {
     const env = {
       AI: {

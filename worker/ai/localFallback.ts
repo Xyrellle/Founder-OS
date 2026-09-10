@@ -3,19 +3,27 @@
  * Always useful when project / index data loaded.
  */
 
-import type { AiAssistMode, AiAssistScope } from "../../src/lib/ai";
+import type {
+  AiAssistMode,
+  AiAssistScope,
+  AssistHistoryTurn,
+} from "../../src/lib/ai";
 import type { GlobalIndexProject, LocalProjectBundle } from "./types";
 
 export type LocalFallbackInput = {
   scope: AiAssistScope;
   mode: AiAssistMode;
   message?: string;
+  history?: AssistHistoryTurn[];
   project?: LocalProjectBundle | null;
   globalProjects?: GlobalIndexProject[];
 };
 
 /** Build a calm, operational answer from canonical Founder OS data only. */
 export function buildLocalFallbackText(input: LocalFallbackInput): string {
+  const follow = tryConversationalFollowUp(input);
+  if (follow) return follow;
+
   if (input.scope === "global" && !input.project) {
     return buildGlobalFallback(input);
   }
@@ -23,10 +31,75 @@ export function buildLocalFallbackText(input: LocalFallbackInput): string {
     return buildProjectFallback(input);
   }
   return [
-    "**Status:** No project data was available for a saved-data answer.",
+    "I don't have project data loaded yet.",
     "",
     "Open a project or retry once your library has loaded.",
   ].join("\n");
+}
+
+function lastAssistant(history?: AssistHistoryTurn[]): string {
+  if (!history?.length) return "";
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    const t = history[i];
+    if (t?.role === "assistant" && t.content.trim()) return t.content.trim();
+  }
+  return "";
+}
+
+function tryConversationalFollowUp(input: LocalFallbackInput): string | null {
+  const q = (input.message ?? "").trim();
+  const ql = q.toLowerCase();
+  if (!q) return null;
+
+  // Greetings / casual openers
+  if (/^(hi|hello|hey|yo|sup|good (morning|afternoon|evening))\b/i.test(q) && q.length < 40) {
+    if (input.project) {
+      const p = input.project.project;
+      return `Hi — I'm here with **${clip(p.name, 80)}**. Ask anything, or try What next.`;
+    }
+    return "Hi — I can help triage your Founder OS projects. Ask anything, or try a quick action.";
+  }
+
+  const prior = lastAssistant(input.history);
+  if (!prior) return null;
+
+  if (/^(why\??|why that\??|why this\??)$/i.test(ql) || /^why\b.{0,24}\?$/i.test(ql)) {
+    const because = prior.match(/\*\*Because:\*\*\s*(.+)/i)?.[1]
+      || prior.match(/Because:\s*(.+)/i)?.[1];
+    const doNext = prior.match(/\*\*Do next:\*\*\s*(.+)/i)?.[1]
+      || prior.match(/Do next:\s*(.+)/i)?.[1];
+    const lines: string[] = [];
+    if (doNext) lines.push(`I suggested: ${clip(doNext, 220)}`);
+    if (because) {
+      lines.push(`Why: ${clip(because, 280)}`);
+    } else {
+      lines.push("Why: that was the best grounded next step from your saved data in the prior turn.");
+    }
+    if (input.project?.project.blocker?.trim()) {
+      lines.push(`Watch the blocker: ${clip(input.project.project.blocker, 180)}`);
+    }
+    lines.push("");
+    lines.push('Say "continue" if you want the next follow-up after that.');
+    return lines.join("\n");
+  }
+
+  if (/^(ok(ay)?[,.]?\s*)?(continue|go on|more|keep going|and then)\.?$/i.test(ql)) {
+    if (input.project) {
+      const open = input.project.openTasks.slice(0, 3);
+      const lines = ["Continuing from the last suggestion:"];
+      lines.push("");
+      lines.push(clip(prior.split("\n").find((l) => l.trim()) || prior, 220));
+      if (open.length) {
+        lines.push("");
+        lines.push("Nearby open tasks:");
+        for (const t of open) lines.push(`- ${clip(t.title, 140)}`);
+      }
+      return lines.join("\n");
+    }
+    return `Continuing:\n\n${clip(prior, 500)}`;
+  }
+
+  return null;
 }
 
 function buildProjectFallback(input: LocalFallbackInput): string {
@@ -256,28 +329,29 @@ function projectFreeform(bundle: LocalProjectBundle, message?: string): string {
   const p = bundle.project;
   const q = (message ?? "").toLowerCase();
   const lines: string[] = [];
-  lines.push(`**Status:** Answer from saved data for ${p.name}`);
-  lines.push("");
   if (/\bblock/.test(q)) {
-    lines.push(`**Blocker:** ${clip(p.blocker, 400) || "(none recorded)"}`);
-  } else if (/\bobject|goal|why\b/.test(q)) {
-    lines.push(`**Objective:** ${clip(p.objective, 500) || "(empty)"}`);
+    lines.push(
+      `For **${clip(p.name, 80)}**, blocker is: ${clip(p.blocker, 400) || "(none recorded)"}`,
+    );
+  } else if (/\b(object|objective|goal)\b/.test(q)) {
+    lines.push(`Objective: ${clip(p.objective, 500) || "(empty)"}`);
   } else if (/\bnote\b/.test(q) && bundle.notes[0]) {
-    lines.push("**Recent notes:**");
+    lines.push("Recent notes:");
     for (const n of bundle.notes.slice(0, 4)) {
       lines.push(
         `- ${clip(n.title || "(untitled)", 80)}: ${clip(n.body, 140)}`,
       );
     }
   } else {
-    lines.push(`**Current state:** ${clip(p.current_state, 360) || "(empty)"}`);
-    lines.push(`**Next action:** ${clip(p.next_action, 240) || "(none)"}`);
-    lines.push(`**Blocker:** ${clip(p.blocker, 240) || "(none)"}`);
-    lines.push(`**Open tasks:** ${bundle.openTasks.length}`);
+    lines.push(`Here's what I see for **${clip(p.name, 80)}**:`);
+    lines.push(`- State: ${clip(p.current_state, 360) || "(empty)"}`);
+    lines.push(`- Next action: ${clip(p.next_action, 240) || "(none)"}`);
+    lines.push(`- Blocker: ${clip(p.blocker, 240) || "(none)"}`);
+    lines.push(`- Open tasks: ${bundle.openTasks.length}`);
   }
   lines.push("");
   lines.push(
-    `**Primary next:** ${
+    `Suggested next: ${
       clip(p.next_action, 200) ||
       (bundle.openTasks[0]?.title ?? "Set a next action")
     }`,

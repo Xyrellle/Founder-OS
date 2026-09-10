@@ -376,3 +376,47 @@ describe("handleProjectAssist — project not found + approval-only", () => {
     expect(body).not.toHaveProperty("createdTasks");
   });
 });
+
+describe("local conversational follow-ups", () => {
+  it("answers Why? from prior assistant turn", async () => {
+    const { buildLocalFallbackText } = await import(
+      "../worker/ai/localFallback"
+    );
+    const text = buildLocalFallbackText({
+      scope: "project",
+      mode: "ask",
+      message: "Why?",
+      history: [
+        { role: "user", content: "What next" },
+        {
+          role: "assistant",
+          content:
+            "**Do next:** Wire the chat composer\n**Because:** it unblocks multi-turn assist",
+        },
+      ],
+      project: {
+        project: baseProject,
+        openTasks: [],
+        doneTasks: [],
+        notes: [],
+        updates: [],
+        latestCheckpoint: null,
+      },
+    });
+    expect(text.toLowerCase()).toContain("why");
+    expect(text).toMatch(/Wire the chat composer|unblocks multi-turn/i);
+  });
+
+  it("greets without requiring a mode chip", async () => {
+    const { buildLocalFallbackText } = await import(
+      "../worker/ai/localFallback"
+    );
+    const text = buildLocalFallbackText({
+      scope: "global",
+      mode: "ask",
+      message: "Hi",
+      globalProjects: [],
+    });
+    expect(text.toLowerCase()).toMatch(/hi|hello|ask anything/);
+  });
+});

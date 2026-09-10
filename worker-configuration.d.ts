@@ -5,6 +5,8 @@ interface Env {
   /** Workers AI binding (optional product feature). */
   AI: Ai;
   FOUNDER_OS_DEV_AUTH_BYPASS?: string;
+  /** Temporary probe flag: skip both Cloudflare models before external fallbacks. */
+  FOUNDER_OS_AI_FORCE_SKIP_CF?: string;
   TEAM_DOMAIN?: string;
   POLICY_AUD?: string;
   /** Optional server-side allowlist (set via wrangler secret; do not commit). */
