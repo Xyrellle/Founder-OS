@@ -29,6 +29,14 @@ describe("buildBackupPayload", () => {
   it("uses schemaVersion 1.0.0 and expected collections", () => {
     const backup = buildBackupPayload({
       exportedAt: "2026-09-09T10:00:00.000Z",
+      founderProfile: {
+        id: "founder",
+        display_name: "Founder",
+        role_title: "Founder",
+        short_bio: "",
+        created_at: "2026-09-10T00:00:00.000Z",
+        updated_at: "2026-09-10T00:00:00.000Z",
+      },
       projects: [project],
       tasks: [],
       notes: [],
@@ -38,13 +46,14 @@ describe("buildBackupPayload", () => {
       activityEvents: [],
     });
     expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
-    expect(backup.schemaVersion).toBe("1.0.0");
+    expect(backup.schemaVersion).toBe("1.1.0");
     expect(Object.keys(backup).sort()).toEqual(
       [
         "activityEvents",
         "checkpoints",
         "decisions",
         "exportedAt",
+        "founderProfile",
         "notes",
         "projectLinks",
         "projects",

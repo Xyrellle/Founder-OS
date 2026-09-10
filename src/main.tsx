@@ -5,6 +5,7 @@ import App from "./App";
 import MouseTrail from "./components/MouseTrail";
 import { MouseTrailProvider } from "./components/MouseTrailProvider";
 import { ThemeProvider } from "./components/ThemeProvider";
+import { FounderProfileProvider } from "./components/FounderProfileProvider";
 import "./styles/app.css";
 
 createRoot(document.getElementById("root")!).render(
@@ -12,8 +13,10 @@ createRoot(document.getElementById("root")!).render(
     <ThemeProvider>
       <MouseTrailProvider>
         <BrowserRouter>
-          <App />
-          <MouseTrail />
+          <FounderProfileProvider>
+            <App />
+            <MouseTrail />
+          </FounderProfileProvider>
         </BrowserRouter>
       </MouseTrailProvider>
     </ThemeProvider>

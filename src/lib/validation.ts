@@ -264,3 +264,41 @@ export type TaskDTO = {
   created_at: string;
   completed_at: string | null;
 };
+
+/* —— Founder profile (single private row) —— */
+
+export const FOUNDER_PROFILE_ID = "founder" as const;
+
+export const updateFounderProfileSchema = z
+  .object({
+    display_name: z
+      .string()
+      .trim()
+      .min(1, "Display name is required")
+      .max(60, "Display name must be at most 60 characters"),
+    role_title: z
+      .string()
+      .trim()
+      .max(80, "Role title must be at most 80 characters")
+      .optional()
+      .default(""),
+    short_bio: z
+      .string()
+      .trim()
+      .max(280, "Short bio must be at most 280 characters")
+      .optional()
+      .default(""),
+  })
+  .strict();
+
+export type UpdateFounderProfileInput = z.input<typeof updateFounderProfileSchema>;
+export type UpdateFounderProfileParsed = z.infer<typeof updateFounderProfileSchema>;
+
+export type FounderProfileDTO = {
+  id: typeof FOUNDER_PROFILE_ID;
+  display_name: string;
+  role_title: string;
+  short_bio: string;
+  created_at: string;
+  updated_at: string;
+};

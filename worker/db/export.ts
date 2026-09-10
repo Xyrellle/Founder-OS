@@ -11,6 +11,7 @@ import { rowToNote, type NoteRow } from "./notes";
 import { getProject, listProjects, type ProjectRow } from "./projects";
 import { rowToTask, type TaskRow } from "./tasks";
 import { nowIso } from "./ids";
+import { getFounderProfile } from "./profile";
 import type {
   CheckpointDTO,
   DecisionDTO,
@@ -57,6 +58,7 @@ async function allLinks(db: D1Database): Promise<ProjectLinkDTO[]> {
 
 export async function buildFullBackup(db: D1Database): Promise<BackupPayload> {
   const [
+    founderProfile,
     projects,
     tasks,
     notes,
@@ -65,6 +67,7 @@ export async function buildFullBackup(db: D1Database): Promise<BackupPayload> {
     projectLinks,
     activityEvents,
   ] = await Promise.all([
+    getFounderProfile(db),
     listProjects(db),
     allTasks(db),
     allNotes(db),
@@ -76,6 +79,7 @@ export async function buildFullBackup(db: D1Database): Promise<BackupPayload> {
 
   return buildBackupPayload({
     exportedAt: nowIso(),
+    founderProfile,
     projects,
     tasks,
     notes,

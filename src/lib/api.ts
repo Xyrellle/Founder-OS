@@ -10,6 +10,7 @@ import type {
   CreateProjectInput,
   CreateTaskInput,
   DecisionDTO,
+  FounderProfileDTO,
   NoteDTO,
   PauseProjectInput,
   ProjectDTO,
@@ -17,6 +18,7 @@ import type {
   ResumeItemDTO,
   ResumeProjectInput,
   TaskDTO,
+  UpdateFounderProfileInput,
   UpdateLinkInput,
   UpdateNoteInput,
   UpdateProjectInput,
@@ -441,4 +443,23 @@ export async function downloadProjectMarkdown(
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+
+export async function fetchFounderProfile(): Promise<FounderProfileDTO> {
+  const res = await fetch("/api/profile");
+  const data = await parseJson<{ profile: FounderProfileDTO }>(res);
+  return data.profile;
+}
+
+export async function updateFounderProfile(
+  input: UpdateFounderProfileInput,
+): Promise<FounderProfileDTO> {
+  const res = await fetch("/api/profile", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ profile: FounderProfileDTO }>(res);
+  return data.profile;
 }

@@ -115,6 +115,15 @@ export default function SettingsPage() {
       </section>
 
       <section className="card settings-section panel-card">
+        <h2>Profile</h2>
+        <p className="settings-inline-action">
+          <Link to="/profile" className="settings-archive-link">
+            Open founder profile
+          </Link>
+        </p>
+      </section>
+
+      <section className="card settings-section panel-card">
         <h2>Projects</h2>
         <p className="settings-inline-action">
           <Link to="/projects" className="settings-archive-link">
@@ -129,7 +138,7 @@ export default function SettingsPage() {
           <div className="settings-row-copy">
             <div className="settings-row-title">Export My Data</div>
             <p className="settings-row-desc muted">
-              Download a backup of your projects, tasks, notes, and updates.
+              Download a backup of your profile, projects, tasks, notes, and updates.
             </p>
           </div>
           <div className="settings-row-control settings-row-control--start">

@@ -2,17 +2,19 @@ import type { ActivityEventDTO } from "./activity";
 import type {
   CheckpointDTO,
   DecisionDTO,
+  FounderProfileDTO,
   NoteDTO,
   ProjectDTO,
   ProjectLinkDTO,
   TaskDTO,
 } from "./validation";
 
-export const BACKUP_SCHEMA_VERSION = "1.0.0";
+export const BACKUP_SCHEMA_VERSION = "1.1.0";
 
 export type BackupPayload = {
   schemaVersion: string;
   exportedAt: string;
+  founderProfile: FounderProfileDTO;
   projects: ProjectDTO[];
   tasks: TaskDTO[];
   notes: NoteDTO[];
@@ -39,6 +41,7 @@ const SECRET_KEYS = [
 /** Build backup JSON object — never include secrets/env/JWTs. */
 export function buildBackupPayload(args: {
   exportedAt: string;
+  founderProfile: FounderProfileDTO;
   projects: ProjectDTO[];
   tasks: TaskDTO[];
   notes: NoteDTO[];
@@ -50,6 +53,7 @@ export function buildBackupPayload(args: {
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: args.exportedAt,
+    founderProfile: args.founderProfile,
     projects: args.projects,
     tasks: args.tasks,
     notes: args.notes,

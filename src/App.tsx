@@ -23,6 +23,8 @@ import SearchPage from "./routes/SearchPage";
 import SettingsPage from "./routes/SettingsPage";
 import TasksPage from "./routes/TasksPage";
 import ThemeToggle from "./components/ThemeToggle";
+import IdentityMenu from "./components/IdentityMenu";
+import ProfilePage from "./routes/ProfilePage";
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -86,13 +88,6 @@ function formatTopbarDate(d = new Date()): string {
     day: "numeric",
     year: "numeric",
   });
-}
-
-function timeGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
 }
 
 type NavItem = {
@@ -196,7 +191,6 @@ function TopUtilityBar() {
   const navigate = useNavigate();
   const hint = shortcutHint();
   const dateLabel = useMemo(() => formatTopbarDate(), []);
-  const greeting = useMemo(() => timeGreeting(), []);
 
   function goSearch() {
     navigate("/search");
@@ -225,15 +219,7 @@ function TopUtilityBar() {
         </time>
         <span className="topbar-divider" aria-hidden="true" />
         <ThemeToggle />
-        <div className="topbar-identity" title="Founder">
-          <span className="topbar-avatar" aria-hidden="true">
-            F
-          </span>
-          <span className="topbar-identity-text">
-            <span className="topbar-greet">{greeting},</span>{" "}
-            <strong>Founder</strong>
-          </span>
-        </div>
+        <IdentityMenu />
       </div>
     </header>
   );
@@ -320,6 +306,7 @@ export default function App() {
               <Route path="/notes" element={<NotesPage />} />
               <Route path="/resume" element={<ResumeCenterPage />} />
               <Route path="/search" element={<SearchPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Routes>
           </div>

@@ -5068,3 +5068,367 @@ textarea {
     max-width: none;
   }
 }
+
+/* —— Founder avatar (initials + emerald ring glow) —— */
+.founder-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.founder-avatar-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent),
+    0 0 10px var(--accent-glow),
+    0 0 18px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.founder-avatar-core {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  color: var(--accent-soft);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
+}
+
+.founder-avatar--sm {
+  width: 1.85rem;
+  height: 1.85rem;
+}
+.founder-avatar--sm .founder-avatar-core {
+  font-size: 0.68rem;
+}
+
+.founder-avatar--md {
+  width: 2.55rem;
+  height: 2.55rem;
+}
+.founder-avatar--md .founder-avatar-core {
+  font-size: 0.82rem;
+}
+
+.founder-avatar--lg {
+  width: 4.75rem;
+  height: 4.75rem;
+}
+.founder-avatar--lg .founder-avatar-core {
+  font-size: 1.35rem;
+}
+.founder-avatar--lg .founder-avatar-ring {
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--accent) 48%, transparent),
+    0 0 16px var(--accent-glow),
+    0 0 28px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+[data-theme="light"] .founder-avatar-ring {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent),
+    0 0 8px rgba(5, 150, 105, 0.14),
+    0 0 14px rgba(16, 185, 129, 0.08);
+}
+
+[data-theme="light"] .founder-avatar-core {
+  background: rgba(5, 150, 105, 0.12);
+  border-color: rgba(55, 115, 90, 0.34);
+  color: #047857;
+}
+
+[data-theme="light"] .founder-avatar--lg .founder-avatar-ring {
+  box-shadow:
+    0 0 0 1.5px rgba(55, 115, 90, 0.36),
+    0 0 12px rgba(5, 150, 105, 0.14),
+    0 0 20px rgba(16, 185, 129, 0.08);
+}
+
+/* —— Identity menu / premium glass dropdown —— */
+.identity-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+button.topbar-identity.identity-menu-trigger {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0.15rem 0.2rem;
+  margin: 0;
+  cursor: pointer;
+  font: inherit;
+  border-radius: var(--radius-pill);
+  transition: background var(--transition-fast);
+}
+
+button.topbar-identity.identity-menu-trigger:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+button.topbar-identity.identity-menu-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.identity-dropdown {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 80;
+  min-width: 15.5rem;
+  max-width: min(18rem, calc(100vw - 1.5rem));
+  padding: 0.7rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+  backdrop-filter: var(--glass-blur);
+  animation: identity-drop-in 140ms ease;
+}
+
+@keyframes identity-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.identity-dropdown-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.35rem 0.35rem 0.55rem;
+}
+
+.identity-dropdown-meta {
+  min-width: 0;
+}
+
+.identity-dropdown-name {
+  font-weight: 650;
+  color: var(--text);
+  font-size: 0.92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity-dropdown-role {
+  font-size: 0.75rem;
+  margin-top: 0.1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity-dropdown-divider {
+  height: 1px;
+  margin: 0.15rem 0.25rem 0.35rem;
+  background: var(--border);
+}
+
+.identity-dropdown-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 550;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.identity-dropdown-item:hover,
+.identity-dropdown-item:focus-visible {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-soft);
+  outline: none;
+}
+
+[data-theme="light"] .identity-dropdown {
+  background: var(--glass-bg-strong);
+  border-color: var(--edge-sage, var(--border-strong));
+}
+
+[data-theme="light"] .identity-dropdown-item:hover,
+[data-theme="light"] .identity-dropdown-item:focus-visible {
+  color: var(--accent-strong);
+}
+
+/* —— Profile page —— */
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 52rem;
+}
+
+.profile-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 1.35rem 1.4rem;
+}
+
+.profile-hero-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-hero-copy {
+  min-width: 0;
+}
+
+.profile-kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-soft);
+}
+
+.profile-hero-name {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.profile-hero-role {
+  margin: 0.35rem 0 0;
+  font-size: 0.98rem;
+  color: var(--text-muted);
+}
+
+.profile-hero-bio {
+  margin: 0.65rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  max-width: 38rem;
+  overflow-wrap: anywhere;
+}
+
+.profile-hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.profile-saved {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--accent-soft);
+  letter-spacing: 0.02em;
+}
+
+.profile-section-title {
+  margin: 0 0 0.85rem;
+  font-size: var(--text-section);
+}
+
+.profile-details,
+.profile-edit {
+  padding: 1.15rem 1.25rem;
+}
+
+.profile-kv dd {
+  overflow-wrap: anywhere;
+}
+
+.profile-kv-bio {
+  white-space: pre-wrap;
+}
+
+.profile-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.profile-form .field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.profile-form .field-hint {
+  font-size: 0.72rem;
+}
+
+.profile-form textarea.input,
+.profile-form .textarea {
+  resize: vertical;
+  min-height: 6rem;
+  line-height: 1.45;
+}
+
+.profile-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+@media (max-width: 390px), (max-width: 430px) {
+  .profile-hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .profile-hero-main {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .profile-hero-actions {
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .profile-hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .profile-form-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .identity-dropdown {
+    right: -0.25rem;
+  }
+}

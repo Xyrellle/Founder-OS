@@ -2,6 +2,7 @@ import { requireAccess } from "./auth/access";
 import { listActivityEvents } from "./db/activity";
 import { listResumeItems } from "./db/checkpoints";
 import { buildFullBackup } from "./db/export";
+import { getFounderProfile, updateFounderProfile } from "./db/profile";
 import { listNotesAcrossProjects } from "./db/notes";
 import { listProjects } from "./db/projects";
 import { runSearch } from "./db/search";
@@ -15,6 +16,8 @@ import { buildDashboardPayload } from "../src/lib/dashboard";
 import { parseSearchParams } from "../src/lib/search";
 import { handleProjects } from "./routes/projects";
 import type { TaskStatus } from "../src/lib/constants";
+import { updateFounderProfileSchema } from "../src/lib/validation";
+import { methodNotAllowed, readJson, validationError } from "./routes/http";
 
 export default {
   async fetch(request, env): Promise<Response> {
@@ -188,6 +191,24 @@ export default {
         includeArchive,
       });
       return Response.json({ events });
+    }
+
+    if (parts[0] === "profile" && parts.length === 1) {
+      if (request.method === "GET") {
+        const profile = await getFounderProfile(env.DB);
+        return Response.json({ profile });
+      }
+      if (request.method === "PATCH") {
+        const parsedBody = await readJson(request);
+        if (!parsedBody.ok) return parsedBody.response;
+        const parsed = updateFounderProfileSchema.safeParse(parsedBody.body);
+        if (!parsed.success) {
+          return validationError(parsed.error.flatten());
+        }
+        const profile = await updateFounderProfile(env.DB, parsed.data);
+        return Response.json({ profile });
+      }
+      return methodNotAllowed();
     }
 
     if (parts[0] === "export" && parts[1] === "backup" && parts.length === 2) {
