@@ -21,6 +21,9 @@
       "bucket_name": "founder-os-media"
     }
   ],
+  "ai": {
+    "binding": "AI"
+  },
   "vars": {
     "FOUNDER_OS_DEV_AUTH_BYPASS": "0"
   }

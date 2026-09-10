@@ -11,11 +11,14 @@ import Badge from "./Badge";
 type TasksPanelProps = {
   projectId: string;
   onProjectUpdated?: (project: ProjectDTO) => void;
+  /** Bump to reload tasks (e.g. after AI Assist Add selected). */
+  refreshKey?: number;
 };
 
 export default function TasksPanel({
   projectId,
   onProjectUpdated,
+  refreshKey = 0,
 }: TasksPanelProps) {
   const [tasks, setTasks] = useState<TaskDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +43,7 @@ export default function TasksPanel({
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectId, refreshKey]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

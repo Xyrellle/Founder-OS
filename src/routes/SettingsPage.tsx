@@ -7,6 +7,12 @@ import PremiumSwitch from "../components/PremiumSwitch";
 import { useFounderProfile } from "../components/FounderProfileProvider";
 import { useMouseTrail } from "../components/MouseTrailProvider";
 import { useTheme } from "../components/ThemeProvider";
+import {
+  parseAiAssistPreference,
+  persistAiAssistPreference,
+  readStoredAiAssistPreference,
+  type AiAssistPreference,
+} from "../lib/ai";
 
 export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
@@ -19,11 +25,16 @@ export default function SettingsPage() {
     environmentOk: trailEnvOk,
   } = useMouseTrail();
   const { profile, avatarSrc } = useFounderProfile();
+  const [aiPref, setAiPref] = useState<AiAssistPreference>(() =>
+    typeof window === "undefined" ? "on" : readStoredAiAssistPreference(),
+  );
 
   const themeLabelId = useId();
   const themeDescId = useId();
   const trailLabelId = useId();
   const trailDescId = useId();
+  const aiLabelId = useId();
+  const aiDescId = useId();
 
   const isLight = theme === "light";
   const trailOn = trailPref === "on";
@@ -119,6 +130,43 @@ export default function SettingsPage() {
                   }
                 />
               </div>
+            </li>
+          </ul>
+        </section>
+
+        <section className="card settings-card glass-panel panel-card">
+          <h2>AI Assist</h2>
+          <ul className="settings-rows">
+            <li className="settings-row">
+              <div className="settings-row-copy">
+                <div id={aiLabelId} className="settings-row-title">
+                  Show AI Assist
+                </div>
+                <p id={aiDescId} className="settings-row-desc muted">
+                  Optional ✦ helper on project pages. Off hides entry points.
+                  Never runs until you click. Saved on this device.
+                </p>
+              </div>
+              <PremiumSwitch
+                variant="plain"
+                checked={aiPref === "on"}
+                onChange={(next) => {
+                  const value = parseAiAssistPreference(next ? "on" : "off");
+                  setAiPref(value);
+                  persistAiAssistPreference(value);
+                  window.dispatchEvent(
+                    new Event("founder-os-ai-assist-change"),
+                  );
+                }}
+                aria-labelledby={aiLabelId}
+                aria-describedby={aiDescId}
+                aria-label={
+                  aiPref === "on"
+                    ? "Turn off AI Assist"
+                    : "Turn on AI Assist"
+                }
+                title={aiPref === "on" ? "AI Assist on" : "AI Assist off"}
+              />
             </li>
           </ul>
         </section>
