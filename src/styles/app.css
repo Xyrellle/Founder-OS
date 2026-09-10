@@ -239,21 +239,22 @@
 }
 
 [data-theme="light"] .sidebar-panel {
-  /* Light frosted panel over light landscape crop — not dark portrait */
+  /* Light frosted panel — stronger outer edge + glass depth vs page */
   background:
     linear-gradient(
       180deg,
-      rgba(250, 247, 242, 0.82) 0%,
-      rgba(250, 247, 242, 0.72) 48%,
-      rgba(250, 247, 242, 0.64) 100%
+      rgba(252, 250, 246, 0.9) 0%,
+      rgba(252, 250, 246, 0.82) 48%,
+      rgba(250, 247, 242, 0.74) 100%
     ),
     url("/founder-light-bg.webp") 58% 42% / cover no-repeat;
-  border-color: rgba(5, 150, 105, 0.22);
-  backdrop-filter: blur(12px) saturate(1.05);
+  border-color: var(--edge-emerald);
+  backdrop-filter: blur(14px) saturate(1.06);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 0 0 1px rgba(5, 150, 105, 0.08),
-    0 10px 28px rgba(26, 32, 29, 0.08);
+    inset 0 1px 0 var(--inset-highlight),
+    inset 0 0 0 1px var(--edge-inner),
+    0 0 0 1px var(--edge-sage),
+    var(--shadow-panel);
 }
 
 .sidebar-brand {
@@ -4610,28 +4611,31 @@ textarea {
 [data-theme="light"] .home-section-next,
 [data-theme="light"] .home-section-updates,
 [data-theme="light"] .home-section-resume {
-  background: rgba(250, 247, 242, 0.74);
-  border-color: rgba(5, 150, 105, 0.2);
+  background: var(--glass-bg);
+  border-color: var(--edge-emerald);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 10px 26px rgba(26, 32, 29, 0.07);
+    inset 0 1px 0 var(--inset-highlight),
+    inset 0 0 0 1px var(--edge-inner),
+    var(--shadow-panel);
 }
 
 [data-theme="light"] .project-card {
-  background: rgba(250, 247, 242, 0.7);
-  border-color: rgba(5, 150, 105, 0.18);
+  background: var(--glass-bg-strong);
+  border-color: var(--edge-sage);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 8px 20px rgba(26, 32, 29, 0.05);
+    inset 0 1px 0 var(--inset-highlight),
+    inset 0 0 0 1px rgba(5, 150, 105, 0.06),
+    var(--shadow-card);
 }
 
 [data-theme="light"] .project-card:hover {
-  background: rgba(250, 247, 242, 0.84);
-  border-color: rgba(5, 150, 105, 0.32);
+  background: rgba(255, 253, 249, 0.94);
+  border-color: var(--border-strong);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 0 0 1px rgba(5, 150, 105, 0.08),
-    0 12px 26px rgba(26, 32, 29, 0.08);
+    inset 0 1px 0 var(--inset-highlight),
+    inset 0 0 0 1px var(--edge-inner),
+    0 0 0 1px rgba(5, 150, 105, 0.1),
+    0 14px 30px rgba(26, 32, 29, 0.12);
 }
 
 /* Preserve single-card reference width after responsive grid overrides */
@@ -4668,33 +4672,57 @@ textarea {
 }
 
 [data-theme="light"] .glass-panel {
-  background: rgba(250, 247, 242, 0.74);
-  border-color: rgba(5, 150, 105, 0.2);
-  backdrop-filter: blur(12px) saturate(1.05);
+  background: var(--glass-bg);
+  border-color: var(--edge-emerald);
+  backdrop-filter: blur(14px) saturate(1.06);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 10px 26px rgba(26, 32, 29, 0.07);
+    inset 0 1px 0 var(--inset-highlight),
+    inset 0 0 0 1px var(--edge-inner),
+    var(--shadow-panel);
+}
+
+[data-theme="light"] .card,
+[data-theme="light"] .panel-card {
+  background: var(--glass-bg);
+  border-color: var(--edge-sage);
+  box-shadow:
+    inset 0 1px 0 var(--inset-highlight),
+    inset 0 0 0 1px var(--edge-inner),
+    var(--shadow-card);
+}
+
+[data-theme="light"] .btn:not(.btn-primary):not(.btn-danger):not(.btn-danger-outline) {
+  background: rgba(255, 253, 249, 0.88);
+  border-color: var(--edge-sage);
+  box-shadow:
+    inset 0 1px 0 var(--inset-highlight),
+    0 4px 12px rgba(26, 32, 29, 0.05);
+}
+
+[data-theme="light"] .btn:not(.btn-primary):not(.btn-danger):not(.btn-danger-outline):hover {
+  background: rgba(255, 253, 249, 0.96);
+  border-color: var(--border-strong);
 }
 
 [data-theme="light"] .topbar-search {
   flex: 0 1 420px;
   width: min(100%, 420px);
   max-width: 480px;
-  background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(213, 207, 196, 0.9);
+  background: var(--search-inner);
+  border-color: var(--search-edge);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 6px 18px rgba(26, 32, 29, 0.04);
+    inset 0 1px 0 var(--inset-highlight),
+    0 8px 20px rgba(26, 32, 29, 0.08);
 }
 
 [data-theme="light"] .topbar-search:focus-visible,
 [data-theme="light"] .topbar-search:hover {
-  border-color: rgba(5, 150, 105, 0.55);
+  border-color: var(--search-edge-glow);
 }
 
 [data-theme="light"] .topbar-kbd {
-  background: rgba(255, 255, 255, 0.65);
-  border-color: rgba(213, 207, 196, 0.9);
+  background: rgba(255, 255, 255, 0.78);
+  border-color: var(--edge-sage);
   color: var(--text-dim);
 }
 
@@ -4718,15 +4746,17 @@ textarea {
 
 [data-theme="light"] .sidebar-link:hover {
   color: var(--text);
-  background: rgba(5, 150, 105, 0.07);
+  background: rgba(5, 150, 105, 0.09);
+  box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.12);
 }
 
 [data-theme="light"] .sidebar-link.active {
   color: var(--text);
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.18), rgba(250, 247, 242, 0.55));
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.22), rgba(252, 250, 246, 0.72));
   box-shadow:
-    inset 0 0 0 1px rgba(5, 150, 105, 0.28),
-    0 0 16px rgba(5, 150, 105, 0.08);
+    inset 0 0 0 1px rgba(5, 150, 105, 0.36),
+    0 0 0 1px rgba(5, 150, 105, 0.1),
+    0 6px 16px rgba(5, 150, 105, 0.12);
 }
 
 [data-theme="light"] .sidebar-link.active .sidebar-link-icon {
@@ -4743,15 +4773,15 @@ textarea {
 }
 
 [data-theme="light"] .sidebar-quote {
-  color: rgba(26, 32, 29, 0.9);
+  color: rgba(22, 28, 25, 0.94);
 }
 
 [data-theme="light"] .sidebar-quote-rule {
-  background: rgba(5, 150, 105, 0.45);
+  background: rgba(5, 150, 105, 0.55);
 }
 
 [data-theme="light"] .sidebar-values {
-  color: rgba(90, 99, 92, 0.88);
+  color: rgba(74, 84, 78, 0.92);
 }
 
 [data-theme="light"] .brand-mark {
@@ -4763,43 +4793,43 @@ textarea {
 [data-theme="light"] .status-pill-ONGOING,
 [data-theme="light"] .status-pill-EXPERIMENTAL {
   color: #047857;
-  background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(5, 150, 105, 0.28);
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(5, 150, 105, 0.36);
 }
 
 [data-theme="light"] .status-pill-PAUSED,
 [data-theme="light"] .status-pill-CLOSED.status-pill-PAUSED {
   color: #b45309;
-  background: rgba(245, 158, 11, 0.14);
-  border-color: rgba(217, 119, 6, 0.28);
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(217, 119, 6, 0.36);
 }
 
 [data-theme="light"] .status-pill-PLANNED,
 [data-theme="light"] .status-pill-PLANNING {
   color: #4338ca;
-  background: rgba(99, 102, 241, 0.12);
-  border-color: rgba(79, 70, 229, 0.26);
+  background: rgba(99, 102, 241, 0.14);
+  border-color: rgba(79, 70, 229, 0.34);
 }
 
 [data-theme="light"] .status-pill-BLOCKED,
 [data-theme="light"] .status-pill-WAITING,
 [data-theme="light"] .status-pill-NEEDS_ATTENTION {
   color: #c2410c;
-  background: rgba(249, 115, 22, 0.12);
-  border-color: rgba(234, 88, 12, 0.28);
+  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(234, 88, 12, 0.36);
 }
 
 [data-theme="light"] .status-pill-NEEDS_ATTENTION {
   color: #b91c1c;
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(220, 38, 38, 0.28);
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(220, 38, 38, 0.36);
 }
 
 [data-theme="light"] .status-pill-FINISHED,
 [data-theme="light"] .status-pill-CLOSED {
-  color: #4b5563;
-  background: rgba(107, 114, 128, 0.12);
-  border-color: rgba(107, 114, 128, 0.24);
+  color: #374151;
+  background: rgba(107, 114, 128, 0.14);
+  border-color: rgba(107, 114, 128, 0.32);
 }
 
 [data-theme="light"] .status-pill-dot {
@@ -4819,28 +4849,42 @@ textarea {
   border-color: rgba(26, 32, 29, 0.22);
 }
 
-[data-theme="light"] .filter-chip {
-  background: rgba(255, 255, 255, 0.55);
+[data-theme="light"] .filter-chip,
+[data-theme="light"] .chip {
+  background: rgba(255, 253, 249, 0.82);
+  border-color: var(--edge-sage);
+  box-shadow: inset 0 1px 0 var(--inset-highlight);
+}
+
+[data-theme="light"] .filter-chip.active,
+[data-theme="light"] .chip.active {
+  border-color: var(--border-strong);
+  background: var(--accent-dim);
 }
 
 [data-theme="light"] .tabs {
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 253, 249, 0.82);
+  border-color: var(--edge-sage);
+  box-shadow: inset 0 1px 0 var(--inset-highlight);
 }
 
-[data-theme="light"] .library-controls .library-search input {
-  background: rgba(255, 255, 255, 0.78);
+[data-theme="light"] .library-controls .library-search input,
+[data-theme="light"] input[type="search"],
+[data-theme="light"] .search-input-wrap input {
+  background: var(--search-inner);
+  border-color: var(--search-edge);
 }
 
 [data-theme="light"] .mobile-nav-links a.active {
   color: var(--accent-strong);
-  background: rgba(5, 150, 105, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.22);
+  background: rgba(5, 150, 105, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.3);
 }
 
 @media (max-width: 430px) {
   [data-theme="light"] .glass-panel,
   [data-theme="light"] .home-section.glass-panel {
-    background: rgba(250, 247, 242, 0.78);
+    background: var(--glass-bg-strong);
   }
 
   [data-theme="light"] .topbar-search {
