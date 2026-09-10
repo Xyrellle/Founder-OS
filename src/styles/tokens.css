@@ -48,11 +48,11 @@
   --priority-low: #6b746e;
 
   /* Chrome / overlays (theme-aware) */
-  --chrome-sidebar: rgba(6, 10, 8, 0.38);
-  --chrome-topbar: rgba(8, 12, 10, 0.42);
+  --chrome-sidebar: rgba(6, 10, 8, 0.32);
+  --chrome-topbar: rgba(8, 12, 10, 0.34);
   --chrome-mobile: rgba(8, 12, 10, 0.88);
-  --glass-bg: rgba(10, 14, 12, 0.44);
-  --glass-bg-strong: rgba(10, 14, 12, 0.58);
+  --glass-bg: rgba(10, 14, 12, 0.34);
+  --glass-bg-strong: rgba(10, 14, 12, 0.48);
   --empty-bg: rgba(18, 22, 21, 0.4);
   --overlay: rgba(0, 0, 0, 0.6);
   --shadow-elevated: 0 12px 40px rgba(0, 0, 0, 0.45);
@@ -60,7 +60,7 @@
   --glow-secondary: rgba(16, 185, 129, 0.1);
 
   /* Premium search field */
-  --search-inner: rgba(8, 12, 10, 0.75);
+  --search-inner: rgba(8, 12, 10, 0.68);
   --search-edge: rgba(80, 90, 84, 0.45);
   --search-edge-glow: rgba(52, 211, 153, 0.55);
   --search-glow-soft: rgba(52, 211, 153, 0.16);

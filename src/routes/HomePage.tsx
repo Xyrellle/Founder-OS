@@ -5,6 +5,7 @@ import SectionHeader from "../components/SectionHeader";
 import {
   IconCheckCircle,
   IconClock,
+  IconFolder,
   IconPlus,
 } from "../components/NavIcons";
 import { fetchDashboard } from "../lib/api";
@@ -261,19 +262,19 @@ export default function HomePage() {
           </header>
 
           {spotlightProjects.length > 0 ? (
-            <section
-              className="home-projects-bare"
-              aria-labelledby="home-projects"
+            <GlassSection
+              id="home-projects"
+              title="Projects"
+              icon={<IconFolder />}
+              viewAllTo="/projects"
+              className="home-section-projects"
             >
-              <h2 id="home-projects" className="sr-only">
-                Projects
-              </h2>
               <div className="project-card-grid">
                 {spotlightProjects.map((proj) => (
                   <ProjectCard key={proj.id} project={proj} />
                 ))}
               </div>
-            </section>
+            </GlassSection>
           ) : null}
 
           <div className="home-split">
