@@ -4,7 +4,7 @@ import CloseModal from "../components/CloseModal";
 import LinksPanel from "../components/LinksPanel";
 import NotesPanel from "../components/NotesPanel";
 import PauseModal from "../components/PauseModal";
-import ProjectAiAssist from "../components/ProjectAiAssist";
+import { useAiAssist } from "../components/AiAssistProvider";
 import ProjectForm, { type ProjectFormValues } from "../components/ProjectForm";
 import ProjectUpdatesPanel from "../components/ProjectUpdatesPanel";
 import ReopenModal from "../components/ReopenModal";
@@ -23,10 +23,6 @@ import {
   IconPlay,
   IconReopen,
 } from "../components/ProjectActionIcons";
-import {
-  readStoredAiAssistPreference,
-  type AiAssistPreference,
-} from "../lib/ai";
 import {
   closeProject,
   downloadProjectMarkdown,
@@ -103,32 +99,29 @@ export default function ProjectPage() {
   const [reopenOpen, setReopenOpen] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
   const [postCloseBanner, setPostCloseBanner] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
   const [tasksRefreshKey, setTasksRefreshKey] = useState(0);
-  const [aiPref, setAiPref] = useState<AiAssistPreference>(() =>
-    typeof window === "undefined" ? "on" : readStoredAiAssistPreference(),
-  );
+  const { aiPref, openAssist } = useAiAssist();
 
   useEffect(() => {
     setTab(tabFromParam(searchParams.get("tab")));
   }, [searchParams]);
 
-
   useEffect(() => {
-    function refreshPref() {
-      setAiPref(readStoredAiAssistPreference());
+    function onTasksAdded() {
+      setTasksRefreshKey((n) => n + 1);
+      void refreshActivity();
     }
-    refreshPref();
-    function onStorage(e: StorageEvent) {
-      if (e.key === "founder-os-ai-assist" || e.key == null) refreshPref();
+    function onNoteSaved() {
+      void refreshOverviewExtras();
+      void refreshActivity();
     }
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("founder-os-ai-assist-change", refreshPref);
+    window.addEventListener("founder-os-ai-tasks-added", onTasksAdded);
+    window.addEventListener("founder-os-ai-note-saved", onNoteSaved);
     return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("founder-os-ai-assist-change", refreshPref);
+      window.removeEventListener("founder-os-ai-tasks-added", onTasksAdded);
+      window.removeEventListener("founder-os-ai-note-saved", onNoteSaved);
     };
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     if (!id) {
@@ -367,7 +360,7 @@ export default function ProjectPage() {
               <button
                 type="button"
                 className="btn btn-sm ai-assist-entry"
-                onClick={() => setAiOpen(true)}
+                onClick={() => openAssist(project.id)}
               >
                 <span className="ai-assist-spark" aria-hidden="true">
                   ✦
@@ -457,9 +450,7 @@ export default function ProjectPage() {
                 <button
                   type="button"
                   className="btn ai-assist-entry"
-                  onClick={() => {
-                    setAiOpen(true);
-                  }}
+                  onClick={() => openAssist(project.id)}
                 >
                   ✦ AI Assist
                 </button>
@@ -765,22 +756,6 @@ export default function ProjectPage() {
         ) : null}
         {tab === "Updates" ? <ProjectUpdatesPanel events={activity} /> : null}
       </div>
-
-      {aiPref === "on" ? (
-        <ProjectAiAssist
-          projectId={project.id}
-          open={aiOpen}
-          onClose={() => setAiOpen(false)}
-          onTasksAdded={() => {
-            setTasksRefreshKey((n) => n + 1);
-            void refreshActivity();
-          }}
-          onNoteSaved={() => {
-            void refreshOverviewExtras();
-            void refreshActivity();
-          }}
-        />
-      ) : null}
 
       <PauseModal
         open={pauseOpen}

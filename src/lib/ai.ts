@@ -16,9 +16,14 @@ export const AI_ASSIST_MODES = [
 
 export type AiAssistMode = (typeof AI_ASSIST_MODES)[number];
 
+export type AiAssistScope = "project" | "global";
+
 export type AiAssistPreference = "on" | "off";
 
 export const AI_ASSIST_STORAGE_KEY = "founder-os-ai-assist";
+
+/** Ephemeral panel history bound (client + optional request payload). */
+export const AI_ASSIST_HISTORY_LIMIT = 6;
 
 /** Default ON — only exact "off" disables. */
 export function parseAiAssistPreference(
@@ -61,10 +66,36 @@ export function persistAiAssistPreference(value: AiAssistPreference): void {
   }
 }
 
+/** Extract /projects/:id from a pathname; ignores /projects/new. */
+export function projectIdFromPathname(
+  pathname: string | null | undefined,
+): string | null {
+  if (!pathname) return null;
+  const m = pathname.match(/^\/projects\/([^/]+)\/?$/);
+  if (!m) return null;
+  const id = decodeURIComponent(m[1] ?? "").trim();
+  if (!id || id === "new") return null;
+  return id;
+}
+
 export type ProjectAssistRequest = {
   projectId: string;
   mode: AiAssistMode;
   message?: string;
+};
+
+export type AssistHistoryTurn = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export type AssistRequest = {
+  scope: AiAssistScope;
+  projectId?: string;
+  mode: AiAssistMode;
+  message?: string;
+  stream?: boolean;
+  history?: AssistHistoryTurn[];
 };
 
 export type ProjectAssistTaskSuggestion = {
@@ -76,6 +107,7 @@ export type ProjectAssistResponse = {
   text: string;
   taskSuggestions?: ProjectAssistTaskSuggestion[];
   unavailable?: boolean;
+  scope?: AiAssistScope;
 };
 
 export function isAiAssistMode(value: unknown): value is AiAssistMode {
@@ -83,6 +115,18 @@ export function isAiAssistMode(value: unknown): value is AiAssistMode {
     typeof value === "string" &&
     (AI_ASSIST_MODES as readonly string[]).includes(value)
   );
+}
+
+async function parseJsonError(res: Response): Promise<never> {
+  const data: unknown = await res.json().catch(() => null);
+  const message =
+    typeof data === "object" &&
+    data !== null &&
+    "error" in data &&
+    typeof (data as { error: unknown }).error === "string"
+      ? (data as { error: string }).error
+      : `Request failed (${res.status})`;
+  throw new Error(message);
 }
 
 async function parseJson<T>(res: Response): Promise<T> {
@@ -100,20 +144,242 @@ async function parseJson<T>(res: Response): Promise<T> {
   return data as T;
 }
 
-/** Explicit user-triggered assist call — never auto-fire. */
+/** Cautious JSON task extraction — never throws; empty on failure. */
+export function parseTaskSuggestions(
+  text: string,
+): ProjectAssistTaskSuggestion[] {
+  const suggestions: ProjectAssistTaskSuggestion[] = [];
+  const seen = new Set<string>();
+
+  function pushTitle(raw: string) {
+    const title = raw
+      .replace(/^[\s\-*•\d.]+/, "")
+      .trim()
+      .slice(0, 500);
+    if (title.length < 1) return;
+    const key = title.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    suggestions.push({ title });
+  }
+
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const jsonCandidates: string[] = [];
+  if (fence?.[1]) jsonCandidates.push(fence[1].trim());
+  const brace = text.match(/\{[\s\S]*"tasks"[\s\S]*\}/);
+  if (brace?.[0]) jsonCandidates.push(brace[0]);
+
+  for (const candidate of jsonCandidates) {
+    try {
+      const parsed: unknown = JSON.parse(candidate);
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        Array.isArray((parsed as { tasks?: unknown }).tasks)
+      ) {
+        for (const item of (parsed as { tasks: unknown[] }).tasks) {
+          if (typeof item === "string") pushTitle(item);
+          else if (
+            item &&
+            typeof item === "object" &&
+            typeof (item as { title?: unknown }).title === "string"
+          ) {
+            pushTitle((item as { title: string }).title);
+          }
+        }
+        if (suggestions.length > 0) return suggestions.slice(0, 12);
+      }
+    } catch {
+      /* try next */
+    }
+  }
+
+  return suggestions.slice(0, 12);
+}
+
+function assistBody(input: AssistRequest): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    scope: input.scope,
+    mode: input.mode,
+    stream: Boolean(input.stream),
+  };
+  if (input.projectId) body.projectId = input.projectId;
+  if (input.message != null && input.message !== "") {
+    body.message = input.message;
+  }
+  if (input.history && input.history.length > 0) {
+    body.history = input.history.slice(-AI_ASSIST_HISTORY_LIMIT).map((h) => ({
+      role: h.role,
+      content: String(h.content).slice(0, 800),
+    }));
+  }
+  return body;
+}
+
+/** Explicit user-triggered assist call — never auto-fire. Non-streaming. */
 export async function requestProjectAssist(
   input: ProjectAssistRequest,
 ): Promise<ProjectAssistResponse> {
-  const res = await fetch("/api/ai/project-assist", {
+  return requestAssist({
+    scope: "project",
+    projectId: input.projectId,
+    mode: input.mode,
+    message: input.message,
+    stream: false,
+  });
+}
+
+export async function requestAssist(
+  input: AssistRequest,
+): Promise<ProjectAssistResponse> {
+  const res = await fetch("/api/ai/assist", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      projectId: input.projectId,
-      mode: input.mode,
-      ...(input.message != null && input.message !== ""
-        ? { message: input.message }
-        : {}),
-    }),
+    body: JSON.stringify(assistBody({ ...input, stream: false })),
   });
   return parseJson<ProjectAssistResponse>(res);
+}
+
+function extractSseToken(payload: string): string {
+  const trimmed = payload.trim();
+  if (!trimmed || trimmed === "[DONE]") return "";
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (typeof parsed === "string") return parsed;
+    if (parsed && typeof parsed === "object") {
+      const r = parsed as Record<string, unknown>;
+      if (typeof r.response === "string") return r.response;
+      if (typeof r.text === "string") return r.text;
+      if (typeof r.token === "string") return r.token;
+      if (
+        Array.isArray(r.choices) &&
+        r.choices[0] &&
+        typeof r.choices[0] === "object"
+      ) {
+        const choice = r.choices[0] as {
+          delta?: { content?: unknown };
+          message?: { content?: unknown };
+          text?: unknown;
+        };
+        const delta = choice.delta?.content;
+        if (typeof delta === "string") return delta;
+        const content = choice.message?.content;
+        if (typeof content === "string") return content;
+        if (typeof choice.text === "string") return choice.text;
+      }
+    }
+  } catch {
+    /* plain text chunk */
+    return trimmed;
+  }
+  return "";
+}
+
+/**
+ * Stream assist tokens via SSE. Falls back to JSON if the worker returns JSON.
+ * Callers should show "✦ Thinking…" immediately before invoking.
+ */
+export async function streamAssist(
+  input: AssistRequest,
+  opts: {
+    onToken: (chunk: string) => void;
+    signal?: AbortSignal;
+  },
+): Promise<ProjectAssistResponse> {
+  const res = await fetch("/api/ai/assist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+    body: JSON.stringify(assistBody({ ...input, stream: true })),
+    signal: opts.signal,
+  });
+
+  if (!res.ok) {
+    await parseJsonError(res);
+  }
+
+  const ct = (res.headers.get("content-type") ?? "").toLowerCase();
+  if (!ct.includes("text/event-stream") || !res.body) {
+    const data = await parseJson<ProjectAssistResponse>(res);
+    if (data.text) opts.onToken(data.text);
+    return data;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let full = "";
+  let unavailable = false;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const parts = buffer.split("\n");
+    buffer = parts.pop() ?? "";
+    for (const rawLine of parts) {
+      const line = rawLine.replace(/\r$/, "");
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trimStart();
+      if (payload === "[DONE]") continue;
+      try {
+        const parsed: unknown = JSON.parse(payload);
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          (parsed as { unavailable?: unknown }).unavailable === true
+        ) {
+          unavailable = true;
+          const text =
+            typeof (parsed as { text?: unknown }).text === "string"
+              ? (parsed as { text: string }).text
+              : "";
+          if (text) {
+            full += text;
+            opts.onToken(text);
+          }
+          continue;
+        }
+      } catch {
+        /* not a control object */
+      }
+      const token = extractSseToken(payload);
+      if (token) {
+        full += token;
+        opts.onToken(token);
+      }
+    }
+  }
+
+  if (buffer.trim().startsWith("data:")) {
+    const payload = buffer.trim().slice(5).trimStart();
+    const token = extractSseToken(payload);
+    if (token) {
+      full += token;
+      opts.onToken(token);
+    }
+  }
+
+  const text = full.trim();
+  if (!text) {
+    return {
+      mode: input.mode,
+      text: "AI Assist is temporarily unavailable. Your projects and data are fine — try again in a bit, or continue without AI.",
+      unavailable: true,
+      scope: input.scope,
+    };
+  }
+
+  const response: ProjectAssistResponse = {
+    mode: input.mode,
+    text,
+    unavailable: unavailable || undefined,
+    scope: input.scope,
+  };
+  if (input.mode === "tasks") {
+    const taskSuggestions = parseTaskSuggestions(text);
+    if (taskSuggestions.length > 0) {
+      response.taskSuggestions = taskSuggestions;
+    }
+  }
+  return response;
 }

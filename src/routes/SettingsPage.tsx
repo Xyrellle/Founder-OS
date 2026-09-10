@@ -143,8 +143,8 @@ export default function SettingsPage() {
                   Show AI Assist
                 </div>
                 <p id={aiDescId} className="settings-row-desc muted">
-                  Optional ✦ helper on project pages. Off hides entry points.
-                  Never runs until you click. Saved on this device.
+                  Optional ✦ helper in the top bar and on project pages. Off
+                  hides both. Never runs until you click. Saved on this device.
                 </p>
               </div>
               <PremiumSwitch

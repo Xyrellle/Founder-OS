@@ -14,7 +14,7 @@ import {
 import { parseIncludeArchive } from "../src/lib/archive";
 import { buildDashboardPayload } from "../src/lib/dashboard";
 import { parseSearchParams } from "../src/lib/search";
-import { handleProjectAssist } from "./ai/projectAssist";
+import { handleAssist } from "./ai/projectAssist";
 import { handleProjects } from "./routes/projects";
 import { handleProfileAvatar } from "./routes/media";
 import type { TaskStatus } from "../src/lib/constants";
@@ -47,8 +47,12 @@ export default {
       return handleProfileAvatar(request, env);
     }
 
-    if (parts[0] === "ai" && parts[1] === "project-assist" && parts.length === 2) {
-      return handleProjectAssist(request, env);
+    if (
+      parts[0] === "ai" &&
+      parts.length === 2 &&
+      (parts[1] === "assist" || parts[1] === "project-assist")
+    ) {
+      return handleAssist(request, env);
     }
 
     if (parts[0] === "projects") {

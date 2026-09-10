@@ -23,6 +23,7 @@ import SettingsPage from "./routes/SettingsPage";
 import TasksPage from "./routes/TasksPage";
 import ThemeToggle from "./components/ThemeToggle";
 import IdentityMenu from "./components/IdentityMenu";
+import AiAssistProvider, { useAiAssist } from "./components/AiAssistProvider";
 import ProfilePage from "./routes/ProfilePage";
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -179,6 +180,25 @@ function AppSidebar() {
   );
 }
 
+function TopbarAiButton() {
+  const { aiPref, openAssist } = useAiAssist();
+  if (aiPref !== "on") return null;
+  return (
+    <button
+      type="button"
+      className="topbar-ai-btn ai-assist-entry"
+      onClick={() => openAssist()}
+      aria-label="AI Assist"
+      title="AI Assist"
+    >
+      <span className="ai-assist-spark" aria-hidden="true">
+        ✦
+      </span>
+      <span className="topbar-ai-label">AI</span>
+    </button>
+  );
+}
+
 function TopUtilityBar() {
   const navigate = useNavigate();
   const hint = shortcutHint();
@@ -211,6 +231,7 @@ function TopUtilityBar() {
         </time>
         <span className="topbar-divider" aria-hidden="true" />
         <ThemeToggle />
+        <TopbarAiButton />
         <IdentityMenu />
       </div>
     </header>
@@ -272,26 +293,28 @@ export default function App() {
       {/* Main landscape atmosphere: .app-shell::before/::after (Reference C) */}
       <AppSidebar />
       <div className="app-frame">
-        <MobileTopNav />
-        <TopUtilityBar />
-        <SearchShortcut />
-        <main className="main">
-          <div className="main-inner">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/projects" element={<ProjectsPage />} />
-              <Route path="/projects/new" element={<NewProjectPage />} />
-              <Route path="/projects/:id" element={<ProjectPage />} />
-              {/* Compatibility routes — not in primary nav */}
-              <Route path="/tasks" element={<TasksPage />} />
-              <Route path="/notes" element={<NotesPage />} />
-              <Route path="/resume" element={<ResumeCenterPage />} />
-              <Route path="/search" element={<SearchPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-            </Routes>
-          </div>
-        </main>
+        <AiAssistProvider>
+          <MobileTopNav />
+          <TopUtilityBar />
+          <SearchShortcut />
+          <main className="main">
+            <div className="main-inner">
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/projects" element={<ProjectsPage />} />
+                <Route path="/projects/new" element={<NewProjectPage />} />
+                <Route path="/projects/:id" element={<ProjectPage />} />
+                {/* Compatibility routes — not in primary nav */}
+                <Route path="/tasks" element={<TasksPage />} />
+                <Route path="/notes" element={<NotesPage />} />
+                <Route path="/resume" element={<ResumeCenterPage />} />
+                <Route path="/search" element={<SearchPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+              </Routes>
+            </div>
+          </main>
+        </AiAssistProvider>
       </div>
     </div>
   );

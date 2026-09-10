@@ -202,6 +202,33 @@ export async function countOpenTasks(
   return Number(row?.n ?? 0);
 }
 
+/** Cheap OPEN task counts keyed by project_id (single GROUP BY). */
+export async function countOpenTasksByProject(
+  db: D1Database,
+  opts?: { includeArchive?: boolean },
+): Promise<Map<string, number>> {
+  const includeArchive = opts?.includeArchive ?? false;
+  const archiveClause = includeArchive
+    ? ""
+    : ` AND EXISTS (
+         SELECT 1 FROM projects p
+         WHERE p.id = tasks.project_id AND ${sqlExcludeArchivedProjects("p")}
+       )`;
+  const { results } = await db
+    .prepare(
+      `SELECT project_id, COUNT(*) AS n
+       FROM tasks
+       WHERE status = 'OPEN'${archiveClause}
+       GROUP BY project_id`,
+    )
+    .all<{ project_id: string; n: number }>();
+  const map = new Map<string, number>();
+  for (const row of results ?? []) {
+    map.set(row.project_id, Number(row.n ?? 0));
+  }
+  return map;
+}
+
 /**
  * List OPEN tasks across projects with project name.
  * Additive aggregate over existing tables only.

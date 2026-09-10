@@ -5762,6 +5762,98 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
     0 6px 14px rgba(45, 60, 52, 0.06);
 }
 
+
+.topbar-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  min-width: 2.4rem;
+  height: 2.4rem;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.topbar-ai-btn:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.topbar-ai-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.topbar-ai-label {
+  line-height: 1;
+}
+
+.ai-assist-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.ai-assist-context-line {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.ai-assist-picker {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.ai-assist-picker-select {
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2, var(--bg-elevated));
+  color: var(--text);
+  padding: 0.5rem 0.65rem;
+  font: inherit;
+}
+
+.ai-assist-ask-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ai-assist-live {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.ai-assist-card-streaming {
+  border-style: dashed;
+}
+
+@media (max-width: 640px) {
+  .topbar-ai-label {
+    display: none;
+  }
+
+  .topbar-ai-btn {
+    width: 2.4rem;
+    padding: 0;
+  }
+}
+
 /* —— AI Assist (optional emerald sparkle) —— */
 
 .ai-assist-entry {
