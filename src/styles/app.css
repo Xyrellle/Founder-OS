@@ -4487,11 +4487,18 @@ textarea {
 }
 
 
-/* Home panels: translucent glass that hugs content */
+/* Home panels: translucent glass that hugs content HEIGHT */
 .home-section.glass-panel {
   min-height: 0;
   height: auto;
-  align-self: start;
+}
+
+/* Full dashboard width for Projects + Resume later outer sections */
+.home-section.glass-panel.home-section-projects,
+.home-section.glass-panel.home-section-resume {
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
 }
 
 .home-section-projects {
@@ -4503,6 +4510,8 @@ textarea {
 .home-section-updates {
   background: rgba(10, 14, 12, 0.32);
   padding: 0.7rem 0.85rem 0.65rem;
+  /* Keep content-height hug inside home-split; width comes from grid tracks */
+  align-self: start;
 }
 
 .home-section-resume {
