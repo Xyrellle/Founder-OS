@@ -33,6 +33,7 @@ import {
   readJson,
   validationError,
 } from "./http";
+import { handleProjectIcon } from "./media";
 
 async function ensureProject(
   env: Env,
@@ -76,6 +77,10 @@ export async function handleProjects(
       return Response.json({ project }, { status: 201 });
     }
     return methodNotAllowed();
+  }
+
+  if (resource === "icon" && !resourceId) {
+    return handleProjectIcon(request, env, id);
   }
 
   if (!resource) {

@@ -86,6 +86,7 @@ export type ProjectDTO = {
   updated_at: string;
   paused_at: string | null;
   closed_at: string | null;
+  icon_object_key: string | null;
 };
 
 export const createDecisionSchema = z.object({
@@ -299,6 +300,7 @@ export type FounderProfileDTO = {
   display_name: string;
   role_title: string;
   short_bio: string;
+  avatar_object_key: string | null;
   created_at: string;
   updated_at: string;
 };

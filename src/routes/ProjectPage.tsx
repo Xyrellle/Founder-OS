@@ -11,6 +11,7 @@ import ResumeModal from "../components/ResumeModal";
 import TasksPanel from "../components/TasksPanel";
 import IconActionButton from "../components/IconActionButton";
 import StatusPill from "../components/StatusPill";
+import ProjectIcon from "../components/ProjectIcon";
 import {
   IconArrowLeft,
   IconCheckCircle,
@@ -305,7 +306,10 @@ export default function ProjectPage() {
     <>
       <div className="page-header project-page-header">
         <div className="project-page-header-main">
-          <h1>{project.name}</h1>
+          <div className="project-page-title-row">
+            <ProjectIcon project={project} size="lg" />
+            <h1>{project.name}</h1>
+          </div>
           {project.short_description.trim() ? (
             <p className="page-subtitle project-short-desc">
               {project.short_description.trim()}
@@ -514,6 +518,8 @@ export default function ProjectPage() {
               <ProjectForm
                 key={project.updated_at}
                 initial={project}
+                projectId={project.id}
+                onProjectMediaChange={(next) => setProject(next)}
                 submitLabel="Save changes"
                 onSubmit={handleSubmit}
                 onCancel={() => setEditing(false)}

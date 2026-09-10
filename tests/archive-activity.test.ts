@@ -32,6 +32,7 @@ function project(
     updated_at: "2026-01-02T00:00:00.000Z",
     paused_at: null,
     closed_at: null,
+  icon_object_key: null,
     ...partial,
   };
 }

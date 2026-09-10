@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { fetchFounderProfile, updateFounderProfile } from "../lib/api";
+import { profileAvatarUrl } from "../lib/mediaUpload";
 import type {
   FounderProfileDTO,
   UpdateFounderProfileInput,
@@ -17,6 +18,8 @@ type FounderProfileContextValue = {
   profile: FounderProfileDTO | null;
   loading: boolean;
   error: string | null;
+  /** Cache-busted avatar URL when an object key exists; otherwise null. */
+  avatarSrc: string | null;
   refresh: () => Promise<void>;
   save: (input: UpdateFounderProfileInput) => Promise<FounderProfileDTO>;
   setProfile: (profile: FounderProfileDTO) => void;
@@ -31,6 +34,7 @@ const FALLBACK: FounderProfileDTO = {
   display_name: "Founder",
   role_title: "Founder",
   short_bio: "",
+  avatar_object_key: null,
   created_at: "",
   updated_at: "",
 };
@@ -64,16 +68,22 @@ export function FounderProfileProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
+  const avatarSrc = useMemo(() => {
+    if (!profile?.avatar_object_key) return null;
+    return profileAvatarUrl(profile.updated_at);
+  }, [profile?.avatar_object_key, profile?.updated_at]);
+
   const value = useMemo(
     () => ({
       profile,
       loading,
       error,
+      avatarSrc,
       refresh,
       save,
       setProfile,
     }),
-    [profile, loading, error, refresh, save],
+    [profile, loading, error, avatarSrc, refresh, save],
   );
 
   return (

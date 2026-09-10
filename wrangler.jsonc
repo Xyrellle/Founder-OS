@@ -15,6 +15,12 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "founder-os-media"
+    }
+  ],
   "vars": {
     "FOUNDER_OS_DEV_AUTH_BYPASS": "0"
   }

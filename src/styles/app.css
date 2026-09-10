@@ -218,7 +218,7 @@
   gap: 0.9rem;
   padding: 0.95rem 0.7rem;
   border-radius: var(--radius-xl);
-  border: 1px solid rgba(52, 211, 153, 0.28);
+  border: 1px solid transparent;
   /* Reference B portrait: cover + center bottom; dark top → lighter bottom */
   background:
     linear-gradient(
@@ -448,9 +448,15 @@
   flex: 0 1 640px;
   margin: 0;
   margin-right: auto;
+  /* Shared geometry — theme selectors must not override these */
+  height: 2.75rem;
+  min-height: 2.75rem;
   padding: 0.62rem 0.85rem 0.62rem 1rem;
+  font-size: 0.9rem;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--search-edge);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--search-edge);
   background: var(--search-inner);
   color: var(--text-muted);
   cursor: pointer;
@@ -464,6 +470,7 @@
     background var(--transition-fast),
     color var(--transition-fast),
     box-shadow var(--transition-fast);
+  box-sizing: border-box;
 }
 
 .topbar-search-glow {
@@ -4633,7 +4640,9 @@ textarea {
 
   .topbar-search {
     min-width: 0;
-    padding: 0.5rem 0.7rem;
+    /* Keep height/font parity with dark/light; only tighten horizontal pad */
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
   }
 
   .topbar-trailing {
@@ -4810,9 +4819,7 @@ textarea {
 }
 
 [data-theme="light"] .topbar-search {
-  flex: 0 1 420px;
-  width: min(100%, 420px);
-  max-width: 480px;
+  /* Dimensions shared with dark — theme only colors/shadows/glow */
   background: var(--search-inner);
   border-color: var(--search-edge);
   backdrop-filter: blur(14px) saturate(1.2);
@@ -5062,11 +5069,6 @@ textarea {
     background: var(--glass-bg-strong);
   }
 
-  [data-theme="light"] .topbar-search {
-    flex: 1 1 auto;
-    width: min(100%, 100%);
-    max-width: none;
-  }
 }
 
 /* —— Founder avatar (initials + emerald ring glow) —— */
@@ -5431,4 +5433,320 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   .identity-dropdown {
     right: -0.25rem;
   }
+}
+
+
+/* —— Settings preference center (compact 2-col glass cards) —— */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+  max-width: 56rem;
+}
+
+.settings-card {
+  padding: 1.05rem 1.15rem;
+  margin: 0;
+}
+
+.settings-card h2 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+}
+
+.settings-card--account {
+  grid-column: 1 / -1;
+  max-width: 28rem;
+}
+
+.settings-profile-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.settings-profile-name {
+  font-weight: 650;
+  color: var(--text);
+}
+
+.settings-profile-role {
+  font-size: 0.8rem;
+  margin-top: 0.1rem;
+}
+
+.settings-logout-btn,
+.identity-dropdown-item--logout {
+  color: color-mix(in srgb, var(--text-muted) 82%, var(--danger));
+}
+
+.settings-logout-btn {
+  margin-top: 0.35rem;
+  border-color: color-mix(in srgb, var(--border) 70%, var(--danger));
+  background: transparent;
+}
+
+.settings-logout-btn:hover,
+.identity-dropdown-item--logout:hover,
+.identity-dropdown-item--logout:focus-visible {
+  color: color-mix(in srgb, var(--danger) 75%, var(--text));
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+}
+
+@media (max-width: 390px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .settings-card--account {
+    max-width: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* —— Sidebar neon emerald perimeter (conic + mask) —— */
+.sidebar-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 2;
+  background: conic-gradient(
+    from var(--sidebar-neon-angle, 0deg),
+    #004d3d 0%,
+    #00a878 18%,
+    #6ee7b7 36%,
+    #00a878 54%,
+    #004d3d 72%,
+    #00a878 88%,
+    #004d3d 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.92;
+  animation: sidebar-neon-spin 12s linear infinite;
+  box-shadow:
+    0 0 18px rgba(0, 168, 120, 0.18),
+    0 0 36px rgba(110, 231, 183, 0.08);
+}
+
+@property --sidebar-neon-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes sidebar-neon-spin {
+  to {
+    --sidebar-neon-angle: 360deg;
+  }
+}
+
+[data-theme="light"] .sidebar-panel::before {
+  background: conic-gradient(
+    from var(--sidebar-neon-angle, 0deg),
+    rgba(55, 115, 90, 0.55) 0%,
+    rgba(0, 168, 120, 0.7) 22%,
+    rgba(110, 231, 183, 0.55) 44%,
+    rgba(0, 168, 120, 0.65) 66%,
+    rgba(55, 115, 90, 0.5) 100%
+  );
+  opacity: 0.72;
+  box-shadow:
+    0 0 12px rgba(5, 150, 105, 0.12),
+    0 0 22px rgba(16, 185, 129, 0.06);
+  animation-duration: 14s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-panel::before {
+    animation: none;
+    --sidebar-neon-angle: 35deg;
+  }
+}
+
+/* —— Founder avatar photo —— */
+.founder-avatar-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.profile-hero-avatar-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+}
+
+.profile-photo-btn {
+  cursor: pointer;
+}
+
+/* —— Project icons (glass / emerald) —— */
+.project-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      rgba(8, 14, 11, 0.72)
+    );
+  color: var(--accent-soft);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 1px color-mix(in srgb, #00a878 18%, transparent),
+    0 0 14px color-mix(in srgb, #6ee7b7 10%, transparent);
+  overflow: hidden;
+}
+
+.project-icon--sm {
+  width: 2.65rem; /* ~42px */
+  height: 2.65rem;
+}
+
+.project-icon--md {
+  width: 3rem;
+  height: 3rem;
+}
+
+.project-icon--lg {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.project-icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.project-icon-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.project-icon-fallback svg {
+  width: 55%;
+  height: 55%;
+}
+
+.project-icon-sr-initials {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.project-icon.is-ring {
+  color: var(--accent-soft);
+  background: linear-gradient(
+    145deg,
+    rgba(16, 185, 129, 0.22),
+    rgba(6, 12, 10, 0.85)
+  );
+  border-color: color-mix(in srgb, #6ee7b7 45%, transparent);
+}
+
+.dashboard-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.dashboard-row-icon {
+  flex-shrink: 0;
+  padding-top: 0.1rem;
+}
+
+.dashboard-row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.project-page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.project-page-title-row h1 {
+  margin: 0;
+  min-width: 0;
+}
+
+.project-icon-field .field-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.project-icon-editor {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.project-icon-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+[data-theme="light"] .project-icon {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(5, 150, 105, 0.12),
+      rgba(210, 214, 207, 0.55)
+    );
+  border-color: rgba(55, 115, 90, 0.34);
+  color: #047857;
+  box-shadow:
+    inset 0 1px 0 var(--inset-highlight),
+    0 0 0 1px rgba(55, 115, 90, 0.1),
+    0 6px 14px rgba(45, 60, 52, 0.06);
 }

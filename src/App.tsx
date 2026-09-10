@@ -11,7 +11,6 @@ import {
   IconHome,
   IconProjects,
   IconSearch,
-  IconSettings,
 } from "./components/NavIcons";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
@@ -127,13 +126,6 @@ function AppSidebar() {
         title: "Search projects, tasks, notes, updates",
         match: (p) => p === "/search" || p.startsWith("/search/"),
       },
-      {
-        to: "/settings",
-        label: "Settings",
-        icon: <IconSettings />,
-        title: "Appearance and data",
-        match: (p) => p === "/settings" || p.startsWith("/settings/"),
-      },
     ],
     [],
   );
@@ -231,8 +223,6 @@ function MobileTopNav() {
     pathname === "/projects" || pathname.startsWith("/projects/");
   const homeActive = pathname === "/";
   const searchActive = pathname === "/search" || pathname.startsWith("/search/");
-  const settingsActive =
-    pathname === "/settings" || pathname.startsWith("/settings/");
 
   return (
     <header className="mobile-top-nav">
@@ -268,15 +258,6 @@ function MobileTopNav() {
               aria-current={searchActive ? "page" : undefined}
             >
               Search
-            </NavLink>
-          </li>
-          <li>
-            <NavLink
-              to="/settings"
-              className={settingsActive ? "active" : undefined}
-              aria-current={settingsActive ? "page" : undefined}
-            >
-              Settings
             </NavLink>
           </li>
         </ul>

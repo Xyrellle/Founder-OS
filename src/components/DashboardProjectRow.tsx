@@ -6,6 +6,7 @@ import {
 import { PRIORITY_LABELS } from "../lib/constants";
 import type { ProjectDTO } from "../lib/validation";
 import Badge from "./Badge";
+import ProjectIcon from "./ProjectIcon";
 
 type DashboardProjectRowProps = {
   project: ProjectDTO;
@@ -37,6 +38,9 @@ export default function DashboardProjectRow({
         p.needs_attention ? " needs-attention" : ""
       }`}
     >
+      <div className="dashboard-row-icon">
+        <ProjectIcon project={p} size="sm" />
+      </div>
       <div className="dashboard-row-main">
         <div className="dashboard-row-top">
           <span

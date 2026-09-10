@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import {
   LIFECYCLE_LABELS,
   LIFECYCLE_STATES,
@@ -9,6 +9,9 @@ import {
 } from "../lib/constants";
 import { CREATE_PROJECT_DEFAULTS } from "../lib/projectLibrary";
 import type { ProjectDTO } from "../lib/validation";
+import { deleteProjectIcon, uploadProjectIcon } from "../lib/api";
+import { prepareImageForUpload } from "../lib/mediaUpload";
+import ProjectIcon from "./ProjectIcon";
 
 export type ProjectFormValues = {
   name: string;
@@ -32,6 +35,10 @@ type ProjectFormProps = {
   onPauseIntent?: () => void;
   lifecycleLocked?: boolean;
   mode?: "create" | "edit";
+  /** Required for PROJECT ICON upload/remove in edit mode. */
+  projectId?: string;
+  /** Called after icon upload/remove so parent can refresh project state. */
+  onProjectMediaChange?: (project: ProjectDTO) => void;
 };
 
 const CREATE_STATUS_OPTIONS: LifecycleState[] = [
@@ -72,6 +79,8 @@ export default function ProjectForm({
   onPauseIntent,
   lifecycleLocked = false,
   mode = "edit",
+  projectId,
+  onProjectMediaChange,
 }: ProjectFormProps) {
   const [values, setValues] = useState<ProjectFormValues>(() =>
     toValues(initial, mode),
@@ -81,6 +90,14 @@ export default function ProjectForm({
     Partial<Record<keyof ProjectFormValues, string>>
   >({});
   const [saving, setSaving] = useState(false);
+  const [iconBusy, setIconBusy] = useState(false);
+  const [iconProject, setIconProject] = useState<ProjectDTO | null>(() =>
+    initial && "id" in initial && typeof initial.id === "string"
+      ? (initial as ProjectDTO)
+      : null,
+  );
+  const iconInputRef = useRef<HTMLInputElement | null>(null);
+  const iconFieldId = useId();
   const isCreate = mode === "create";
 
   const lifecycleOptions = isCreate
@@ -367,6 +384,79 @@ export default function ProjectForm({
       ) : (
         moreOptionsFields
       )}
+
+
+      {!isCreate && projectId && iconProject ? (
+        <div className="form-row project-icon-field">
+          <span className="field-label" id={iconFieldId}>
+            Project icon
+          </span>
+          <div className="project-icon-editor" aria-labelledby={iconFieldId}>
+            <ProjectIcon project={iconProject} size="md" />
+            <div className="project-icon-editor-actions">
+              <input
+                ref={iconInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                id={`${iconFieldId}-file`}
+                disabled={saving || iconBusy}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setIconBusy(true);
+                  setError(null);
+                  try {
+                    const blob = await prepareImageForUpload(file);
+                    const next = await uploadProjectIcon(projectId, blob);
+                    setIconProject(next);
+                    onProjectMediaChange?.(next);
+                  } catch (err) {
+                    setError(
+                      err instanceof Error ? err.message : "Icon upload failed",
+                    );
+                  } finally {
+                    setIconBusy(false);
+                    if (iconInputRef.current) iconInputRef.current.value = "";
+                  }
+                }}
+              />
+              <label
+                htmlFor={`${iconFieldId}-file`}
+                className="btn btn-sm"
+              >
+                {iconBusy ? "Working…" : iconProject.icon_object_key ? "Change" : "Upload"}
+              </label>
+              {iconProject.icon_object_key ? (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={saving || iconBusy}
+                  onClick={async () => {
+                    setIconBusy(true);
+                    setError(null);
+                    try {
+                      const next = await deleteProjectIcon(projectId);
+                      setIconProject(next);
+                      onProjectMediaChange?.(next);
+                    } catch (err) {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : "Icon remove failed",
+                      );
+                    } finally {
+                      setIconBusy(false);
+                    }
+                  }}
+                >
+                  Remove
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={saving}>

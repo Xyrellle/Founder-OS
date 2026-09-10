@@ -17,6 +17,7 @@ const profile: FounderProfileDTO = {
   display_name: "Glyn Ramirez",
   role_title: "Founder",
   short_bio: "Building in private.",
+  avatar_object_key: null,
   created_at: "2026-09-10T00:00:00.000Z",
   updated_at: "2026-09-10T00:00:00.000Z",
 };
@@ -37,6 +38,7 @@ const project: ProjectDTO = {
   updated_at: "2026-09-09T00:00:00.000Z",
   paused_at: null,
   closed_at: null,
+  icon_object_key: null,
 };
 
 describe("founderInitials", () => {

@@ -4,8 +4,13 @@ import FounderAvatar from "./FounderAvatar";
 import { useFounderProfile } from "./FounderProfileProvider";
 import { timeGreeting } from "../lib/founderProfile";
 
+/** Official Cloudflare Access logout — navigate to Access logout path. */
+export function logoutViaAccess(): void {
+  window.location.assign("/cdn-cgi/access/logout");
+}
+
 export default function IdentityMenu() {
-  const { profile } = useFounderProfile();
+  const { profile, avatarSrc } = useFounderProfile();
   const displayName = profile?.display_name?.trim() || "Founder";
   const roleTitle = profile?.role_title?.trim() || "";
   const [open, setOpen] = useState(false);
@@ -56,7 +61,7 @@ export default function IdentityMenu() {
         title={displayName}
         onClick={() => setOpen((v) => !v)}
       >
-        <FounderAvatar displayName={displayName} size="sm" />
+        <FounderAvatar displayName={displayName} src={avatarSrc} size="sm" />
         <span className="topbar-identity-text">
           <span className="topbar-greet">{greeting},</span>{" "}
           <strong>{displayName}</strong>
@@ -71,7 +76,7 @@ export default function IdentityMenu() {
           aria-label="Founder identity"
         >
           <div className="identity-dropdown-head" role="presentation">
-            <FounderAvatar displayName={displayName} size="md" />
+            <FounderAvatar displayName={displayName} src={avatarSrc} size="md" />
             <div className="identity-dropdown-meta">
               <div className="identity-dropdown-name">{displayName}</div>
               <div className="identity-dropdown-role muted">
@@ -95,6 +100,18 @@ export default function IdentityMenu() {
             onClick={() => go("/settings")}
           >
             Settings
+          </button>
+          <div className="identity-dropdown-divider" role="separator" />
+          <button
+            type="button"
+            className="identity-dropdown-item identity-dropdown-item--logout"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              logoutViaAccess();
+            }}
+          >
+            Log out
           </button>
         </div>
       ) : null}

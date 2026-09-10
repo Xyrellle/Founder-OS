@@ -1,16 +1,24 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import FounderAvatar from "../components/FounderAvatar";
 import { useFounderProfile } from "../components/FounderProfileProvider";
+import {
+  deleteProfileAvatar,
+  uploadProfileAvatar,
+} from "../lib/api";
+import { prepareImageForUpload } from "../lib/mediaUpload";
 
 export default function ProfilePage() {
-  const { profile, loading, error, save } = useFounderProfile();
+  const { profile, loading, error, save, setProfile, avatarSrc } =
+    useFounderProfile();
   const [editing, setEditing] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [roleTitle, setRoleTitle] = useState("");
   const [shortBio, setShortBio] = useState("");
   const [saving, setSaving] = useState(false);
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const formId = useId();
 
   useEffect(() => {
@@ -64,15 +72,73 @@ export default function ProfilePage() {
     }
   }
 
+  async function onPickPhoto(file: File | null) {
+    if (!file) return;
+    setMediaBusy(true);
+    setFormError(null);
+    try {
+      const blob = await prepareImageForUpload(file);
+      const next = await uploadProfileAvatar(blob);
+      setProfile(next);
+      setSavedFlash(true);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setMediaBusy(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function onRemovePhoto() {
+    setMediaBusy(true);
+    setFormError(null);
+    try {
+      const next = await deleteProfileAvatar();
+      setProfile(next);
+      setSavedFlash(true);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Remove failed");
+    } finally {
+      setMediaBusy(false);
+    }
+  }
+
   const name = profile?.display_name?.trim() || "Founder";
   const role = profile?.role_title?.trim() || "";
   const bio = profile?.short_bio?.trim() || "";
+  const hasPhoto = Boolean(profile?.avatar_object_key);
 
   return (
     <div className="profile-page">
       <section className="profile-hero glass-panel" aria-labelledby="profile-hero-title">
         <div className="profile-hero-main">
-          <FounderAvatar displayName={name} size="lg" />
+          <div className="profile-hero-avatar-block">
+            <FounderAvatar displayName={name} src={avatarSrc} size="lg" />
+            <div className="profile-photo-actions">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                id={`${formId}-photo`}
+                disabled={mediaBusy}
+                onChange={(e) => void onPickPhoto(e.target.files?.[0] ?? null)}
+              />
+              <label htmlFor={`${formId}-photo`} className="btn btn-sm profile-photo-btn">
+                {mediaBusy ? "Working…" : hasPhoto ? "Replace" : "Upload"}
+              </label>
+              {hasPhoto ? (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={mediaBusy}
+                  onClick={() => void onRemovePhoto()}
+                >
+                  Remove
+                </button>
+              ) : null}
+            </div>
+          </div>
           <div className="profile-hero-copy">
             <p className="profile-kicker">PRIVATE FOUNDER PROFILE</p>
             <h1 id="profile-hero-title" className="profile-hero-name">
@@ -102,6 +168,7 @@ export default function ProfilePage() {
         <p className="muted">Loading profile…</p>
       ) : null}
       {error && !profile ? <div className="error-banner">{error}</div> : null}
+      {formError ? <div className="error-banner">{formError}</div> : null}
 
       {!editing ? (
         <section className="card panel-card profile-details" aria-label="Profile details">
@@ -116,7 +183,7 @@ export default function ProfilePage() {
               <dd>{role || "—"}</dd>
             </div>
             <div>
-              <dt>Bio</dt>
+              <dt>About me</dt>
               <dd className="profile-kv-bio">{bio || "—"}</dd>
             </div>
           </dl>
@@ -126,7 +193,6 @@ export default function ProfilePage() {
           <h2 className="profile-section-title" id={`${formId}-title`}>
             Edit profile
           </h2>
-          {formError ? <div className="error-banner">{formError}</div> : null}
           <form className="form-grid profile-form" onSubmit={(e) => void onSubmit(e)}>
             <label className="field">
               <span className="field-label">Call you</span>
@@ -160,7 +226,7 @@ export default function ProfilePage() {
               </span>
             </label>
             <label className="field">
-              <span className="field-label">Bio</span>
+              <span className="field-label">About me / Bio</span>
               <textarea
                 className="input textarea"
                 name="short_bio"

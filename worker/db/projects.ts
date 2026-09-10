@@ -25,6 +25,7 @@ export type ProjectRow = {
   updated_at: string;
   paused_at: string | null;
   closed_at: string | null;
+  icon_object_key: string | null;
 };
 
 export function rowToProject(row: ProjectRow): ProjectDTO {
@@ -44,6 +45,7 @@ export function rowToProject(row: ProjectRow): ProjectDTO {
     updated_at: row.updated_at,
     paused_at: row.paused_at,
     closed_at: row.closed_at,
+    icon_object_key: row.icon_object_key ?? null,
   };
 }
 

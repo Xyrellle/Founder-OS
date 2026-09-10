@@ -10,6 +10,7 @@ export type FounderProfileRow = {
   display_name: string;
   role_title: string;
   short_bio: string;
+  avatar_object_key: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -20,6 +21,7 @@ export function rowToFounderProfile(row: FounderProfileRow): FounderProfileDTO {
     display_name: row.display_name,
     role_title: row.role_title,
     short_bio: row.short_bio,
+    avatar_object_key: row.avatar_object_key ?? null,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -30,6 +32,7 @@ const DEFAULT_PROFILE: FounderProfileDTO = {
   display_name: "Founder",
   role_title: "Founder",
   short_bio: "",
+  avatar_object_key: null,
   created_at: "2026-09-10T00:00:00.000Z",
   updated_at: "2026-09-10T00:00:00.000Z",
 };

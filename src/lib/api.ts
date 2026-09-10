@@ -463,3 +463,50 @@ export async function updateFounderProfile(
   const data = await parseJson<{ profile: FounderProfileDTO }>(res);
   return data.profile;
 }
+
+
+export async function uploadProfileAvatar(blob: Blob): Promise<FounderProfileDTO> {
+  const form = new FormData();
+  const type = blob.type || "image/webp";
+  const ext =
+    type === "image/png" ? "png" : type === "image/jpeg" ? "jpg" : "webp";
+  form.append("file", blob, `avatar.${ext}`);
+  const res = await fetch("/api/media/profile-avatar", {
+    method: "PUT",
+    body: form,
+  });
+  const data = await parseJson<{ profile: FounderProfileDTO }>(res);
+  return data.profile;
+}
+
+export async function deleteProfileAvatar(): Promise<FounderProfileDTO> {
+  const res = await fetch("/api/media/profile-avatar", { method: "DELETE" });
+  const data = await parseJson<{ profile: FounderProfileDTO }>(res);
+  return data.profile;
+}
+
+export async function uploadProjectIcon(
+  projectId: string,
+  blob: Blob,
+): Promise<ProjectDTO> {
+  const form = new FormData();
+  const type = blob.type || "image/webp";
+  const ext =
+    type === "image/png" ? "png" : type === "image/jpeg" ? "jpg" : "webp";
+  form.append("file", blob, `icon.${ext}`);
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/icon`,
+    { method: "PUT", body: form },
+  );
+  const data = await parseJson<{ project: ProjectDTO }>(res);
+  return data.project;
+}
+
+export async function deleteProjectIcon(projectId: string): Promise<ProjectDTO> {
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/icon`,
+    { method: "DELETE" },
+  );
+  const data = await parseJson<{ project: ProjectDTO }>(res);
+  return data.project;
+}

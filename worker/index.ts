@@ -15,6 +15,7 @@ import { parseIncludeArchive } from "../src/lib/archive";
 import { buildDashboardPayload } from "../src/lib/dashboard";
 import { parseSearchParams } from "../src/lib/search";
 import { handleProjects } from "./routes/projects";
+import { handleProfileAvatar } from "./routes/media";
 import type { TaskStatus } from "../src/lib/constants";
 import { updateFounderProfileSchema } from "../src/lib/validation";
 import { methodNotAllowed, readJson, validationError } from "./routes/http";
@@ -40,6 +41,10 @@ export default {
     const includeArchive = parseIncludeArchive(
       url.searchParams.get("includeArchive"),
     );
+
+    if (parts[0] === "media" && parts[1] === "profile-avatar" && parts.length === 2) {
+      return handleProfileAvatar(request, env);
+    }
 
     if (parts[0] === "projects") {
       return handleProjects(request, env, parts, { includeArchive });
