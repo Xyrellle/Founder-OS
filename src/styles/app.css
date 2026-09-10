@@ -194,10 +194,12 @@
 }
 
 .app-sidebar {
-  position: sticky;
+  /* Desktop rail: fixed — sticky is blocked by .app-shell overflow-x */
+  position: fixed;
   top: 0;
-  align-self: flex-start;
+  left: 0;
   height: 100vh;
+  height: 100dvh;
   width: var(--sidebar-width);
   flex-shrink: 0;
   display: flex;
@@ -414,6 +416,8 @@
   position: relative;
   z-index: 1;
   background: transparent;
+  /* Offset for fixed sidebar rail — flex accounts for margin (token width) */
+  margin-left: var(--sidebar-width);
 }
 
 .mobile-top-nav {
@@ -2103,6 +2107,11 @@ textarea {
 @media (max-width: 1024px) {
   .app-sidebar {
     display: none;
+    position: static; /* do not keep fixed rail on ~390 */
+  }
+
+  .app-frame {
+    margin-left: 0;
   }
 
   .mobile-top-nav {
