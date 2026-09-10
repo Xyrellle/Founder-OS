@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import ActivityFeed from "../components/ActivityFeed";
 import ProjectList from "../components/ProjectList";
-import { fetchDashboard } from "../lib/api";
+import ResumeModal from "../components/ResumeModal";
+import { formatFriendlyDate } from "../lib/activityLabels";
+import { fetchDashboard, resumeProject } from "../lib/api";
 import type { DashboardPayload } from "../lib/dashboard";
 import {
   HOME_ACTIVITY_LIMIT,
@@ -10,6 +12,7 @@ import {
   isEmptyFirstRun,
   statusSignalForProject,
 } from "../lib/dashboard";
+import type { ResumeProjectInput } from "../lib/validation";
 
 function timeGreeting(): string {
   const hour = new Date().getHours();
@@ -108,20 +111,6 @@ function Section({
   );
 }
 
-function formatWhen(iso: string | null): string {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
-  }
-}
-
 function snippet(text: string, max = 140): string {
   const t = text.trim();
   if (!t) return "";
@@ -179,8 +168,21 @@ function FirstRunHome() {
 export default function HomePage() {
   const [dash, setDash] = useState<DashboardPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resumeId, setResumeId] = useState<string | null>(null);
   const greeting = useMemo(() => timeGreeting(), []);
   const dateLabel = useMemo(() => formatDateLabel(), []);
+
+  async function reloadDashboard() {
+    const data = await fetchDashboard({ activityLimit: HOME_ACTIVITY_LIMIT });
+    setDash(data);
+  }
+
+  async function handleResume(input: ResumeProjectInput) {
+    if (!resumeId) return;
+    await resumeProject(resumeId, input);
+    setResumeId(null);
+    await reloadDashboard();
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -293,6 +295,8 @@ export default function HomePage() {
                         const verified =
                           item.latest_checkpoint?.last_verified_state?.trim() ||
                           "";
+                        const savedAt =
+                          item.checkpoint_at ?? item.project.paused_at;
                         return (
                           <li
                             key={item.project.id}
@@ -306,29 +310,33 @@ export default function HomePage() {
                                 {item.project.name}
                               </Link>
                               <span className="muted">
-                                {formatWhen(item.checkpoint_at)}
+                                {savedAt
+                                  ? `Saved ${formatFriendlyDate(savedAt)}`
+                                  : "—"}
                               </span>
                             </div>
-                            {item.checkpoint_context ? (
-                              <p className="muted resume-context">
-                                {snippet(item.checkpoint_context, 120)}
-                              </p>
-                            ) : verified ? (
-                              <p className="resume-verified">
-                                Last verified: {snippet(verified, 100)}
-                              </p>
-                            ) : null}
-                            <div className="project-row-next">
-                              <span className="muted">Next:</span>{" "}
-                              {item.next_action || "—"}
+                            <div className="resume-preview-verified">
+                              <span className="muted">Last verified</span>
+                              <span>
+                                {verified
+                                  ? snippet(verified, 100)
+                                  : item.checkpoint_context
+                                    ? snippet(item.checkpoint_context, 100)
+                                    : "—"}
+                              </span>
+                            </div>
+                            <div className="project-row-next resume-preview-next">
+                              <span className="muted">Next action</span>{" "}
+                              <span>{item.next_action || "—"}</span>
                             </div>
                             <div className="resume-preview-actions">
-                              <Link
-                                to={`/projects/${encodeURIComponent(item.project.id)}`}
+                              <button
+                                type="button"
                                 className="btn btn-primary btn-sm"
+                                onClick={() => setResumeId(item.project.id)}
                               >
                                 Resume
-                              </Link>
+                              </button>
                             </div>
                           </li>
                         );
@@ -448,6 +456,12 @@ export default function HomePage() {
           </div>
         </>
       ) : null}
+
+      <ResumeModal
+        open={resumeId !== null}
+        onClose={() => setResumeId(null)}
+        onSubmit={handleResume}
+      />
     </>
   );
 }

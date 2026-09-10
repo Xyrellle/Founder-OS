@@ -1576,16 +1576,203 @@ textarea {
 }
 
 /* Resume Center stronger cards */
+.resume-center-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .resume-center-card {
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
   box-shadow: 0 0 20px rgba(52, 211, 153, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.resume-center-card .item-card-head strong {
+.resume-card-identity {
+  min-width: 0;
+}
+
+.resume-card-name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.resume-card-desc {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.resume-card-meta {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-meta);
+}
+
+.resume-point {
+  background: var(--surface-0);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.resume-point-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.resume-point-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-soft, var(--text-muted));
+}
+
+.resume-point-saved {
+  font-size: var(--text-meta);
+}
+
+.resume-point-name {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.resume-point-missing {
+  margin: 0;
+}
+
+.resume-kv {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.resume-kv-row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 8.5rem) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+  min-width: 0;
+}
+
+.resume-kv-row dt {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  padding-top: 0.15rem;
+}
+
+.resume-kv-row dd {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.resume-kv-next dd {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.resume-kv-unresolved dd {
+  color: var(--warning, #fbbf24);
+}
+
+.resume-card-actions {
+  margin-top: var(--space-1);
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.resume-empty {
+  text-align: left;
+  padding: var(--space-5);
+  max-width: 36rem;
+}
+
+.resume-empty-title {
+  margin: 0 0 var(--space-2);
   font-size: 1.05rem;
+  color: var(--text);
+}
+
+.resume-empty-body {
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.resume-empty-action {
+  margin: 0;
+}
+
+.resume-preview-verified {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+  min-width: 0;
+}
+
+.resume-preview-verified > span:last-child,
+.resume-preview-next > span:last-child {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.resume-preview-next {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.paused-resume-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.paused-resume-banner-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.paused-resume-banner-actions {
+  margin: 0;
 }
 
 .greeting-meta {
@@ -1854,6 +2041,42 @@ textarea {
 
   .home-greeting {
     font-size: 1.25rem;
+  }
+
+  .resume-center-card {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .resume-card-name {
+    font-size: 1rem;
+  }
+
+  .resume-kv-row {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+
+  .resume-kv-row dt {
+    padding-top: 0;
+  }
+
+  .resume-point {
+    padding: var(--space-2);
+  }
+
+  .resume-card-actions {
+    width: 100%;
+  }
+
+  .resume-card-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .paused-resume-banner {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

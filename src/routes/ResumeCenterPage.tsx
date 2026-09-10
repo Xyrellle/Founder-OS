@@ -1,22 +1,141 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ResumeModal from "../components/ResumeModal";
+import {
+  formatFriendlyDate,
+  formatPriorityLabel,
+} from "../lib/activityLabels";
 import { fetchResumeItems, resumeProject } from "../lib/api";
-import type { ResumeItemDTO, ResumeProjectInput } from "../lib/validation";
+import type {
+  CheckpointDTO,
+  ResumeItemDTO,
+  ResumeProjectInput,
+} from "../lib/validation";
 
-function formatWhen(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
+function displayOrDash(text: string | null | undefined): string {
+  const t = (text ?? "").trim();
+  return t || "—";
+}
+
+function checkpointTitle(cp: CheckpointDTO): string {
+  const summary = cp.summary.trim();
+  if (summary) {
+    return summary.length > 80 ? `${summary.slice(0, 80)}…` : summary;
   }
+  return "Checkpoint";
+}
+
+function ResumeCard({
+  item,
+  onResume,
+}: {
+  item: ResumeItemDTO;
+  onResume: (id: string) => void;
+}) {
+  const { project, latest_checkpoint: cp } = item;
+  const desc = project.short_description.trim();
+  const pausedLabel = project.paused_at
+    ? `Paused ${formatFriendlyDate(project.paused_at)}`
+    : "Paused";
+  const priorityLabel = formatPriorityLabel(project.priority);
+
+  const verified =
+    cp?.last_verified_state?.trim() || project.current_state.trim() || "";
+  const next =
+    cp?.exact_next_action?.trim() || project.next_action.trim() || "";
+  const unresolved = cp?.unresolved_items?.trim() || "";
+  const decisions = cp?.current_decision_summary?.trim() || "";
+  // Decisions · context: prefer decision summary; fall back to checkpoint summary
+  // only when it differs from the title already shown.
+  const contextSummary = decisions;
+
+  return (
+    <li className="card resume-center-card">
+      <div className="resume-card-identity">
+        <h2 className="resume-card-name">{project.name}</h2>
+        {desc ? <p className="resume-card-desc">{desc}</p> : null}
+        <p className="resume-card-meta muted">
+          <span>{pausedLabel}</span>
+          <span aria-hidden="true"> · </span>
+          <span>{priorityLabel}</span>
+        </p>
+      </div>
+
+      {cp ? (
+        <div className="resume-point">
+          <div className="resume-point-head">
+            <span className="resume-point-label">Resume point</span>
+            <span className="muted resume-point-saved">
+              Saved {formatFriendlyDate(cp.checkpoint_at)}
+            </span>
+          </div>
+          <p className="resume-point-name">{checkpointTitle(cp)}</p>
+
+          <dl className="resume-kv">
+            <div className="resume-kv-row">
+              <dt>Last verified</dt>
+              <dd>{displayOrDash(verified)}</dd>
+            </div>
+            {contextSummary ? (
+              <div className="resume-kv-row">
+                <dt>Decisions · context</dt>
+                <dd>{contextSummary}</dd>
+              </div>
+            ) : null}
+            {unresolved ? (
+              <div className="resume-kv-row resume-kv-unresolved">
+                <dt>Unresolved</dt>
+                <dd>{unresolved}</dd>
+              </div>
+            ) : null}
+            <div className="resume-kv-row resume-kv-next">
+              <dt>Next action</dt>
+              <dd>{displayOrDash(next)}</dd>
+            </div>
+          </dl>
+        </div>
+      ) : (
+        <div className="resume-point resume-point-empty">
+          <div className="resume-point-head">
+            <span className="resume-point-label">Resume point</span>
+          </div>
+          <p className="muted resume-point-missing">No checkpoint on record.</p>
+          <dl className="resume-kv">
+            <div className="resume-kv-row">
+              <dt>Last verified</dt>
+              <dd>{displayOrDash(verified)}</dd>
+            </div>
+            {unresolved ? (
+              <div className="resume-kv-row resume-kv-unresolved">
+                <dt>Unresolved</dt>
+                <dd>{unresolved}</dd>
+              </div>
+            ) : null}
+            <div className="resume-kv-row resume-kv-next">
+              <dt>Next action</dt>
+              <dd>{displayOrDash(next)}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
+
+      <div className="form-actions resume-card-actions">
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => onResume(project.id)}
+        >
+          Resume
+        </button>
+        <Link
+          to={`/projects/${encodeURIComponent(project.id)}`}
+          className="btn"
+        >
+          Open project
+        </Link>
+      </div>
+    </li>
+  );
 }
 
 export default function ResumeCenterPage() {
@@ -66,81 +185,27 @@ export default function ResumeCenterPage() {
         <div className="loading">Loading paused projects…</div>
       ) : null}
       {items && items.length === 0 ? (
-        <div className="empty-state card">
-          <p>
-            Resume Center lists paused projects with their latest checkpoint so
-            you can pick up exactly where you left off.
+        <div className="empty-state empty-state-compact card resume-empty">
+          <h2 className="resume-empty-title">No paused projects</h2>
+          <p className="resume-empty-body">
+            When you pause a project, Founder OS saves a resume point so you can
+            continue later without rebuilding context.
           </p>
-          <p className="muted">
-            Nothing is paused right now. Pause from a project detail when you
-            need a clean handoff, or{" "}
-            <Link to="/projects">browse projects</Link>.
+          <p className="resume-empty-action">
+            <Link to="/projects" className="btn">
+              Open Projects
+            </Link>
           </p>
         </div>
       ) : null}
       {items && items.length > 0 ? (
-        <ul className="item-list">
-          {items.map(({ project, latest_checkpoint }) => (
-            <li key={project.id} className="card resume-center-card">
-              <div className="item-card-head">
-                <div>
-                  <span
-                    className="status-signal status-PAUSED"
-                    aria-label="Paused"
-                  >
-                    <span className="status-dot" aria-hidden="true" />
-                    <span className="status-label">Paused</span>
-                  </span>{" "}
-                  <strong>{project.name}</strong>
-                </div>
-                <span className="muted">
-                  Paused {formatWhen(project.paused_at)}
-                </span>
-              </div>
-              {latest_checkpoint ? (
-                <dl className="kv-list">
-                  <div>
-                    <dt>Checkpoint</dt>
-                    <dd>{formatWhen(latest_checkpoint.checkpoint_at)}</dd>
-                  </div>
-                  <div>
-                    <dt>Last verified</dt>
-                    <dd>{latest_checkpoint.last_verified_state || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Unresolved</dt>
-                    <dd>{latest_checkpoint.unresolved_items || "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Exact next action</dt>
-                    <dd>{latest_checkpoint.exact_next_action || "—"}</dd>
-                  </div>
-                  {latest_checkpoint.summary ? (
-                    <div>
-                      <dt>Summary</dt>
-                      <dd>{latest_checkpoint.summary}</dd>
-                    </div>
-                  ) : null}
-                </dl>
-              ) : (
-                <p className="muted">No checkpoint on record.</p>
-              )}
-              <div className="form-actions">
-                <Link
-                  to={`/projects/${encodeURIComponent(project.id)}`}
-                  className="btn"
-                >
-                  Open detail
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setResumeId(project.id)}
-                >
-                  Resume project…
-                </button>
-              </div>
-            </li>
+        <ul className="item-list resume-center-list">
+          {items.map((item) => (
+            <ResumeCard
+              key={item.project.id}
+              item={item}
+              onResume={setResumeId}
+            />
           ))}
         </ul>
       ) : null}

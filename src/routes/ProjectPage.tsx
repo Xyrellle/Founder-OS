@@ -311,6 +311,11 @@ export default function ProjectPage() {
             {isPaused && project.paused_at
               ? ` · Paused ${formatFriendlyDate(project.paused_at)}`
               : null}
+            {isPaused && latestCheckpoint
+              ? ` · Resume point saved ${formatFriendlyDate(latestCheckpoint.checkpoint_at)}`
+              : isPaused
+                ? " · Resume point saved"
+                : null}
             {isClosed && project.closed_at
               ? ` · Finished ${formatFriendlyDate(project.closed_at)}`
               : null}
@@ -431,6 +436,39 @@ export default function ProjectPage() {
       </details>
 
       {error ? <div className="error-banner">{error}</div> : null}
+
+      {isPaused ? (
+        <div className="info-banner card paused-resume-banner" role="status">
+          <div className="paused-resume-banner-main">
+            <strong>Paused</strong>
+            <span className="muted">
+              {latestCheckpoint
+                ? `Resume point saved ${formatFriendlyDate(latestCheckpoint.checkpoint_at)}`
+                : project.paused_at
+                  ? `Paused ${formatFriendlyDate(project.paused_at)} — no checkpoint on record`
+                  : "Resume point saved"}
+            </span>
+          </div>
+          <div className="form-actions paused-resume-banner-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setResumeOpen(true)}
+            >
+              Resume project
+            </button>
+            {latestCheckpoint ? (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setTab("Checkpoints")}
+              >
+                View latest checkpoint
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {postCloseBanner && isClosed ? (
         <div className="info-banner card" role="status">
