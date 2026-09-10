@@ -1,6 +1,7 @@
 @import "./tokens.css";
 
 /* —— App shell (cinematic command center) —— */
+/* ONE stable main-landscape atmosphere via ::before / ::after (Reference C) */
 
 .app-shell {
   min-height: 100vh;
@@ -9,58 +10,106 @@
   background: var(--surface-0);
   color: var(--text);
   overflow-x: hidden;
+  isolation: isolate;
 }
 
-.app-scene {
+.app-shell::before {
+  content: "";
   pointer-events: none;
   position: fixed;
   inset: 0;
   z-index: 0;
-  overflow: hidden;
-}
-
-.app-scene-image {
-  position: absolute;
-  inset: 0;
   background:
-    url("/bg-cinematic.webp") center top / cover no-repeat;
-  opacity: 0.88;
-  transform: scale(1.02);
+    url("/founder-main-bg.webp") right top / cover no-repeat;
+  /* Planet sits upper-right; darker sky fills left/content zone */
+  opacity: 1;
+  transform: scale(1.01);
 }
 
-.app-scene-mist {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 50% 40% at 78% 32%, rgba(16, 185, 129, 0.16), transparent 55%),
-    linear-gradient(180deg, rgba(5, 8, 7, 0.35) 0%, rgba(5, 8, 7, 0.55) 42%, rgba(5, 8, 7, 0.92) 100%);
-}
-
-.app-scene-vignette {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 80% 70% at 50% 40%, transparent 40%, rgba(0, 0, 0, 0.55) 100%);
-}
-
-.app-glow {
+.app-shell::after {
+  content: "";
   pointer-events: none;
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 0;
+  /* Overlay ~35–50%: scenery must breathe (mountains/planet/sky), not near-black */
   background:
-    radial-gradient(ellipse 45% 35% at 14% 8%, var(--accent-glow), transparent 60%),
-    radial-gradient(ellipse 35% 30% at 90% 5%, var(--glow-secondary), transparent 55%);
-  opacity: 0.85;
+    radial-gradient(ellipse 48% 42% at 88% 10%, rgba(16, 185, 129, 0.22), transparent 60%),
+    linear-gradient(
+      105deg,
+      rgba(5, 8, 7, 0.45) 0%,
+      rgba(5, 8, 7, 0.32) 40%,
+      rgba(5, 8, 7, 0.18) 70%,
+      rgba(5, 8, 7, 0.12) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(5, 8, 7, 0.12) 0%,
+      rgba(5, 8, 7, 0.22) 45%,
+      rgba(5, 8, 7, 0.48) 100%
+    );
 }
 
-[data-theme="light"] .app-scene-image {
-  opacity: 0.28;
-  filter: saturate(0.7) brightness(1.35);
+/* Legacy scene helpers kept inert for any residual markup */
+.app-scene,
+.app-scene-image,
+.app-scene-mist,
+.app-scene-vignette,
+.app-glow {
+  display: none !important;
 }
 
-[data-theme="light"] .app-scene-mist {
+[data-theme="light"] .app-shell::before {
+  opacity: 0.32;
+  filter: saturate(0.65) brightness(1.4);
+}
+
+[data-theme="light"] .app-shell::after {
   background:
-    linear-gradient(180deg, rgba(243, 240, 234, 0.55) 0%, rgba(243, 240, 234, 0.82) 55%, rgba(243, 240, 234, 0.95) 100%);
+    linear-gradient(180deg, rgba(243, 240, 234, 0.55) 0%, rgba(243, 240, 234, 0.82) 55%, rgba(243, 240, 234, 0.94) 100%);
+}
+
+/* Breakpoint crop tuning for Reference C landscape */
+@media (min-width: 1920px) {
+  .app-shell::before {
+    background-position: 92% 8%;
+    background-size: cover;
+  }
+}
+
+@media (max-width: 1919px) and (min-width: 1440px) {
+  .app-shell::before {
+    background-position: 88% 10%;
+  }
+}
+
+@media (max-width: 1439px) and (min-width: 1025px) {
+  .app-shell::before {
+    background-position: 82% 12%;
+  }
+}
+
+@media (max-width: 1024px) {
+  .app-shell::before {
+    background-position: 70% 18%;
+    opacity: 0.9;
+  }
+  .app-shell::after {
+    background:
+      linear-gradient(180deg, rgba(5, 8, 7, 0.32) 0%, rgba(5, 8, 7, 0.4) 50%, rgba(5, 8, 7, 0.55) 100%);
+  }
+}
+
+@media (max-width: 430px) {
+  .app-shell::before {
+    opacity: 0.88;
+    background-position: 58% 22%;
+  }
+  .app-shell::after {
+    /* Restrained mobile overlay — scenery still readable */
+    background:
+      linear-gradient(180deg, rgba(5, 8, 7, 0.28) 0%, rgba(5, 8, 7, 0.36) 50%, rgba(5, 8, 7, 0.52) 100%);
+  }
 }
 
 .app-sidebar {
@@ -86,15 +135,38 @@
   gap: var(--space-4);
   padding: var(--space-4) var(--space-3);
   border-radius: var(--radius-xl);
-  border: 1px solid var(--border-strong);
-  background: var(--chrome-sidebar);
-  backdrop-filter: blur(16px) saturate(1.1);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  /* Reference B portrait: cover + center bottom; dark top → lighter bottom */
+  background:
+    linear-gradient(
+      180deg,
+      rgba(4, 8, 6, 0.72) 0%,
+      rgba(6, 10, 8, 0.48) 38%,
+      rgba(8, 14, 11, 0.28) 72%,
+      rgba(8, 14, 11, 0.18) 100%
+    ),
+    url("/founder-sidebar-bg.webp") center bottom / cover no-repeat;
+  backdrop-filter: blur(10px) saturate(1.15);
   box-shadow:
-    inset 0 1px 0 var(--inset-highlight),
-    0 0 0 1px rgba(16, 185, 129, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 0 0 1px rgba(52, 211, 153, 0.12),
+    0 0 0 1px rgba(16, 185, 129, 0.08),
+    0 0 28px rgba(16, 185, 129, 0.08),
     var(--shadow-elevated);
   overflow: hidden;
   position: relative;
+}
+
+[data-theme="light"] .sidebar-panel {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(250, 248, 244, 0.92) 0%,
+      rgba(250, 248, 244, 0.78) 55%,
+      rgba(250, 248, 244, 0.7) 100%
+    ),
+    url("/founder-sidebar-bg.webp") center bottom / cover no-repeat;
+  border-color: rgba(5, 150, 105, 0.28);
 }
 
 .sidebar-brand {
@@ -123,7 +195,7 @@
 
 .brand-mark {
   display: inline-flex;
-  filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.45));
+  filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.65)) drop-shadow(0 0 22px rgba(16, 185, 129, 0.35));
 }
 
 .sidebar-nav {
@@ -146,7 +218,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0.62rem 0.85rem;
+  min-height: 2.85rem; /* ~46px within 44–48 */
+  padding: 0.7rem 0.9rem;
   border-radius: 12px;
   color: var(--text-muted);
   text-decoration: none;
@@ -162,11 +235,11 @@
 }
 
 .sidebar-link.active {
-  color: var(--accent);
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.18), rgba(16, 185, 129, 0.08));
+  color: #f2efe8;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.28), rgba(6, 12, 10, 0.55));
   box-shadow:
-    inset 0 0 0 1px rgba(16, 185, 129, 0.22),
-    0 0 18px rgba(16, 185, 129, 0.08);
+    inset 0 0 0 1px rgba(16, 185, 129, 0.28),
+    0 0 18px rgba(16, 185, 129, 0.1);
 }
 
 .sidebar-link.active::before {
@@ -186,7 +259,7 @@
 .sidebar-atmosphere {
   margin-top: auto;
   position: relative;
-  min-height: 11rem;
+  min-height: 10rem;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -194,15 +267,13 @@
   padding: var(--space-4) var(--space-2) var(--space-3);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background:
-    linear-gradient(180deg, transparent 0%, rgba(5, 8, 7, 0.55) 35%, rgba(5, 8, 7, 0.82) 100%),
-    url("/bg-sidebar.webp") center bottom / cover no-repeat;
+  background: transparent; /* B already on .sidebar-panel */
 }
 
 .sidebar-atmosphere-fade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(8, 12, 10, 0.15), rgba(5, 8, 7, 0.55));
+  background: linear-gradient(180deg, transparent 0%, rgba(5, 8, 7, 0.35) 55%, rgba(5, 8, 7, 0.55) 100%);
   pointer-events: none;
 }
 
@@ -254,6 +325,7 @@
   flex-direction: column;
   position: relative;
   z-index: 1;
+  background: transparent;
 }
 
 .mobile-top-nav {
@@ -2220,7 +2292,13 @@ textarea {
 
 @media (min-width: 1440px) {
   :root {
-    --max-width: 1320px;
+    --max-width: 1480px;
+  }
+}
+
+@media (min-width: 1680px) {
+  :root {
+    --max-width: 1550px;
   }
 }
 
@@ -3711,13 +3789,15 @@ textarea {
 
 .glass-panel {
   background: var(--glass-bg);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(52, 211, 153, 0.12);
   border-radius: var(--radius-lg);
-  padding: 1.15rem 1.25rem;
-  backdrop-filter: blur(16px) saturate(1.05);
+  padding: 1rem 1.15rem;
+  backdrop-filter: blur(14px) saturate(1.08);
   box-shadow:
     inset 0 1px 0 var(--inset-highlight),
-    0 10px 30px rgba(0, 0, 0, 0.22);
+    0 10px 28px rgba(0, 0, 0, 0.18);
+  /* Let scenery breathe — no giant min-heights */
+  min-height: 0;
 }
 
 .section-header {
@@ -3850,11 +3930,12 @@ textarea {
 .project-card {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  padding: 1.05rem 1.1rem;
+  gap: 0.7rem;
+  padding: 0.9rem 1rem;
   border-radius: 16px;
-  border: 1px solid rgba(16, 185, 129, 0.12);
-  background: rgba(10, 14, 12, 0.55);
+  border: 1px solid rgba(16, 185, 129, 0.14);
+  background: rgba(10, 14, 12, 0.42);
+  backdrop-filter: blur(12px);
   text-decoration: none;
   color: inherit;
   transition:
@@ -3868,12 +3949,12 @@ textarea {
 
 .project-card:hover {
   text-decoration: none;
-  border-color: rgba(16, 185, 129, 0.28);
-  background: rgba(14, 20, 17, 0.72);
+  border-color: rgba(16, 185, 129, 0.32);
+  background: rgba(14, 20, 17, 0.58);
   box-shadow:
     inset 0 1px 0 var(--inset-highlight),
-    0 0 0 1px rgba(16, 185, 129, 0.08),
-    0 12px 28px rgba(0, 0, 0, 0.28);
+    0 0 0 1px rgba(16, 185, 129, 0.1),
+    0 12px 28px rgba(0, 0, 0, 0.24);
   transform: translateY(-1px);
 }
 
@@ -3897,6 +3978,18 @@ textarea {
   color: rgba(242, 239, 232, 0.92);
   border: 1px solid transparent;
   flex-shrink: 0;
+}
+
+.project-card-icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.project-card-icon.is-ring {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.35), rgba(6, 12, 10, 0.85)) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: var(--accent-soft);
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.28);
 }
 
 .project-card-heading {
@@ -3931,10 +4024,7 @@ textarea {
 }
 
 .project-card-next-label {
-  display: block;
-  font-size: 0.68rem;
-  margin-bottom: 0.28rem;
-  text-transform: none;
+  display: none; /* Reference A: icon + task + arrow only */
 }
 
 .project-card-next-row {
@@ -3994,11 +4084,25 @@ textarea {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem;
+  align-items: start;
+}
+
+/* Single card: do not stretch full width */
+.project-card-grid:has(> :only-child) {
+  grid-template-columns: minmax(0, 22rem);
+}
+
+.project-card-grid:has(> :first-child:nth-last-child(2)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .project-card-grid--library {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: var(--space-4);
+}
+
+.project-card-grid--library:has(> :only-child) {
+  grid-template-columns: minmax(0, 22rem);
 }
 
 .resume-card-grid {
@@ -4018,16 +4122,20 @@ textarea {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-5);
-  padding: 0.35rem 0.15rem 0.75rem;
-  margin-bottom: 0.25rem;
+  padding: 0.5rem 0.15rem 0.85rem;
+  margin-bottom: 0.15rem;
+  /* Scenery exposed — no opaque hero card */
+  background: transparent;
+  border: none;
 }
 
 .home-hero-title {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.45rem;
   font-size: var(--text-hero);
   font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: #f2efe8;
 }
 
 .home-hero-sub {
@@ -4316,10 +4424,6 @@ textarea {
     display: none;
   }
 
-  .app-scene-image {
-    opacity: 0.55;
-  }
-
   .main {
     padding: var(--space-4) var(--space-3) var(--space-5);
   }
@@ -4357,10 +4461,6 @@ textarea {
     letter-spacing: 0.01em;
     font-size: 0.9rem;
   }
-
-  .app-scene-image {
-    opacity: 0.5;
-  }
 }
 
 .btn .brand-mark,
@@ -4371,4 +4471,37 @@ textarea {
 
 .btn.btn-primary {
   border-radius: var(--radius-pill);
+}
+
+
+/* Home projects section: translucent so scenery shows between cards */
+.home-section-projects {
+  background: rgba(10, 14, 12, 0.32);
+  padding: 0.95rem 1.05rem 1.05rem;
+}
+
+.home-section-next,
+.home-section-updates {
+  background: rgba(10, 14, 12, 0.4);
+}
+
+.home-section-resume {
+  background: rgba(10, 14, 12, 0.36);
+}
+
+[data-theme="light"] .home-section-projects,
+[data-theme="light"] .home-section-next,
+[data-theme="light"] .home-section-updates,
+[data-theme="light"] .home-section-resume {
+  background: var(--glass-bg);
+}
+
+[data-theme="light"] .project-card {
+  background: rgba(250, 248, 244, 0.72);
+}
+
+
+
+.home-projects-bare {
+  margin: 0.15rem 0 0.35rem;
 }

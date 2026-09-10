@@ -5,7 +5,6 @@ import SectionHeader from "../components/SectionHeader";
 import {
   IconCheckCircle,
   IconClock,
-  IconFolder,
   IconPlus,
 } from "../components/NavIcons";
 import { fetchDashboard } from "../lib/api";
@@ -73,6 +72,17 @@ function FirstRunHome() {
           <p className="home-hero-sub">
             Turn ideas into progress. Keep moving forward.
           </p>
+        </div>
+        <div className="home-hero-aside">
+          <Link to="/projects/new" className="btn btn-primary btn-glow home-new-project">
+            <IconPlus /> New Project
+          </Link>
+          <div className="home-hero-motto" aria-hidden="true">
+            <span className="home-hero-motto-rule" />
+            <span>SMALL STEPS</span>
+            <span>BIG THINGS</span>
+            <span>A BETTER TOMORROW</span>
+          </div>
         </div>
       </div>
       <div className="first-run-card glass-panel">
@@ -197,9 +207,14 @@ export default function HomePage() {
     return dash.paused;
   }, [dash]);
 
+  /* Resume later: only paused projects (never invent placeholder cards) */
   const resumeItems = useMemo(() => {
-    if (!dash) return [];
-    if (dash.resumePreview.length > 0) return dash.resumePreview.slice(0, 4);
+    if (!dash || pausedProjects.length === 0) return [];
+    const pausedIds = new Set(pausedProjects.map((p) => p.id));
+    const fromPreview = dash.resumePreview.filter((item) =>
+      pausedIds.has(item.project.id),
+    );
+    if (fromPreview.length > 0) return fromPreview.slice(0, 4);
     return pausedProjects.slice(0, 4).map((project) => ({
       project,
       latest_checkpoint: null,
@@ -240,25 +255,25 @@ export default function HomePage() {
                 <span className="home-hero-motto-rule" />
                 <span>SMALL STEPS</span>
                 <span>BIG THINGS</span>
-                <span>A BRIGHTER TOMORROW</span>
+                <span>A BETTER TOMORROW</span>
               </div>
             </div>
           </header>
 
           {spotlightProjects.length > 0 ? (
-            <GlassSection
-              id="home-projects"
-              title="Projects"
-              icon={<IconFolder />}
-              viewAllTo="/projects"
-              className="home-section-projects"
+            <section
+              className="home-projects-bare"
+              aria-labelledby="home-projects"
             >
+              <h2 id="home-projects" className="sr-only">
+                Projects
+              </h2>
               <div className="project-card-grid">
-                {spotlightProjects.map((p) => (
-                  <ProjectCard key={p.id} project={p} />
+                {spotlightProjects.map((proj) => (
+                  <ProjectCard key={proj.id} project={proj} />
                 ))}
               </div>
-            </GlassSection>
+            </section>
           ) : null}
 
           <div className="home-split">

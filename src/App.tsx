@@ -302,12 +302,7 @@ function MobileTopNav() {
 export default function App() {
   return (
     <div className="app-shell">
-      <div className="app-scene" aria-hidden="true">
-        <div className="app-scene-image" />
-        <div className="app-scene-mist" />
-        <div className="app-scene-vignette" />
-        <div className="app-glow" />
-      </div>
+      {/* Main landscape atmosphere: .app-shell::before/::after (Reference C) */}
       <AppSidebar />
       <div className="app-frame">
         <MobileTopNav />
