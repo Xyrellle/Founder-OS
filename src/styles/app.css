@@ -514,7 +514,8 @@
 
 .main-inner {
   width: 100%;
-  max-width: var(--max-width);
+  max-width: min(100%, var(--max-width));
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -535,6 +536,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: var(--space-4);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .card-header {
@@ -557,6 +560,8 @@
   border-radius: var(--radius-lg);
   padding: var(--space-4);
   box-shadow: 0 0 0 1px var(--border-subtle);
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* —— Buttons —— */
@@ -773,12 +778,16 @@ textarea {
 
 .tab-panel {
   margin-top: var(--space-2);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .panel-stack {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .item-list {
@@ -2632,10 +2641,17 @@ textarea {
 
 .project-page-header {
   align-items: flex-start;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.project-page-header h1 {
+  overflow-wrap: anywhere;
 }
 
 .project-page-header-main {
   min-width: 0;
+  max-width: 100%;
   flex: 1;
 }
 
@@ -2690,6 +2706,8 @@ textarea {
   align-items: center;
   gap: var(--space-2);
   margin-top: 0;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Compact icon-only header actions */
@@ -2800,6 +2818,10 @@ textarea {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+  /* Hidden tooltips must not expand document scrollWidth */
+  clip-path: inset(50%);
+  max-width: 0;
+  overflow: hidden;
   transition:
     opacity 0.12s ease,
     transform 0.12s ease,
@@ -2820,6 +2842,9 @@ textarea {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0);
+  clip-path: none;
+  max-width: none;
+  overflow: visible;
   transition-delay: 0.3s;
 }
 
@@ -2827,7 +2852,25 @@ textarea {
 .icon-action:disabled:focus-visible .icon-action-tooltip {
   opacity: 0;
   visibility: hidden;
+  clip-path: inset(50%);
+  max-width: 0;
+  overflow: hidden;
   transition-delay: 0s;
+}
+
+/* Edge-align trailing tooltips so visible labels stay in viewport */
+.project-actions-primary .icon-action:last-child .icon-action-tooltip,
+.project-actions-more-summary .icon-action-tooltip {
+  left: auto;
+  right: 0;
+  transform: translateX(0) translateY(-2px);
+}
+
+.project-actions-primary .icon-action:last-child:hover .icon-action-tooltip,
+.project-actions-primary .icon-action:last-child:focus-visible .icon-action-tooltip,
+.project-actions-more-summary:hover .icon-action-tooltip,
+.project-actions-more-summary:focus-visible .icon-action-tooltip {
+  transform: translateX(0) translateY(0);
 }
 
 .project-actions-more {
@@ -2867,7 +2910,10 @@ textarea {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    min-width: 12rem;
+    right: 0;
+    left: auto;
+    min-width: min(12rem, calc(100vw - 1.5rem));
+    max-width: min(12rem, calc(100vw - 1.5rem));
   }
 
   .project-actions-more .mobile-more-menu .btn {
@@ -2963,6 +3009,9 @@ textarea {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
 }
 
 .tabs-scroll .tab {
@@ -3170,9 +3219,9 @@ textarea {
   }
 
   .tabs-scroll {
-    margin-left: -0.25rem;
-    margin-right: -0.25rem;
-    padding-left: 0.25rem;
-    padding-right: 0.25rem;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
   }
 }
