@@ -60,13 +60,33 @@
 }
 
 [data-theme="light"] .app-shell::before {
-  opacity: 0.32;
-  filter: saturate(0.65) brightness(1.4);
+  /* Canonical light landscape — planet upper-right; cover, no stretch/redraw */
+  background-image: url("/founder-light-bg.webp");
+  background-position: 88% 8%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 1;
+  filter: none;
+  transform: scale(1.01);
 }
 
 [data-theme="light"] .app-shell::after {
+  /* Subtle warm translucent veil — scenery stays clearly visible */
   background:
-    linear-gradient(180deg, rgba(243, 240, 234, 0.55) 0%, rgba(243, 240, 234, 0.82) 55%, rgba(243, 240, 234, 0.94) 100%);
+    radial-gradient(ellipse 44% 40% at 86% 12%, rgba(251, 191, 36, 0.16), transparent 60%),
+    linear-gradient(
+      105deg,
+      rgba(250, 246, 238, 0.3) 0%,
+      rgba(250, 246, 238, 0.16) 40%,
+      rgba(255, 248, 235, 0.08) 70%,
+      rgba(255, 250, 240, 0.04) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(243, 240, 234, 0.1) 0%,
+      rgba(243, 240, 234, 0.2) 48%,
+      rgba(243, 240, 234, 0.36) 100%
+    );
 }
 
 /* Breakpoint crop tuning for Reference C landscape */
@@ -109,6 +129,67 @@
     /* Restrained mobile overlay — scenery still readable */
     background:
       linear-gradient(180deg, rgba(5, 8, 7, 0.28) 0%, rgba(5, 8, 7, 0.36) 50%, rgba(5, 8, 7, 0.52) 100%);
+  }
+}
+
+/* —— Light cinematic crop / overlay (wins over dark breakpoint overlays) —— */
+@media (min-width: 1920px) {
+  [data-theme="light"] .app-shell::before {
+    background-image: url("/founder-light-bg.webp");
+    background-position: 92% 6%;
+    background-size: cover;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@media (max-width: 1919px) and (min-width: 1440px) {
+  [data-theme="light"] .app-shell::before {
+    background-image: url("/founder-light-bg.webp");
+    background-position: 88% 8%;
+    background-size: cover;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@media (max-width: 1439px) and (min-width: 1025px) {
+  [data-theme="light"] .app-shell::before {
+    background-image: url("/founder-light-bg.webp");
+    background-position: 82% 12%;
+    background-size: cover;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  [data-theme="light"] .app-shell::before {
+    background-image: url("/founder-light-bg.webp");
+    background-position: 62% 28%;
+    background-size: cover;
+    opacity: 1;
+    filter: none;
+  }
+  [data-theme="light"] .app-shell::after {
+    background:
+      radial-gradient(ellipse 50% 36% at 78% 8%, rgba(251, 191, 36, 0.12), transparent 58%),
+      linear-gradient(180deg, rgba(250, 246, 238, 0.2) 0%, rgba(250, 246, 238, 0.28) 50%, rgba(243, 240, 234, 0.4) 100%);
+  }
+}
+
+@media (max-width: 430px) {
+  [data-theme="light"] .app-shell::before {
+    /* ~390 calm crop — mist/mountains; do not force whole planet */
+    background-image: url("/founder-light-bg.webp");
+    background-position: 42% 38%;
+    background-size: cover;
+    opacity: 1;
+    filter: none;
+  }
+  [data-theme="light"] .app-shell::after {
+    background:
+      linear-gradient(180deg, rgba(250, 246, 238, 0.18) 0%, rgba(250, 246, 238, 0.28) 52%, rgba(243, 240, 234, 0.4) 100%);
   }
 }
 
@@ -158,15 +239,21 @@
 }
 
 [data-theme="light"] .sidebar-panel {
+  /* Light frosted panel over light landscape crop — not dark portrait */
   background:
     linear-gradient(
       180deg,
-      rgba(250, 248, 244, 0.92) 0%,
-      rgba(250, 248, 244, 0.78) 55%,
-      rgba(250, 248, 244, 0.7) 100%
+      rgba(250, 247, 242, 0.82) 0%,
+      rgba(250, 247, 242, 0.72) 48%,
+      rgba(250, 247, 242, 0.64) 100%
     ),
-    url("/founder-sidebar-bg.webp") center bottom / cover no-repeat;
-  border-color: rgba(5, 150, 105, 0.28);
+    url("/founder-light-bg.webp") 58% 42% / cover no-repeat;
+  border-color: rgba(5, 150, 105, 0.22);
+  backdrop-filter: blur(12px) saturate(1.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 0 0 1px rgba(5, 150, 105, 0.08),
+    0 10px 28px rgba(26, 32, 29, 0.08);
 }
 
 .sidebar-brand {
@@ -4523,11 +4610,28 @@ textarea {
 [data-theme="light"] .home-section-next,
 [data-theme="light"] .home-section-updates,
 [data-theme="light"] .home-section-resume {
-  background: var(--glass-bg);
+  background: rgba(250, 247, 242, 0.74);
+  border-color: rgba(5, 150, 105, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 26px rgba(26, 32, 29, 0.07);
 }
 
 [data-theme="light"] .project-card {
-  background: rgba(250, 248, 244, 0.68);
+  background: rgba(250, 247, 242, 0.7);
+  border-color: rgba(5, 150, 105, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 8px 20px rgba(26, 32, 29, 0.05);
+}
+
+[data-theme="light"] .project-card:hover {
+  background: rgba(250, 247, 242, 0.84);
+  border-color: rgba(5, 150, 105, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 0 1px rgba(5, 150, 105, 0.08),
+    0 12px 26px rgba(26, 32, 29, 0.08);
 }
 
 /* Preserve single-card reference width after responsive grid overrides */
@@ -4542,5 +4646,206 @@ textarea {
   .project-card-grid:has(> :only-child),
   .project-card-grid--library:has(> :only-child) {
     grid-template-columns: 1fr; /* mobile 1-col — full width OK */
+  }
+}
+
+/* —— Light mode cinematic chrome polish —— */
+/* Dark tokens/assets above stay untouched; these only apply under data-theme=light */
+
+[data-theme="light"] .accent-word {
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  color: var(--accent);
+}
+
+[data-theme="light"] .home-hero-title {
+  color: var(--text); /* charcoal "Your" */
+}
+
+[data-theme="light"] .home-hero-motto-rule {
+  background: rgba(5, 150, 105, 0.4);
+}
+
+[data-theme="light"] .glass-panel {
+  background: rgba(250, 247, 242, 0.74);
+  border-color: rgba(5, 150, 105, 0.2);
+  backdrop-filter: blur(12px) saturate(1.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 26px rgba(26, 32, 29, 0.07);
+}
+
+[data-theme="light"] .topbar-search {
+  flex: 0 1 420px;
+  width: min(100%, 420px);
+  max-width: 480px;
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(213, 207, 196, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 6px 18px rgba(26, 32, 29, 0.04);
+}
+
+[data-theme="light"] .topbar-search:focus-visible,
+[data-theme="light"] .topbar-search:hover {
+  border-color: rgba(5, 150, 105, 0.55);
+}
+
+[data-theme="light"] .topbar-kbd {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(213, 207, 196, 0.9);
+  color: var(--text-dim);
+}
+
+[data-theme="light"] .btn.btn-primary.btn-glow,
+[data-theme="light"] .btn-primary {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #ecfdf5;
+  box-shadow:
+    0 0 0 1px rgba(4, 120, 87, 0.25),
+    0 8px 22px rgba(5, 150, 105, 0.28);
+}
+
+[data-theme="light"] .btn.btn-primary.btn-glow:hover,
+[data-theme="light"] .btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ecfdf5;
+  filter: none;
+}
+
+[data-theme="light"] .sidebar-link:hover {
+  color: var(--text);
+  background: rgba(5, 150, 105, 0.07);
+}
+
+[data-theme="light"] .sidebar-link.active {
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.18), rgba(250, 247, 242, 0.55));
+  box-shadow:
+    inset 0 0 0 1px rgba(5, 150, 105, 0.28),
+    0 0 16px rgba(5, 150, 105, 0.08);
+}
+
+[data-theme="light"] .sidebar-link.active .sidebar-link-icon {
+  color: var(--accent-strong);
+}
+
+[data-theme="light"] .sidebar-atmosphere-fade {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(250, 247, 242, 0.28) 55%,
+    rgba(250, 247, 242, 0.52) 100%
+  );
+}
+
+[data-theme="light"] .sidebar-quote {
+  color: rgba(26, 32, 29, 0.9);
+}
+
+[data-theme="light"] .sidebar-quote-rule {
+  background: rgba(5, 150, 105, 0.45);
+}
+
+[data-theme="light"] .sidebar-values {
+  color: rgba(90, 99, 92, 0.88);
+}
+
+[data-theme="light"] .brand-mark {
+  filter: drop-shadow(0 0 8px rgba(5, 150, 105, 0.35));
+}
+
+/* Pale tinted status pills — readable charcoal/emerald on light mist */
+[data-theme="light"] .status-pill-ACTIVE,
+[data-theme="light"] .status-pill-ONGOING,
+[data-theme="light"] .status-pill-EXPERIMENTAL {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(5, 150, 105, 0.28);
+}
+
+[data-theme="light"] .status-pill-PAUSED,
+[data-theme="light"] .status-pill-CLOSED.status-pill-PAUSED {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(217, 119, 6, 0.28);
+}
+
+[data-theme="light"] .status-pill-PLANNED,
+[data-theme="light"] .status-pill-PLANNING {
+  color: #4338ca;
+  background: rgba(99, 102, 241, 0.12);
+  border-color: rgba(79, 70, 229, 0.26);
+}
+
+[data-theme="light"] .status-pill-BLOCKED,
+[data-theme="light"] .status-pill-WAITING,
+[data-theme="light"] .status-pill-NEEDS_ATTENTION {
+  color: #c2410c;
+  background: rgba(249, 115, 22, 0.12);
+  border-color: rgba(234, 88, 12, 0.28);
+}
+
+[data-theme="light"] .status-pill-NEEDS_ATTENTION {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(220, 38, 38, 0.28);
+}
+
+[data-theme="light"] .status-pill-FINISHED,
+[data-theme="light"] .status-pill-CLOSED {
+  color: #4b5563;
+  background: rgba(107, 114, 128, 0.12);
+  border-color: rgba(107, 114, 128, 0.24);
+}
+
+[data-theme="light"] .status-pill-dot {
+  box-shadow: 0 0 4px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+[data-theme="light"] .project-card-icon {
+  color: rgba(26, 32, 29, 0.88);
+}
+
+[data-theme="light"] .home-next-link:hover,
+[data-theme="light"] .home-update-link:hover {
+  background: rgba(5, 150, 105, 0.06);
+}
+
+[data-theme="light"] .home-next-check {
+  border-color: rgba(26, 32, 29, 0.22);
+}
+
+[data-theme="light"] .filter-chip {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+[data-theme="light"] .tabs {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+[data-theme="light"] .library-controls .library-search input {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+[data-theme="light"] .mobile-nav-links a.active {
+  color: var(--accent-strong);
+  background: rgba(5, 150, 105, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.22);
+}
+
+@media (max-width: 430px) {
+  [data-theme="light"] .glass-panel,
+  [data-theme="light"] .home-section.glass-panel {
+    background: rgba(250, 247, 242, 0.78);
+  }
+
+  [data-theme="light"] .topbar-search {
+    flex: 1 1 auto;
+    width: min(100%, 100%);
+    max-width: none;
   }
 }
