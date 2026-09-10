@@ -15,14 +15,12 @@
       "migrations_dir": "migrations"
     }
   ],
-  // MEDIA_BUCKET — uncomment after enabling R2 in Dashboard and:
-  //   npx wrangler r2 bucket create founder-os-media
-  // "r2_buckets": [
-  //   {
-  //     "binding": "MEDIA_BUCKET",
-  //     "bucket_name": "founder-os-media"
-  //   }
-  // ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "founder-os-media"
+    }
+  ],
   "vars": {
     "FOUNDER_OS_DEV_AUTH_BYPASS": "0"
   }

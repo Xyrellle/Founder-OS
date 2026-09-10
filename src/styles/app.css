@@ -5513,23 +5513,24 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 }
 
 /* —— Sidebar neon emerald perimeter (conic + mask) —— */
+/* Traveling highlight ~20% of perimeter; base stays subtle dark emerald. */
 .sidebar-panel::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 1.75px;
   pointer-events: none;
   z-index: 2;
   background: conic-gradient(
     from var(--sidebar-neon-angle, 0deg),
-    #004d3d 0%,
-    #00a878 18%,
-    #6ee7b7 36%,
-    #00a878 54%,
-    #004d3d 72%,
-    #00a878 88%,
-    #004d3d 100%
+    #00382e 0%,
+    #00d68a 3%,
+    #a7f3d0 10%,
+    #00c98a 16%,
+    transparent 22%,
+    #00382e 28%,
+    #00382e 100%
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -5539,11 +5540,12 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   mask-composite: exclude;
-  opacity: 0.92;
-  animation: sidebar-neon-spin 12s linear infinite;
+  opacity: 1;
+  animation: sidebar-neon-spin 11s linear infinite;
   box-shadow:
-    0 0 18px rgba(0, 168, 120, 0.18),
-    0 0 36px rgba(110, 231, 183, 0.08);
+    0 0 8px rgba(0, 214, 138, 0.55),
+    0 0 14px rgba(167, 243, 208, 0.32);
+  filter: drop-shadow(0 0 6px rgba(0, 200, 140, 0.35));
 }
 
 @property --sidebar-neon-angle {
@@ -5561,23 +5563,32 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 [data-theme="light"] .sidebar-panel::before {
   background: conic-gradient(
     from var(--sidebar-neon-angle, 0deg),
-    rgba(55, 115, 90, 0.55) 0%,
-    rgba(0, 168, 120, 0.7) 22%,
-    rgba(110, 231, 183, 0.55) 44%,
-    rgba(0, 168, 120, 0.65) 66%,
-    rgba(55, 115, 90, 0.5) 100%
+    rgba(40, 90, 72, 0.55) 0%,
+    rgba(0, 180, 120, 0.85) 3%,
+    rgba(110, 231, 183, 0.75) 10%,
+    rgba(0, 168, 120, 0.7) 16%,
+    transparent 22%,
+    rgba(40, 90, 72, 0.5) 28%,
+    rgba(40, 90, 72, 0.5) 100%
   );
-  opacity: 0.72;
+  opacity: 0.85;
   box-shadow:
-    0 0 12px rgba(5, 150, 105, 0.12),
-    0 0 22px rgba(16, 185, 129, 0.06);
-  animation-duration: 14s;
+    0 0 6px rgba(5, 150, 105, 0.28),
+    0 0 10px rgba(16, 185, 129, 0.16);
+  filter: drop-shadow(0 0 4px rgba(5, 150, 105, 0.18));
+  animation-duration: 11s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sidebar-panel::before {
     animation: none;
-    --sidebar-neon-angle: 35deg;
+    background: linear-gradient(#004d3d, #00a878);
+    box-shadow: 0 0 8px rgba(0, 168, 120, 0.35);
+    filter: none;
+  }
+  [data-theme="light"] .sidebar-panel::before {
+    background: linear-gradient(rgba(55, 115, 90, 0.7), rgba(0, 168, 120, 0.65));
+    box-shadow: 0 0 6px rgba(5, 150, 105, 0.2);
   }
 }
 
