@@ -107,22 +107,22 @@
 }
 
 [data-theme="light"] {
-  /* Warm mist page — cinematic, not pure white */
+  /* Warm mist page — translucent frosted glass over cinematic landscape */
   --surface-0: #f3f0ea;
-  --surface-1: rgba(252, 250, 246, 0.92);
-  --surface-2: rgba(244, 239, 231, 0.96);
+  --surface-1: rgba(255, 252, 247, 0.62);
+  --surface-2: rgba(255, 252, 247, 0.72);
   --surface-3: #ddd6cc;
 
   --bg: var(--surface-0);
-  --bg-elevated: #fcfaf6;
-  --bg-hover: #efe8de;
+  --bg-elevated: rgba(255, 252, 247, 0.78);
+  --bg-hover: rgba(239, 232, 222, 0.72);
 
-  /* Soft sage / emerald-gray edges — visible layer separation, not harsh black */
-  --border: rgba(78, 98, 88, 0.28);
-  --border-strong: rgba(5, 150, 105, 0.38);
-  --border-subtle: rgba(78, 98, 88, 0.16);
+  /* Sage / emerald edges — soft layer separation, not pure white slabs */
+  --border: rgba(110, 170, 145, 0.22);
+  --border-strong: rgba(110, 170, 145, 0.38);
+  --border-subtle: rgba(110, 170, 145, 0.16);
 
-  /* Charcoal headings / medium slate body / readable meta */
+  /* Charcoal primary / muted slate secondary / emerald accent */
   --text: #161c19;
   --text-muted: #4a544e;
   --text-dim: #6b746e;
@@ -153,27 +153,27 @@
   --priority-normal: #4a544e;
   --priority-low: #6b746e;
 
-  /* Frosted chrome — warmer mist fills + clearer depth */
-  --chrome-sidebar: rgba(252, 250, 246, 0.84);
-  --chrome-topbar: rgba(252, 250, 246, 0.64);
-  --chrome-mobile: rgba(252, 250, 246, 0.92);
-  --glass-bg: rgba(252, 250, 246, 0.84);
-  --glass-bg-strong: rgba(252, 250, 246, 0.92);
-  --empty-bg: rgba(228, 223, 214, 0.48);
+  /* Frosted chrome — translucent so landscape breathes */
+  --chrome-sidebar: rgba(250, 248, 243, 0.55);
+  --chrome-topbar: rgba(250, 248, 243, 0.48);
+  --chrome-mobile: rgba(250, 248, 243, 0.78);
+  --glass-bg: rgba(255, 252, 247, 0.64);
+  --glass-bg-strong: rgba(255, 252, 247, 0.78);
+  --empty-bg: rgba(228, 223, 214, 0.42);
   --overlay: rgba(26, 32, 29, 0.4);
-  --shadow-elevated: 0 12px 32px rgba(26, 32, 29, 0.12), 0 2px 6px rgba(26, 32, 29, 0.04);
-  --inset-highlight: rgba(255, 255, 255, 0.72);
+  --shadow-elevated: 0 10px 30px rgba(60, 80, 70, 0.1), 0 18px 50px rgba(60, 80, 70, 0.08);
+  --inset-highlight: rgba(255, 255, 255, 0.58);
   --glow-secondary: rgba(5, 150, 105, 0.12);
 
-  /* Edge system (light only) — emerald tint + cool sage outline + soft elevation */
-  --edge-emerald: rgba(5, 150, 105, 0.3);
-  --edge-sage: rgba(78, 98, 88, 0.3);
-  --edge-inner: rgba(5, 150, 105, 0.1);
-  --shadow-card: 0 8px 22px rgba(26, 32, 29, 0.1), 0 1px 3px rgba(26, 32, 29, 0.05);
-  --shadow-panel: 0 12px 30px rgba(26, 32, 29, 0.12), 0 2px 6px rgba(26, 32, 29, 0.05);
+  /* Edge system (light only) — sage/emerald + soft elevation */
+  --edge-emerald: rgba(110, 170, 145, 0.42);
+  --edge-sage: rgba(110, 170, 145, 0.38);
+  --edge-inner: rgba(110, 170, 145, 0.12);
+  --shadow-card: 0 10px 30px rgba(60, 80, 70, 0.1), 0 1px 3px rgba(60, 80, 70, 0.04);
+  --shadow-panel: 0 18px 50px rgba(60, 80, 70, 0.08), 0 10px 30px rgba(60, 80, 70, 0.1);
 
-  --search-inner: rgba(255, 255, 255, 0.9);
-  --search-edge: rgba(110, 122, 114, 0.42);
+  --search-inner: rgba(255, 252, 247, 0.68);
+  --search-edge: rgba(110, 170, 145, 0.38);
   --search-edge-glow: rgba(5, 150, 105, 0.55);
   --search-glow-soft: rgba(16, 185, 129, 0.2);
   --search-glow-mid: rgba(5, 150, 105, 0.12);
@@ -183,6 +183,9 @@
   --toggle-ring: rgba(5, 150, 105, 0.45);
   --toggle-orb: #ffffff;
   --toggle-orb-glow: rgba(251, 191, 36, 0.35);
+
+  /* Shared blur recipe for frosted surfaces */
+  --glass-blur: blur(14px) saturate(1.2);
 }
 
 *,
