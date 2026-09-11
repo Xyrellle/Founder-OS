@@ -15,7 +15,7 @@ export const FREE_AI_MODELS = {
   /** Cloudflare secondary — CF docs: Workers Free eligible. */
   cloudflareSecondary: "@cf/google/gemma-4-26b-a4b-it",
   /** Groq Free Plan — OpenAI-compatible. */
-  groq: "llama-3.1-8b-instant",
+  groq: "openai/gpt-oss-20b",
   /**
    * OpenRouter free router ONLY.
    * Never non-:free / paid OpenRouter model ids.

@@ -94,7 +94,7 @@ describe("free-only model lock", () => {
     expect(FREE_AI_MODELS.cloudflareSecondary).toBe(
       "@cf/google/gemma-4-26b-a4b-it",
     );
-    expect(FREE_AI_MODELS.groq).toBe("llama-3.1-8b-instant");
+    expect(FREE_AI_MODELS.groq).toBe("openai/gpt-oss-20b");
     expect(FREE_AI_MODELS.openrouter).toBe("openrouter/free");
     expect(() => lockedFreeModelList()).not.toThrow();
   });
