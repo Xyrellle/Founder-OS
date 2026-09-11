@@ -97,6 +97,14 @@ export default function IdentityMenu() {
             type="button"
             className="identity-dropdown-item"
             role="menuitem"
+            onClick={() => go("/appearance")}
+          >
+            Appearance
+          </button>
+          <button
+            type="button"
+            className="identity-dropdown-item"
+            role="menuitem"
             onClick={() => go("/settings")}
           >
             Settings

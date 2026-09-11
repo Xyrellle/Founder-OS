@@ -12,6 +12,7 @@ import {
   analyzeImageAccent,
   applyAccentCssVars,
   clearAccentCssVars,
+  normalizeHex,
   parseAccentMode,
   persistAccentColor,
   persistAccentMode,
@@ -133,7 +134,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setAccentColor = useCallback((hex: string) => {
-    setAccentColorState(hex);
+    const n = normalizeHex(hex);
+    if (!n) return;
+    setAccentColorState(n);
     setAccentModeState("custom");
   }, []);
 
