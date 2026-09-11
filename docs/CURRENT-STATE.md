@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Implementation baseline: Notes experience + Settings icons + neon edge (see §14f); prior Appearance clarity `43c6c73` / PR #17 |
+| HEAD (at handoff) | Implementation baseline `09b3b77` (Notes experience + Settings icons + neon edge); merged via PR #18 → `b1c64d4` |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | pending deploy after Notes experience + neon edge merge |
+| Version (at handoff) | `54049c22-fd0b-4420-89a2-eb69a84dccba` (Notes experience + Settings icons + neon edge; PR #18 → `b1c64d4`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -410,7 +410,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Search removed from permanent left sidebar; top search field entry; `/search` + Cmd/Ctrl+K kept.
 - Shared neon edge system (`.accent-neon-surface` + major surface hooks) with Appearance Neon Edge Animation toggle + reduced-motion static.
 - Migration **`0008_notes_experience.sql`**. Backup **1.3.0**. Do **not** re-run `0007`. Do **not** recreate Worker/D1/R2/Access or touch AI router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
-- Implementation baseline: branch `feat/notes-experience-neon` (this handoff).
+- Implementation baseline commit: `09b3b77`; merge `b1c64d4` / PR #18; Worker `54049c22-fd0b-4420-89a2-eb69a84dccba`.
 
 ## 15. Data / Backup
 
@@ -527,7 +527,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Notes experience + Settings icons + neon edge** implemented on branch `feat/notes-experience-neon` (this handoff). **D1 `0007` already applied — do not re-run.** Apply **`0008_notes_experience.sql`** remotely (wrangler or Dashboard if error 7403). Deploy Worker after merge. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Notes experience + Settings icons + neon edge shipped** on production Worker `54049c22-fd0b-4420-89a2-eb69a84dccba` (implementation baseline `09b3b77`, merge `b1c64d4` / PR #18). **D1 `0007` already applied — do not re-run.** **`0008` still needs Dashboard apply** (wrangler remote hit error 7403 — exact SQL under Remaining). `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Next:**
 - Confirm `0008` applied; smoke Notes editor / labels / cover / appearance; neon toggle; Trail Color swatches; Search off sidebar.
