@@ -56,9 +56,21 @@ function matchingPresetId(
 
 type CropTarget = "upload" | "main" | "sidebar" | null;
 
+const TRAIL_COLOR_UI_ORDER: Array<"default" | MouseTrailPreset | "custom"> = [
+  "default",
+  "cyan",
+  "blue",
+  "purple",
+  "pink",
+  "red",
+  "orange",
+  "white",
+  "custom",
+];
+
 /**
- * Shared Appearance panel hierarchy:
- * Theme Preset → Background → Accent → Mouse Trail
+ * Shared Appearance panel — one outer surface, four sections:
+ * THEME · BACKGROUND · ACCENT · MOUSE TRAIL
  */
 export default function AppearanceSettings({
   showHeading = true,
@@ -181,19 +193,37 @@ export default function AppearanceSettings({
     [],
   );
 
-  const trailColorModeOptions = useMemo(
-    () => [
-      {
-        value: "default",
-        label: "Default",
-        subtitle: "Follows theme trail tokens",
-      },
-      {
-        value: "custom",
-        label: "Custom",
-        subtitle: "Presets, picker, or hex",
-      },
-    ],
+  /** UI: Default / named presets / Custom — localStorage keeps default|preset|custom. */
+  const trailColorUiValue =
+    trailColorMode === "default"
+      ? "default"
+      : trailColorMode === "custom"
+        ? "custom"
+        : trailPreset;
+
+  const trailColorOptions = useMemo(
+    () =>
+      TRAIL_COLOR_UI_ORDER.map((id) => {
+        if (id === "default") {
+          return {
+            value: "default",
+            label: "Default",
+            subtitle: "Follows theme trail tokens",
+          };
+        }
+        if (id === "custom") {
+          return {
+            value: "custom",
+            label: "Custom",
+            subtitle: "Picker or hex",
+          };
+        }
+        return {
+          value: id,
+          label: MOUSE_TRAIL_PRESETS[id].label,
+          subtitle: MOUSE_TRAIL_PRESETS[id].hex,
+        };
+      }),
     [],
   );
 
@@ -207,28 +237,9 @@ export default function AppearanceSettings({
     [],
   );
 
-  const trailOptions = useMemo(
-    () =>
-      (Object.keys(MOUSE_TRAIL_PRESETS) as MouseTrailPreset[]).map((id) => ({
-        id,
-        label: MOUSE_TRAIL_PRESETS[id].label,
-        hex: MOUSE_TRAIL_PRESETS[id].hex,
-      })),
-    [],
-  );
-
   const accentMatch = matchingPresetId(accentColor, ACCENT_PRESETS);
   const accentSelectedId = accentMode === "custom" ? accentMatch : null;
   const accentCustomActive = accentMode === "custom" && !accentMatch;
-
-  const trailMatch = matchingPresetId(trailCustom, MOUSE_TRAIL_PRESETS);
-  const trailSelectedId =
-    trailColorMode === "preset"
-      ? trailPreset
-      : trailColorMode === "custom"
-        ? trailMatch
-        : null;
-  const trailCustomActive = trailColorMode === "custom" && !trailMatch;
 
   function revokePending() {
     if (pendingUploadRef.current) {
@@ -318,6 +329,20 @@ export default function AppearanceSettings({
     revokePending();
   }
 
+  function onTrailColorUiChange(v: string) {
+    if (v === "default") {
+      setTrailColorMode("default");
+      return;
+    }
+    if (v === "custom") {
+      setTrailColorMode("custom");
+      return;
+    }
+    if (v in MOUSE_TRAIL_PRESETS) {
+      setTrailPreset(v as MouseTrailPreset);
+    }
+  }
+
   const cropInitial: FocalPoint =
     cropTarget === "sidebar"
       ? sidebarFocal
@@ -326,20 +351,20 @@ export default function AppearanceSettings({
         : DEFAULT_FOCAL;
 
   const body = (
-    <ul className="settings-rows appearance-settings-rows">
-      <li className="settings-row settings-row--stack settings-row--compact-controls">
-        <div className="settings-row-copy">
-          <div id={themeLabelId} className="settings-row-title">
-            Theme Preset
-          </div>
-          <p id={themeDescId} className="settings-row-desc muted">
-            Independent of Background Composition. Saved on this device.
+    <div className="appearance-sections" role="group" aria-label="Appearance">
+      <section className="appearance-section" aria-labelledby={themeLabelId}>
+        <header className="appearance-section-head">
+          <h3 id={themeLabelId} className="appearance-section-title">
+            Theme
+          </h3>
+          <p id={themeDescId} className="appearance-section-desc muted">
+            Visual preset for the whole OS. Independent of background crop.
             {liquidOwnsMain
-              ? " Liquid Fluid owns the main stage; custom background key and focals stay intact and restore when you switch back."
+              ? " Liquid Fluid owns the main stage; custom key and focals stay intact."
               : null}
           </p>
-        </div>
-        <div className="settings-appearance-control">
+        </header>
+        <div className="appearance-section-controls">
           <FounderSelect
             aria-labelledby={themeLabelId}
             aria-describedby={themeDescId}
@@ -348,22 +373,22 @@ export default function AppearanceSettings({
             onChange={(v) => setThemePreset(v as ThemePreset)}
           />
         </div>
-      </li>
+      </section>
 
-      <li className="settings-row settings-row--stack settings-row--compact-controls">
-        <div className="settings-row-copy">
-          <div id={bgLabelId} className="settings-row-title">
+      <section className="appearance-section" aria-labelledby={bgLabelId}>
+        <header className="appearance-section-head">
+          <h3 id={bgLabelId} className="appearance-section-title">
             Background
-          </div>
-          <p id={bgDescId} className="settings-row-desc muted">
-            One private original image. Main (landscape) and sidebar (portrait)
-            framing use focal metadata. Theme Preset never rewrites crop.
+          </h3>
+          <p id={bgDescId} className="appearance-section-desc muted">
+            One private original. Main (landscape) and sidebar (portrait)
+            framing use focal metadata — Theme never rewrites crop.
             {liquidOwnsMain
               ? " Fluid currently owns main; sidebar framing still applies."
               : null}
           </p>
-        </div>
-        <div className="settings-appearance-control">
+        </header>
+        <div className="appearance-section-controls">
           <FounderSelect
             aria-labelledby={bgLabelId}
             aria-describedby={bgDescId}
@@ -374,84 +399,84 @@ export default function AppearanceSettings({
               setBackgroundMode(v === "custom" ? "custom" : "default");
             }}
           />
-        </div>
-        <input
-          ref={bgInputRef}
-          className="settings-inline-file"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          hidden
-          onChange={(e) =>
-            void onBackgroundFile(e.target.files?.[0] ?? null)
-          }
-        />
-        <div
-          className={`appearance-disclose${showBgCustom || !hasCustomBg ? " is-open" : ""}`}
-          hidden={!(showBgCustom || !hasCustomBg)}
-        >
+          <input
+            ref={bgInputRef}
+            className="settings-inline-file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            onChange={(e) =>
+              void onBackgroundFile(e.target.files?.[0] ?? null)
+            }
+          />
           <div
-            className="settings-appearance-sub"
-            role="group"
-            aria-label="Background actions"
+            className={`appearance-disclose${showBgCustom || !hasCustomBg ? " is-open" : ""}`}
+            hidden={!(showBgCustom || !hasCustomBg)}
           >
-            <button
-              type="button"
-              className="settings-chip"
-              disabled={bgBusy}
-              onClick={() => bgInputRef.current?.click()}
+            <div
+              className="settings-appearance-sub"
+              role="group"
+              aria-label="Background actions"
             >
-              {hasCustomBg ? "Replace" : "Upload"}
-            </button>
-            {showBgCustom ? (
-              <>
-                <button
-                  type="button"
-                  className="settings-chip"
-                  disabled={bgBusy || !hasCustomBg}
-                  onClick={() => openFocalEditor("main")}
-                >
-                  Frame main
-                </button>
-                <button
-                  type="button"
-                  className="settings-chip"
-                  disabled={bgBusy || !hasCustomBg}
-                  onClick={() => openFocalEditor("sidebar")}
-                >
-                  Frame sidebar
-                </button>
-                <button
-                  type="button"
-                  className="settings-chip"
-                  disabled={bgBusy || !hasCustomBg}
-                  onClick={() => void onResetBackground()}
-                >
-                  Reset
-                </button>
-              </>
+              <button
+                type="button"
+                className="settings-chip"
+                disabled={bgBusy}
+                onClick={() => bgInputRef.current?.click()}
+              >
+                {hasCustomBg ? "Replace" : "Upload"}
+              </button>
+              {showBgCustom ? (
+                <>
+                  <button
+                    type="button"
+                    className="settings-chip"
+                    disabled={bgBusy || !hasCustomBg}
+                    onClick={() => openFocalEditor("main")}
+                  >
+                    Frame main
+                  </button>
+                  <button
+                    type="button"
+                    className="settings-chip"
+                    disabled={bgBusy || !hasCustomBg}
+                    onClick={() => openFocalEditor("sidebar")}
+                  >
+                    Frame sidebar
+                  </button>
+                  <button
+                    type="button"
+                    className="settings-chip"
+                    disabled={bgBusy || !hasCustomBg}
+                    onClick={() => void onResetBackground()}
+                  >
+                    Reset
+                  </button>
+                </>
+              ) : null}
+            </div>
+            {showBgCustom && backgroundSrc ? (
+              <p className="appearance-status muted">
+                Custom background saved
+                {liquidOwnsMain ? " (muted under Liquid Fluid)." : "."}
+              </p>
             ) : null}
           </div>
-          {showBgCustom && backgroundSrc ? (
-            <p className="appearance-status muted">
-              Custom background saved
-              {liquidOwnsMain ? " (muted under Liquid Fluid)." : "."}
-            </p>
-          ) : null}
+          {bgError ? <div className="error-banner">{bgError}</div> : null}
         </div>
-        {bgError ? <div className="error-banner">{bgError}</div> : null}
-      </li>
+      </section>
 
-      <li className="settings-row settings-row--stack settings-row--compact-controls">
-        <div className="settings-row-copy">
-          <div id={accentLabelId} className="settings-row-title">
+      <section className="appearance-section" aria-labelledby={accentLabelId}>
+        <header className="appearance-section-head">
+          <h3 id={accentLabelId} className="appearance-section-title">
             Accent
-          </div>
-          <p id={accentDescId} className="settings-row-desc muted">
-            Decorative highlights only — status colors stay semantic. Feeds the
-            same CSS tokens for sidebar neon, borders, focus rings, and search.
+          </h3>
+          <p id={accentDescId} className="appearance-section-desc muted">
+            Decorative highlights only — Active stays green, Paused amber,
+            Error red. Feeds sidebar neon, borders, focus rings, and search.
           </p>
-        </div>
-        <div className="settings-appearance-control">
+        </header>
+        <div className="appearance-section-controls">
           <FounderSelect
             aria-labelledby={accentLabelId}
             aria-describedby={accentDescId}
@@ -463,173 +488,153 @@ export default function AppearanceSettings({
               )
             }
           />
+          <div
+            className={`appearance-disclose${showAccentAuto ? " is-open" : ""}`}
+            hidden={!showAccentAuto}
+          >
+            <p className="appearance-status muted">
+              Auto samples the current background and writes the shared accent
+              token set. Status greens / amber / red stay semantic.
+            </p>
+          </div>
+          <div
+            className={`appearance-disclose${showAccentCustom ? " is-open" : ""}`}
+            hidden={!showAccentCustom}
+          >
+            <ColorSwatchGroup
+              className="appearance-swatches"
+              label="Accent color presets"
+              options={accentOptions}
+              selectedId={accentSelectedId}
+              customHex={accentColor}
+              customActive={accentCustomActive}
+              onSelectPreset={(_id, hex) => setAccentColor(hex)}
+              onSelectCustom={(hex) => setAccentColor(hex)}
+            />
+            <div className="settings-appearance-sub">
+              <button
+                type="button"
+                className="settings-chip"
+                onClick={() => resetAccent()}
+              >
+                Reset
+              </button>
+            </div>
+          </div>
         </div>
-        <div
-          className={`appearance-disclose${showAccentAuto ? " is-open" : ""}`}
-          hidden={!showAccentAuto}
-        >
-          <p className="appearance-status muted">
-            Auto samples the current background and writes the shared accent
-            token set. Status greens / amber / red stay semantic.
+      </section>
+
+      <section className="appearance-section" aria-labelledby={trailLabelId}>
+        <header className="appearance-section-head">
+          <div className="appearance-section-title-row">
+            <h3 id={trailLabelId} className="appearance-section-title">
+              Mouse Trail
+            </h3>
+            <div className="appearance-section-switch">
+              {trailDisabled ? (
+                <span className="settings-desktop-only muted">Desktop only</span>
+              ) : null}
+              <PremiumSwitch
+                variant="plain"
+                checked={trailOn && !trailDisabled}
+                disabled={trailDisabled}
+                onChange={(next) => setTrailPref(next ? "on" : "off")}
+                aria-labelledby={trailLabelId}
+                aria-describedby={trailDescId}
+                aria-label={
+                  trailDisabled
+                    ? "Mouse trail unavailable — desktop only"
+                    : trailOn
+                      ? "Turn off mouse trail"
+                      : "Turn on mouse trail"
+                }
+                title={
+                  trailDisabled
+                    ? "Desktop only"
+                    : trailOn
+                      ? "Mouse trail on"
+                      : "Mouse trail off"
+                }
+              />
+            </div>
+          </div>
+          <p id={trailDescId} className="appearance-section-desc muted">
+            Pointer effects while you move
+            {trailDisabled ? " — desktop only on this device." : "."}
           </p>
-        </div>
+        </header>
         <div
-          className={`appearance-disclose${showAccentCustom ? " is-open" : ""}`}
-          hidden={!showAccentCustom}
+          className={`appearance-section-controls appearance-disclose${
+            showTrailDetails ? " is-open" : ""
+          }`}
+          hidden={!showTrailDetails}
         >
-          <ColorSwatchGroup
-            className="appearance-swatches"
-            label="Accent color presets"
-            options={accentOptions}
-            selectedId={accentSelectedId}
-            customHex={accentColor}
-            customActive={accentCustomActive}
-            onSelectPreset={(_id, hex) => setAccentColor(hex)}
-            onSelectCustom={(hex) => setAccentColor(hex)}
-          />
-          <div className="settings-appearance-sub">
-            <button
-              type="button"
-              className="settings-chip"
-              onClick={() => resetAccent()}
+          <div className="appearance-subcontrol">
+            <div id={trailEffectLabelId} className="appearance-sublabel">
+              Effect
+            </div>
+            <FounderSelect
+              aria-labelledby={trailEffectLabelId}
+              value={effectStyle}
+              options={trailEffectOptions}
+              onChange={(v) => setEffectStyle(v as MouseTrailEffectStyle)}
+            />
+          </div>
+          <div className="appearance-subcontrol">
+            <div id={trailColorLabelId} className="appearance-sublabel">
+              Color
+            </div>
+            <FounderSelect
+              aria-labelledby={trailColorLabelId}
+              value={trailColorUiValue}
+              options={trailColorOptions}
+              onChange={onTrailColorUiChange}
+            />
+            <div
+              className={`appearance-disclose${showTrailCustomColor ? " is-open" : ""}`}
+              hidden={!showTrailCustomColor}
             >
-              Reset
-            </button>
+              <ColorSwatchGroup
+                className="appearance-swatches"
+                label="Custom trail color"
+                options={[]}
+                selectedId={null}
+                customHex={trailCustom}
+                customActive
+                onSelectPreset={() => undefined}
+                onSelectCustom={(hex) => setTrailCustom(hex)}
+              />
+              <div className="settings-appearance-sub">
+                <button
+                  type="button"
+                  className="settings-chip"
+                  onClick={() => resetTrailColor()}
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-      </li>
-
-      <li className="settings-row">
-        <div className="settings-row-copy">
-          <div id={trailLabelId} className="settings-row-title">
-            Mouse trail
-          </div>
-          <p id={trailDescId} className="settings-row-desc muted">
-            Pointer effects while you move.
-            {trailDisabled ? " Desktop only on this device." : null}
-          </p>
-        </div>
-        <div className="settings-row-control">
-          {trailDisabled ? (
-            <span className="settings-desktop-only muted">Desktop only</span>
-          ) : null}
-          <PremiumSwitch
-            variant="plain"
-            checked={trailOn && !trailDisabled}
-            disabled={trailDisabled}
-            onChange={(next) => setTrailPref(next ? "on" : "off")}
-            aria-labelledby={trailLabelId}
-            aria-describedby={trailDescId}
-            aria-label={
-              trailDisabled
-                ? "Mouse trail unavailable — desktop only"
-                : trailOn
-                  ? "Turn off mouse trail"
-                  : "Turn on mouse trail"
-            }
-            title={
-              trailDisabled
-                ? "Desktop only"
-                : trailOn
-                  ? "Mouse trail on"
-                  : "Mouse trail off"
-            }
-          />
-        </div>
-      </li>
-
-      <li
-        className={`settings-row settings-row--stack settings-row--compact-controls appearance-disclose${
-          showTrailDetails ? " is-open" : ""
-        }`}
-        hidden={!showTrailDetails}
-      >
-        <div className="settings-row-copy">
-          <div id={trailEffectLabelId} className="settings-row-title">
-            Trail effect
-          </div>
-          <p className="settings-row-desc muted">
-            Eight distinct engines (independent of accent). Reduced-motion
-            disables the trail.
-          </p>
-        </div>
-        <div className="settings-appearance-control">
-          <FounderSelect
-            aria-labelledby={trailEffectLabelId}
-            value={effectStyle}
-            options={trailEffectOptions}
-            onChange={(v) => setEffectStyle(v as MouseTrailEffectStyle)}
-          />
-        </div>
-      </li>
-
-      <li
-        className={`settings-row settings-row--stack settings-row--compact-controls appearance-disclose${
-          showTrailDetails ? " is-open" : ""
-        }`}
-        hidden={!showTrailDetails}
-      >
-        <div className="settings-row-copy">
-          <div id={trailColorLabelId} className="settings-row-title">
-            Trail color
-          </div>
-          <p className="settings-row-desc muted">
-            Independent from accent. Default follows theme.
-          </p>
-        </div>
-        <div className="settings-appearance-control">
-          <FounderSelect
-            aria-labelledby={trailColorLabelId}
-            value={trailColorMode === "default" ? "default" : "custom"}
-            options={trailColorModeOptions}
-            onChange={(v) => {
-              if (v === "default") {
-                setTrailColorMode("default");
-              } else if (trailColorMode === "default") {
-                setTrailPreset(trailPreset);
-              }
-            }}
-          />
-        </div>
-        <div
-          className={`appearance-disclose${showTrailCustomColor ? " is-open" : ""}`}
-          hidden={!showTrailCustomColor}
-        >
-          <ColorSwatchGroup
-            className="appearance-swatches"
-            label="Trail color presets"
-            options={trailOptions}
-            selectedId={trailSelectedId}
-            customHex={trailCustom}
-            customActive={trailCustomActive}
-            onSelectPreset={(id) => setTrailPreset(id as MouseTrailPreset)}
-            onSelectCustom={(hex) => setTrailCustom(hex)}
-          />
-          <div className="settings-appearance-sub">
-            <button
-              type="button"
-              className="settings-chip"
-              onClick={() => resetTrailColor()}
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-      </li>
-    </ul>
+      </section>
+    </div>
   );
 
   return (
     <>
       {showHeading ? (
         <section
-          className={`card settings-card glass-panel panel-card appearance-settings ${className}`.trim()}
+          className={`card settings-card glass-panel panel-card appearance-settings appearance-settings--surface ${className}`.trim()}
         >
           <h2>Appearance</h2>
           {body}
         </section>
       ) : (
-        <div className={className || undefined}>{body}</div>
+        <div
+          className={`appearance-settings appearance-settings--surface ${className}`.trim()}
+        >
+          {body}
+        </div>
       )}
       {cropUrl && cropTarget ? (
         <MediaCropModal
