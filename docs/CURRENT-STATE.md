@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (signed-in production Cloudflare → Groq failover PASS; Cloudflare-first restore PASS) by FOUNDER OS BUILDER against `main` + live Worker.
+Last verified: **2026-09-11** (project exchange + appearance shipped; Worker `79b6faa4`; D1 `0006` applied) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `a914444645303c0cee43b0868ac4224e7e2c9a58` (`a914444`) — Groq model `openai/gpt-oss-20b` |
+| HEAD (at handoff) | `95aab0c40733490d2af2c5c3825d30f089864099` (`95aab0c`) — project exchange + appearance |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `5e4d2b8a-219e-4c1e-ac67-6e86927b6963` (secret update #51) |
+| Version (at handoff) | `79b6faa4-a4ff-41db-9e20-88c0b002ee02` (project exchange + appearance) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -295,6 +295,23 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 
 ---
 
+## 14b. Project Exchange + Appearance (shipped 2026-09-11)
+
+### Project exchange (`founder-os-project/1`)
+
+- **Export:** Project Detail → Copy for AI (clipboard + “Project copied” toast) and Download Markdown (`*-founder-os.md`).
+- **Format:** human-readable Markdown with Schema, Project ID, project fields, tasks, notes, links, recent updates, short exchange note. No secrets/JWTs/API keys/binaries.
+- **Import:** paste → parse → validate → **preview** → Founder **Apply** (never auto-mutate). Matching Project ID updates that project; mismatch warns; absence of tasks ≠ delete; history preserved (append-oriented).
+- **Shared module:** `src/lib/projectExchange.ts` (+ focused unit tests).
+- Works with AI Assist off (portability is not AI-provider-dependent).
+
+### Appearance
+
+- Settings → Appearance: Theme, Background (Default / Custom via private R2), Accent (Default / Auto from background / Custom), Mouse Trail (On/Off + Default/presets/Custom; **independent** of accent).
+- Persistence: `founder_profile.background_object_key` (D1 migration `0006`); accent + trail color modes in localStorage.
+- Auto accent affects decorative CSS vars only (sidebar glow/borders/highlights) — not body text or status semantics.
+
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
@@ -318,8 +335,9 @@ Checked-in order (`migrations/`):
 | `0003_phase3.sql` | `activity_events` |
 | `0004_founder_profile.sql` | `founder_profile` |
 | `0005_media_object_keys.sql` | `avatar_object_key`, `icon_object_key` |
+| `0006_appearance_background.sql` | `founder_profile.background_object_key` (private R2 custom app background) |
 
-Remote status (2026-09-10): **`wrangler d1 migrations list founder-os --remote` → no migrations to apply** (all above applied). Do not re-run destructive schema work.
+Remote status (2026-09-11): migrations `0001`–`0006` applied (`0006` via D1 Console; deploy API token lacked D1). Do not re-run destructive schema work.
 
 ---
 
@@ -407,13 +425,13 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Pandak hostname + Worker-level Access AUD repair is complete.** Canonical production is https://founder-os.pandak.workers.dev with Access gate + jose JWT + `FOUNDER_EMAIL` (bypass `0`).
+**Project exchange + appearance are shipped** on production Worker `79b6faa4` / `main` `95aab0c` (PR #4). D1 `0006` applied (`background_object_key`).
 
-**Signed-in Cloudflare → Groq failover is verified (2026-09-11).** Groq free model is `openai/gpt-oss-20b`. Temporary `FOUNDER_OS_AI_FORCE_SKIP_CF` was used only for that probe and has been **removed**. Cloudflare-first Assist restored (`x-ai-provider: cloudflare`). Local D1 fallback remains final. OpenRouter remains **not configured** and **optional**.
+**Next (optional):**
+- Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
+- Otherwise ordinary Founder-requested polish. No Groq failover verification pending. No infra recreation.
 
-**Next:** Only if the Founder still wants free OpenRouter fallback — configure `OPENROUTER_API_KEY` and smoke that path. Otherwise continue with ordinary Founder-requested product polish (no over-testing; no infra recreation).
-
-Do not treat Groq failover verification as pending.
+Do not recreate Worker/D1/R2/Access. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
