@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (Asia/Manila) by FOUNDER OS BUILDER against `main` + live Worker secrets/bindings (pandak hostname + Worker-level Access AUD repair).
+Last verified: **2026-09-11** (signed-in production Cloudflare → Groq failover PASS; Cloudflare-first restore PASS) by FOUNDER OS BUILDER against `main` + live Worker.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `06b442273ffc060ff8e9f5969a1d2e661f1ba022` (`06b4422`) |
+| HEAD (at handoff) | `a914444645303c0cee43b0868ac4224e7e2c9a58` (`a914444`) — Groq model `openai/gpt-oss-20b` |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -274,7 +274,7 @@ API: `POST /api/ai/assist` (legacy `/api/ai/project-assist` alias).
 | Provider | Status |
 | --- | --- |
 | Cloudflare Workers AI | configured (`AI` binding) |
-| Groq | `GROQ_API_KEY` **configured**; unit FORCE_SKIP→Groq stream **passed**; **signed-in live production failover still needs final Access-session verification** |
+| Groq | `GROQ_API_KEY` **configured**; model `openai/gpt-oss-20b`; unit FORCE_SKIP→Groq stream passed; **signed-in live production failover PASS** (2026-09-11; `x-ai-provider: groq`, streamed; force-skip removed afterward) |
 | OpenRouter | `OPENROUTER_API_KEY` **not configured** — skipped safely until set |
 | Local D1 fallback | implemented |
 
@@ -286,9 +286,10 @@ Do not claim a signed-in production Groq smoke passed unless re-verified under A
 
 Truly incomplete / pending (verified):
 
-1. **Signed-in live Cloudflare → Groq failover** under Access (set `FOUNDER_OS_AI_FORCE_SKIP_CF=1` briefly, confirm `x-ai-provider: groq` + streamed reply, then unset and redeploy).
-2. **Optional:** configure `OPENROUTER_API_KEY` and smoke OpenRouter free path if desired.
-3. Ongoing product polish only as Founder requests — conversational chat + free router are **shipped** on `5c16e7e`.
+1. **Optional only:** configure `OPENROUTER_API_KEY` and smoke OpenRouter free path **if the Founder still wants it**. Not required for production.
+2. Ongoing product polish only as Founder requests — conversational chat + free router (CF → Groq `openai/gpt-oss-20b` → local) are **shipped**; signed-in Groq failover **verified** 2026-09-11.
+
+**Verified complete (2026-09-11):** Signed-in production Cloudflare → Groq failover under Access via temporary `FOUNDER_OS_AI_FORCE_SKIP_CF=1` (then removed). Streamed Assist reply; `x-ai-provider: groq`; no UNAVAILABLE UI; no project mutation. Normal Cloudflare-first routing restored and verified (`x-ai-provider: cloudflare`). `FOUNDER_OS_DEV_AUTH_BYPASS` remained `0`. Local D1 fallback remains final. OpenRouter remains **not configured**.
 
 Not incomplete (already shipped): Project/Global AI, streaming, free router + local fallback, UNAVAILABLE dead-end removal, multi-turn chat UI, R2 media, neon sidebar, Settings-off-sidebar, Access logout.
 
@@ -408,9 +409,11 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 **Pandak hostname + Worker-level Access AUD repair is complete.** Canonical production is https://founder-os.pandak.workers.dev with Access gate + jose JWT + `FOUNDER_EMAIL` (bypass `0`).
 
-**Next:** Complete signed-in production verification of Cloudflare → Groq failover (temporary `FOUNDER_OS_AI_FORCE_SKIP_CF=1` deploy → Access-authenticated Assist call confirming streamed Groq response / `x-ai-provider: groq` → unset var and redeploy). **Then** configure and smoke `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
+**Signed-in Cloudflare → Groq failover is verified (2026-09-11).** Groq free model is `openai/gpt-oss-20b`. Temporary `FOUNDER_OS_AI_FORCE_SKIP_CF` was used only for that probe and has been **removed**. Cloudflare-first Assist restored (`x-ai-provider: cloudflare`). Local D1 fallback remains final. OpenRouter remains **not configured** and **optional**.
 
-Do not start unrelated features until that path is confirmed or the Founder redirects.
+**Next:** Only if the Founder still wants free OpenRouter fallback — configure `OPENROUTER_API_KEY` and smoke that path. Otherwise continue with ordinary Founder-requested product polish (no over-testing; no infra recreation).
+
+Do not treat Groq failover verification as pending.
 
 ---
 
