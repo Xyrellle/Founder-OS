@@ -29,6 +29,7 @@ import {
   type ThemePreset,
 } from "../lib/theme";
 import ColorSwatchGroup from "./ColorSwatchGroup";
+import FounderSelect from "./FounderSelect";
 import MediaCropModal from "./MediaCropModal";
 import PremiumSwitch from "./PremiumSwitch";
 import { useAppearance } from "./AppearanceProvider";
@@ -102,7 +103,9 @@ export default function AppearanceSettings({
   const themeLabelId = useId();
   const themeDescId = useId();
   const bgLabelId = useId();
+  const bgDescId = useId();
   const accentLabelId = useId();
+  const accentDescId = useId();
   const trailLabelId = useId();
   const trailDescId = useId();
   const trailColorLabelId = useId();
@@ -112,6 +115,87 @@ export default function AppearanceSettings({
   const trailDisabled = !trailEnvOk;
   const hasCustomBg = Boolean(profile?.background_object_key);
   const liquidOwnsMain = themePreset === "liquid-fluid";
+  const showBgCustom = backgroundMode === "custom";
+  const showAccentCustom = accentMode === "custom";
+  const showAccentAuto = accentMode === "auto";
+  const showTrailDetails = trailOn && !trailDisabled;
+  const showTrailCustomColor = showTrailDetails && trailColorMode === "custom";
+
+  const themeOptions = useMemo(
+    () =>
+      THEME_PRESET_ORDER.map((id) => ({
+        value: id,
+        label: THEME_PRESETS[id].label,
+        subtitle: THEME_PRESETS[id].description,
+      })),
+    [],
+  );
+
+  const bgOptions = useMemo(
+    () => [
+      {
+        value: "default",
+        label: "Default",
+        subtitle: "Official cinematic art",
+      },
+      {
+        value: "custom",
+        label: "Custom",
+        subtitle: hasCustomBg
+          ? "Your private R2 background"
+          : "Upload an image to enable",
+        disabled: !hasCustomBg && backgroundMode !== "custom",
+      },
+    ],
+    [hasCustomBg, backgroundMode],
+  );
+
+  const accentModeOptions = useMemo(
+    () => [
+      {
+        value: "default",
+        label: "Default",
+        subtitle: "Official emerald tokens",
+      },
+      {
+        value: "auto",
+        label: "Auto",
+        subtitle: "Sampled from background",
+      },
+      {
+        value: "custom",
+        label: "Custom",
+        subtitle: "Presets, picker, or hex",
+      },
+    ],
+    [],
+  );
+
+  const trailEffectOptions = useMemo(
+    () =>
+      MOUSE_TRAIL_EFFECT_ORDER.map((id) => ({
+        value: id,
+        label: MOUSE_TRAIL_EFFECTS[id].label,
+        subtitle: MOUSE_TRAIL_EFFECTS[id].description,
+      })),
+    [],
+  );
+
+  const trailColorModeOptions = useMemo(
+    () => [
+      {
+        value: "default",
+        label: "Default",
+        subtitle: "Follows theme trail tokens",
+      },
+      {
+        value: "custom",
+        label: "Custom",
+        subtitle: "Presets, picker, or hex",
+      },
+    ],
+    [],
+  );
 
   const accentOptions = useMemo(
     () =>
@@ -249,47 +333,20 @@ export default function AppearanceSettings({
             Theme Preset
           </div>
           <p id={themeDescId} className="settings-row-desc muted">
-            {THEME_PRESETS[themePreset].description}. Saved on this device.
+            Independent of Background Composition. Saved on this device.
             {liquidOwnsMain
-              ? " Liquid Fluid owns the main stage; custom background is kept and restores when you switch back."
+              ? " Liquid Fluid owns the main stage; custom background key and focals stay intact and restore when you switch back."
               : null}
           </p>
         </div>
-        <div
-          className="settings-appearance-sub"
-          role="group"
-          aria-labelledby={themeLabelId}
-          aria-describedby={themeDescId}
-        >
-          <label className="appearance-select-wrap">
-            <span className="sr-only">Theme Preset</span>
-            <select
-              className="appearance-select"
-              value={themePreset}
-              onChange={(e) =>
-                setThemePreset(e.target.value as ThemePreset)
-              }
-              aria-labelledby={themeLabelId}
-            >
-              {THEME_PRESET_ORDER.map((id) => (
-                <option key={id} value={id}>
-                  {THEME_PRESETS[id].label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {THEME_PRESET_ORDER.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={`settings-chip${themePreset === id ? " is-active" : ""}`}
-              aria-pressed={themePreset === id}
-              title={THEME_PRESETS[id].description}
-              onClick={() => setThemePreset(id)}
-            >
-              {THEME_PRESETS[id].label}
-            </button>
-          ))}
+        <div className="settings-appearance-control">
+          <FounderSelect
+            aria-labelledby={themeLabelId}
+            aria-describedby={themeDescId}
+            value={themePreset}
+            options={themeOptions}
+            onChange={(v) => setThemePreset(v as ThemePreset)}
+          />
         </div>
       </li>
 
@@ -298,90 +355,89 @@ export default function AppearanceSettings({
           <div id={bgLabelId} className="settings-row-title">
             Background
           </div>
-          <p className="settings-row-desc muted">
+          <p id={bgDescId} className="settings-row-desc muted">
             One private original image. Main (landscape) and sidebar (portrait)
-            framing use focal metadata. Default keeps official sidebar art.
+            framing use focal metadata. Theme Preset never rewrites crop.
             {liquidOwnsMain
               ? " Fluid currently owns main; sidebar framing still applies."
               : null}
           </p>
         </div>
-        <div
-          className="settings-appearance-sub"
-          role="group"
-          aria-labelledby={bgLabelId}
-        >
-          <button
-            type="button"
-            className={`settings-chip${backgroundMode === "default" ? " is-active" : ""}`}
-            aria-pressed={backgroundMode === "default"}
-            onClick={() => setBackgroundMode("default")}
-          >
-            Default
-          </button>
-          <button
-            type="button"
-            className={`settings-chip${backgroundMode === "custom" ? " is-active" : ""}`}
-            aria-pressed={backgroundMode === "custom"}
-            disabled={!hasCustomBg}
-            onClick={() => hasCustomBg && setBackgroundMode("custom")}
-          >
-            Custom
-          </button>
-          <button
-            type="button"
-            className="settings-chip"
-            disabled={bgBusy}
-            onClick={() => bgInputRef.current?.click()}
-          >
-            {hasCustomBg ? "Replace" : "Upload"}
-          </button>
-          <button
-            type="button"
-            className="settings-chip"
-            disabled={bgBusy || !hasCustomBg || backgroundMode !== "custom"}
-            onClick={() => openFocalEditor("main")}
-          >
-            Frame main
-          </button>
-          <button
-            type="button"
-            className="settings-chip"
-            disabled={bgBusy || !hasCustomBg || backgroundMode !== "custom"}
-            onClick={() => openFocalEditor("sidebar")}
-          >
-            Frame sidebar
-          </button>
-          <button
-            type="button"
-            className="settings-chip"
-            disabled={
-              bgBusy || (!hasCustomBg && backgroundMode === "default")
-            }
-            onClick={() => void onResetBackground()}
-          >
-            Reset
-          </button>
-          <input
-            ref={bgInputRef}
-            className="settings-inline-file"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            hidden
-            onChange={(e) =>
-              void onBackgroundFile(e.target.files?.[0] ?? null)
-            }
+        <div className="settings-appearance-control">
+          <FounderSelect
+            aria-labelledby={bgLabelId}
+            aria-describedby={bgDescId}
+            value={backgroundMode}
+            options={bgOptions}
+            onChange={(v) => {
+              if (v === "custom" && !hasCustomBg) return;
+              setBackgroundMode(v === "custom" ? "custom" : "default");
+            }}
           />
         </div>
-        {backgroundSrc ? (
-          <p
-            className="muted"
-            style={{ margin: "0.35rem 0 0", fontSize: "0.8rem" }}
+        <input
+          ref={bgInputRef}
+          className="settings-inline-file"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          onChange={(e) =>
+            void onBackgroundFile(e.target.files?.[0] ?? null)
+          }
+        />
+        <div
+          className={`appearance-disclose${showBgCustom || !hasCustomBg ? " is-open" : ""}`}
+          hidden={!(showBgCustom || !hasCustomBg)}
+        >
+          <div
+            className="settings-appearance-sub"
+            role="group"
+            aria-label="Background actions"
           >
-            Custom background saved
-            {liquidOwnsMain ? " (muted under Liquid Fluid)." : "."}
-          </p>
-        ) : null}
+            <button
+              type="button"
+              className="settings-chip"
+              disabled={bgBusy}
+              onClick={() => bgInputRef.current?.click()}
+            >
+              {hasCustomBg ? "Replace" : "Upload"}
+            </button>
+            {showBgCustom ? (
+              <>
+                <button
+                  type="button"
+                  className="settings-chip"
+                  disabled={bgBusy || !hasCustomBg}
+                  onClick={() => openFocalEditor("main")}
+                >
+                  Frame main
+                </button>
+                <button
+                  type="button"
+                  className="settings-chip"
+                  disabled={bgBusy || !hasCustomBg}
+                  onClick={() => openFocalEditor("sidebar")}
+                >
+                  Frame sidebar
+                </button>
+                <button
+                  type="button"
+                  className="settings-chip"
+                  disabled={bgBusy || !hasCustomBg}
+                  onClick={() => void onResetBackground()}
+                >
+                  Reset
+                </button>
+              </>
+            ) : null}
+          </div>
+          {showBgCustom && backgroundSrc ? (
+            <p className="appearance-status muted">
+              Custom background saved
+              {liquidOwnsMain ? " (muted under Liquid Fluid)." : "."}
+            </p>
+          ) : null}
+        </div>
         {bgError ? <div className="error-banner">{bgError}</div> : null}
       </li>
 
@@ -390,49 +446,37 @@ export default function AppearanceSettings({
           <div id={accentLabelId} className="settings-row-title">
             Accent
           </div>
-          <p className="settings-row-desc muted">
-            Decorative highlights only — status colors stay semantic. Applies
-            to sidebar neon edge and card borders.
+          <p id={accentDescId} className="settings-row-desc muted">
+            Decorative highlights only — status colors stay semantic. Feeds the
+            same CSS tokens for sidebar neon, borders, focus rings, and search.
+          </p>
+        </div>
+        <div className="settings-appearance-control">
+          <FounderSelect
+            aria-labelledby={accentLabelId}
+            aria-describedby={accentDescId}
+            value={accentMode}
+            options={accentModeOptions}
+            onChange={(v) =>
+              setAccentMode(
+                v === "auto" || v === "custom" ? v : "default",
+              )
+            }
+          />
+        </div>
+        <div
+          className={`appearance-disclose${showAccentAuto ? " is-open" : ""}`}
+          hidden={!showAccentAuto}
+        >
+          <p className="appearance-status muted">
+            Auto samples the current background and writes the shared accent
+            token set. Status greens / amber / red stay semantic.
           </p>
         </div>
         <div
-          className="settings-appearance-sub"
-          role="group"
-          aria-labelledby={accentLabelId}
+          className={`appearance-disclose${showAccentCustom ? " is-open" : ""}`}
+          hidden={!showAccentCustom}
         >
-          <button
-            type="button"
-            className={`settings-chip${accentMode === "default" ? " is-active" : ""}`}
-            aria-pressed={accentMode === "default"}
-            onClick={() => setAccentMode("default")}
-          >
-            Default
-          </button>
-          <button
-            type="button"
-            className={`settings-chip${accentMode === "auto" ? " is-active" : ""}`}
-            aria-pressed={accentMode === "auto"}
-            onClick={() => setAccentMode("auto")}
-          >
-            Auto
-          </button>
-          <button
-            type="button"
-            className={`settings-chip${accentMode === "custom" ? " is-active" : ""}`}
-            aria-pressed={accentMode === "custom"}
-            onClick={() => setAccentMode("custom")}
-          >
-            Custom
-          </button>
-          <button
-            type="button"
-            className="settings-chip"
-            onClick={() => resetAccent()}
-          >
-            Reset
-          </button>
-        </div>
-        {accentMode === "custom" ? (
           <ColorSwatchGroup
             className="appearance-swatches"
             label="Accent color presets"
@@ -443,7 +487,16 @@ export default function AppearanceSettings({
             onSelectPreset={(_id, hex) => setAccentColor(hex)}
             onSelectCustom={(hex) => setAccentColor(hex)}
           />
-        ) : null}
+          <div className="settings-appearance-sub">
+            <button
+              type="button"
+              className="settings-chip"
+              onClick={() => resetAccent()}
+            >
+              Reset
+            </button>
+          </div>
+        </div>
       </li>
 
       <li className="settings-row">
@@ -485,37 +538,37 @@ export default function AppearanceSettings({
         </div>
       </li>
 
-      <li className="settings-row settings-row--stack settings-row--compact-controls">
+      <li
+        className={`settings-row settings-row--stack settings-row--compact-controls appearance-disclose${
+          showTrailDetails ? " is-open" : ""
+        }`}
+        hidden={!showTrailDetails}
+      >
         <div className="settings-row-copy">
           <div id={trailEffectLabelId} className="settings-row-title">
             Trail effect
           </div>
           <p className="settings-row-desc muted">
-            Distinct engines (independent of accent). Reduced-motion disables
-            the trail.
+            Eight distinct engines (independent of accent). Reduced-motion
+            disables the trail.
           </p>
         </div>
-        <div
-          className="settings-appearance-sub"
-          role="group"
-          aria-labelledby={trailEffectLabelId}
-        >
-          {MOUSE_TRAIL_EFFECT_ORDER.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={`settings-chip${effectStyle === id ? " is-active" : ""}`}
-              aria-pressed={effectStyle === id}
-              title={MOUSE_TRAIL_EFFECTS[id].description}
-              onClick={() => setEffectStyle(id as MouseTrailEffectStyle)}
-            >
-              {MOUSE_TRAIL_EFFECTS[id].label}
-            </button>
-          ))}
+        <div className="settings-appearance-control">
+          <FounderSelect
+            aria-labelledby={trailEffectLabelId}
+            value={effectStyle}
+            options={trailEffectOptions}
+            onChange={(v) => setEffectStyle(v as MouseTrailEffectStyle)}
+          />
         </div>
       </li>
 
-      <li className="settings-row settings-row--stack settings-row--compact-controls">
+      <li
+        className={`settings-row settings-row--stack settings-row--compact-controls appearance-disclose${
+          showTrailDetails ? " is-open" : ""
+        }`}
+        hidden={!showTrailDetails}
+      >
         <div className="settings-row-copy">
           <div id={trailColorLabelId} className="settings-row-title">
             Trail color
@@ -524,40 +577,24 @@ export default function AppearanceSettings({
             Independent from accent. Default follows theme.
           </p>
         </div>
-        <div
-          className="settings-appearance-sub"
-          role="group"
-          aria-labelledby={trailColorLabelId}
-        >
-          <button
-            type="button"
-            className={`settings-chip${trailColorMode === "default" ? " is-active" : ""}`}
-            aria-pressed={trailColorMode === "default"}
-            onClick={() => setTrailColorMode("default")}
-          >
-            Default
-          </button>
-          <button
-            type="button"
-            className={`settings-chip${trailColorMode !== "default" ? " is-active" : ""}`}
-            aria-pressed={trailColorMode !== "default"}
-            onClick={() => {
-              if (trailColorMode === "default") {
+        <div className="settings-appearance-control">
+          <FounderSelect
+            aria-labelledby={trailColorLabelId}
+            value={trailColorMode === "default" ? "default" : "custom"}
+            options={trailColorModeOptions}
+            onChange={(v) => {
+              if (v === "default") {
+                setTrailColorMode("default");
+              } else if (trailColorMode === "default") {
                 setTrailPreset(trailPreset);
               }
             }}
-          >
-            Custom
-          </button>
-          <button
-            type="button"
-            className="settings-chip"
-            onClick={() => resetTrailColor()}
-          >
-            Reset
-          </button>
+          />
         </div>
-        {trailColorMode !== "default" ? (
+        <div
+          className={`appearance-disclose${showTrailCustomColor ? " is-open" : ""}`}
+          hidden={!showTrailCustomColor}
+        >
           <ColorSwatchGroup
             className="appearance-swatches"
             label="Trail color presets"
@@ -568,7 +605,16 @@ export default function AppearanceSettings({
             onSelectPreset={(id) => setTrailPreset(id as MouseTrailPreset)}
             onSelectCustom={(hex) => setTrailCustom(hex)}
           />
-        ) : null}
+          <div className="settings-appearance-sub">
+            <button
+              type="button"
+              className="settings-chip"
+              onClick={() => resetTrailColor()}
+            >
+              Reset
+            </button>
+          </div>
+        </div>
       </li>
     </ul>
   );

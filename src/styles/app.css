@@ -51,19 +51,26 @@
 }
 
 
-/* Custom background (Settings Appearance) — R2 image via CSS var */
+/* Custom background (Settings Appearance) — R2 image via CSS var.
+   Focal position/zoom must survive Theme Preset switches (Dark ↔ Soft Light). */
 [data-bg-mode="custom"] .app-shell::before {
   background-image: var(--founder-custom-bg);
-  background-position: center center;
+  background-position: var(--founder-bg-main-position, center center);
   background-size: cover;
   background-repeat: no-repeat;
+  transform: scale(var(--founder-bg-main-zoom, 1));
+  transform-origin: var(--founder-bg-main-position, center center);
 }
 
 [data-theme="light"][data-bg-mode="custom"] .app-shell::before {
   background-image: var(--founder-custom-bg);
-  background-position: center center;
+  background-position: var(--founder-bg-main-position, center center);
   background-size: cover;
   background-repeat: no-repeat;
+  opacity: 1;
+  filter: none;
+  transform: scale(var(--founder-bg-main-zoom, 1));
+  transform-origin: var(--founder-bg-main-position, center center);
 }
 
 .settings-appearance-sub {
@@ -183,7 +190,7 @@
   display: none !important;
 }
 
-[data-theme="light"] .app-shell::before {
+[data-theme="light"]:not([data-bg-mode="custom"]) .app-shell::before {
   /* Canonical light landscape — planet upper-right; cover, no stretch/redraw */
   background-image: url("/founder-light-bg.webp");
   background-position: 88% 8%;
@@ -258,7 +265,7 @@
 
 /* —— Light cinematic crop / overlay (wins over dark breakpoint overlays) —— */
 @media (min-width: 1920px) {
-  [data-theme="light"] .app-shell::before {
+  [data-theme="light"]:not([data-bg-mode="custom"]) .app-shell::before {
     background-image: url("/founder-light-bg.webp");
     background-position: 92% 6%;
     background-size: cover;
@@ -268,7 +275,7 @@
 }
 
 @media (max-width: 1919px) and (min-width: 1440px) {
-  [data-theme="light"] .app-shell::before {
+  [data-theme="light"]:not([data-bg-mode="custom"]) .app-shell::before {
     background-image: url("/founder-light-bg.webp");
     background-position: 88% 8%;
     background-size: cover;
@@ -278,7 +285,7 @@
 }
 
 @media (max-width: 1439px) and (min-width: 1025px) {
-  [data-theme="light"] .app-shell::before {
+  [data-theme="light"]:not([data-bg-mode="custom"]) .app-shell::before {
     background-image: url("/founder-light-bg.webp");
     background-position: 82% 12%;
     background-size: cover;
@@ -288,7 +295,7 @@
 }
 
 @media (max-width: 1024px) {
-  [data-theme="light"] .app-shell::before {
+  [data-theme="light"]:not([data-bg-mode="custom"]) .app-shell::before {
     background-image: url("/founder-light-bg.webp");
     background-position: 62% 28%;
     background-size: cover;
@@ -303,7 +310,7 @@
 }
 
 @media (max-width: 430px) {
-  [data-theme="light"] .app-shell::before {
+  [data-theme="light"]:not([data-bg-mode="custom"]) .app-shell::before {
     /* ~390 calm crop — mist/mountains; do not force whole planet */
     background-image: url("/founder-light-bg.webp");
     background-position: 42% 38%;
@@ -5560,24 +5567,35 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 }
 
 
-/* —— Settings preference center (compact 2-col glass cards) —— */
+/* —— Settings preference center (adaptive 2-col glass cards) —— */
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
   align-items: start;
-  max-width: 56rem;
+  max-width: min(68rem, 100%);
+  width: 100%;
 }
 
 .settings-card {
-  padding: 1.05rem 1.15rem;
+  padding: 1.1rem 1.2rem;
   margin: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--accent-border, var(--border));
+  background: var(--glass-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+  overflow: hidden;
+  min-width: 0;
 }
 
 .settings-card h2 {
   margin: 0 0 0.75rem;
   font-size: 0.95rem;
   letter-spacing: 0.01em;
+}
+
+.settings-card--appearance {
+  grid-column: 1 / -1;
 }
 
 .settings-card--account {
@@ -6439,7 +6457,18 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 }
 
 .appearance-page-grid {
-  max-width: 42rem;
+  max-width: min(68rem, 100%);
+}
+
+.appearance-studio {
+  width: 100%;
+  max-width: min(72rem, 100%);
+  min-width: 0;
+}
+
+.appearance-studio-panel {
+  width: 100%;
+  max-width: none;
 }
 
 .appearance-swatches {
@@ -6453,7 +6482,8 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   .color-swatch {
     padding: 0.24rem 0.45rem 0.24rem 0.28rem;
   }
-  .appearance-page-grid {
+  .appearance-page-grid,
+  .appearance-studio {
     max-width: 100%;
   }
 }
@@ -6869,8 +6899,8 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 }
 
 .success-banner {
-  background: color-mix(in srgb, #34d399 18%, transparent);
-  border: 1px solid color-mix(in srgb, #34d399 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
   color: var(--text);
   padding: 0.55rem 0.75rem;
   border-radius: 10px;
@@ -7043,28 +7073,216 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 }
 
 
-/* Appearance Theme Preset select */
-.appearance-select-wrap {
+/* Native appearance-select replaced by FounderSelect */
+
+
+
+/* —— FounderSelect (PremiumSelect) —— */
+.founder-select {
+  position: relative;
   display: inline-flex;
-  align-items: center;
+  flex-direction: column;
+  min-width: min(18rem, 100%);
+  max-width: 100%;
+  vertical-align: top;
 }
-.appearance-select {
+
+.settings-appearance-control {
+  margin-top: 0.4rem;
+  width: 100%;
+  max-width: 28rem;
+}
+
+.founder-select-trigger {
   appearance: none;
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface-1, #121816) 88%, transparent);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border, var(--border));
+  background: color-mix(in srgb, var(--glass-bg-strong, var(--surface-1)) 88%, transparent);
   color: var(--text);
-  border-radius: 999px;
-  padding: 0.35rem 1.85rem 0.35rem 0.85rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
+  text-align: left;
   cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%),
-    linear-gradient(135deg, var(--text) 50%, transparent 50%);
-  background-position: calc(100% - 14px) calc(50% - 2px), calc(100% - 10px) calc(50% - 2px);
-  background-size: 4px 4px, 4px 4px;
-  background-repeat: no-repeat;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 6%, transparent);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
 }
-.appearance-select:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent, #34d399) 55%, transparent);
+
+.founder-select-trigger:hover:not(:disabled) {
+  border-color: var(--accent-border-hover, var(--border-strong));
+  background: color-mix(in srgb, var(--accent-surface, var(--accent-dim)) 55%, var(--glass-bg-strong, var(--surface-1)));
+}
+
+.founder-select-trigger:focus-visible {
+  outline: 2px solid var(--accent-focus, var(--accent));
   outline-offset: 2px;
+}
+
+.founder-select.is-open .founder-select-trigger {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.founder-select.is-disabled .founder-select-trigger,
+.founder-select-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.founder-select-value {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.founder-select-value-label {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.founder-select-value-sub,
+.founder-select-option-sub {
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.founder-select-chevron {
+  flex: 0 0 auto;
+  color: var(--accent-icon, var(--accent));
+  font-size: 0.75rem;
+  transition: transform var(--transition-fast);
+}
+
+.founder-select.is-open .founder-select-chevron {
+  transform: rotate(180deg);
+}
+
+.founder-select-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border, var(--border));
+  background: color-mix(in srgb, var(--surface-2, #121816) 92%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    var(--shadow-elevated),
+    0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent);
+  max-height: min(18rem, 60vh);
+  overflow: auto;
+}
+
+.founder-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: calc(var(--radius-sm) - 2px);
+  cursor: pointer;
+  color: var(--text);
+}
+
+.founder-select-option.is-active,
+.founder-select-option:hover:not(.is-disabled) {
+  background: var(--accent-surface, var(--accent-dim));
+}
+
+.founder-select-option.is-selected {
+  background: var(--accent-selected, var(--accent-dim));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.founder-select-option.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.founder-select-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.founder-select-option-label {
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+
+.founder-select-check {
+  color: var(--accent-icon, var(--accent));
+  font-size: 0.85rem;
+}
+
+.founder-select-check-spacer {
+  width: 0.85rem;
+}
+
+/* Progressive disclosure */
+.appearance-disclose {
+  margin-top: 0.45rem;
+  overflow: hidden;
+}
+
+.appearance-disclose[hidden] {
+  display: none !important;
+}
+
+.appearance-disclose.is-open {
+  animation: appearance-disclose-in 160ms ease;
+}
+
+.appearance-status {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+}
+
+@keyframes appearance-disclose-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appearance-disclose.is-open {
+    animation: none;
+  }
+  .founder-select-chevron {
+    transition: none;
+  }
+}
+
+@media (max-width: 390px) {
+  .settings-grid,
+  .appearance-studio,
+  .settings-card,
+  .founder-select,
+  .settings-appearance-control {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .founder-select {
+    min-width: 0;
+    width: 100%;
+  }
+  .settings-card {
+    padding: 0.95rem 0.9rem;
+  }
 }

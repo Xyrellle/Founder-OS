@@ -52,6 +52,10 @@ export const ACCENT_CSS_VAR_KEYS = [
   "--accent-glow",
   "--accent-border",
   "--accent-border-hover",
+  "--accent-surface",
+  "--accent-focus",
+  "--accent-selected",
+  "--accent-icon",
   "--border",
   "--border-strong",
   "--border-subtle",
@@ -63,6 +67,9 @@ export const ACCENT_CSS_VAR_KEYS = [
   "--sidebar-neon-glow",
   "--sidebar-neon-glow-soft",
   "--sidebar-neon-drop",
+  "--search-edge-glow",
+  "--search-glow-soft",
+  "--search-glow-mid",
 ] as const;
 
 export function parseAccentMode(value: string | null | undefined): AccentMode {
@@ -170,6 +177,10 @@ export function accentVarsFromHex(hex: string): Record<string, string> {
     "--accent-glow": rgba(r, g, b, 0.22),
     "--accent-border": rgba(r, g, b, 0.14),
     "--accent-border-hover": rgba(r, g, b, 0.32),
+    "--accent-surface": rgba(r, g, b, 0.12),
+    "--accent-focus": rgba(r, g, b, 0.55),
+    "--accent-selected": rgba(r, g, b, 0.22),
+    "--accent-icon": hex,
     "--border": rgba(r, g, b, 0.12),
     "--border-strong": rgba(r, g, b, 0.24),
     "--border-subtle": rgba(r, g, b, 0.08),
@@ -186,6 +197,9 @@ export function accentVarsFromHex(hex: string): Record<string, string> {
       0.32,
     ),
     "--sidebar-neon-drop": rgba(r, g, b, 0.35),
+    "--search-edge-glow": rgba(r, g, b, 0.55),
+    "--search-glow-soft": rgba(r, g, b, 0.16),
+    "--search-glow-mid": rgba(r, g, b, 0.1),
   };
 }
 
