@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `5c16e7ec7de647e3877260b238c7e4917f5ea325` (`5c16e7e`) |
+| HEAD (at handoff) | `06b442273ffc060ff8e9f5969a1d2e661f1ba022` (`06b4422`) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
