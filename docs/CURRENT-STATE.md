@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (crop / archive / effects correction; D1 `0007` applied in production) by FOUNDER OS BUILDER.
+Last verified: **2026-09-11** (portrait crop / trails / Liquid Fluid theme; D1 `0007` unchanged) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `5e53defbd36c4c37bd4432eda0a89788e152c2ce` (`5e53def`) — crop / archive / effects correction |
+| HEAD (at handoff) | `728288c42f096920874c3ca55bbe96a1e47b3b3e` (`728288c`) — portrait crop / trails / Liquid Fluid theme |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `60359f89-e9ce-4e99-ba32-6f6593a9ab95` (crop / archive / effects correction) |
+| Version (at handoff) | `2748041c-1d3f-42c1-b016-39c36c7b84d3` (portrait crop / trails / Liquid Fluid theme) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -181,12 +181,18 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 - animated neon perimeter (~11s, ~1.75px, soft glow) — follows Accent tokens when Custom/Auto; official emerald/mint on Default
 - `prefers-reduced-motion: reduce` → static accent edge
 
+**Theme Preset** (Appearance hierarchy: Theme Preset → Background → Accent → Mouse Trail)
+
+- **Founder Dark** — cinematic emerald night
+- **Founder Soft Light** — dim daylight sage / stone
+- **Liquid Fluid** — mouse-reactive Canvas2D fluid owns main stage (custom R2 bg muted, not deleted; sidebar stays readable). Legacy `backgroundEffect=liquid-fluid` migrates here.
+
 **Mouse trail**
 
 - optional; Appearance/Settings-controlled; desktop / fine pointer; default off
-- Effect styles: Default / Liquid / Cursor / Scribble / Firework (independent of accent; legacy soft/glow/… migrate)
+- Effect styles: Default / Liquid Blob / Comet / Ribbon / Constellation / Bubbles / Scribble / Firework (distinct engines; generic Cursor removed → Comet)
 - Emerald color preset removed (legacy → cyan); reduced-motion disables trail
-- Optional Background effect: None | Liquid Fluid (lightweight CSS blobs over bg; default None)
+- Background Effect control removed (Liquid Fluid is a Theme Preset)
 
 Search bar: Dark/Light **layout dimensions identical** (theme only colors).
 
@@ -331,13 +337,21 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 
 - **Sidebar collapse** (desktop): animate slide + content expand; reveal chip; `localStorage`; reduced-motion safe; mobile nav unchanged.
 - **Background focal:** one R2 original; `background_main_focal` / `background_sidebar_focal` JSON `{x,y,zoom}`; cover + zoom (no blank edges). Custom sidebar uses absolute inset cover layer (brand→nav→quote). Default mode keeps official sidebar art.
-- **Cropper:** traditional fixed-frame `MediaCropModal` (pan image under frame, dimmed outside, rule-of-thirds, cover clamp). Sidebar aspect = desktop rail portrait; main = landscape. Avatar square + project cover unchanged.
+- **Cropper:** traditional fixed-frame `MediaCropModal` (pan image under frame, dimmed outside, rule-of-thirds, cover clamp). **Sidebar crop is TRUE portrait** (height-primary frame ~248×900 / `SIDEBAR_BACKGROUND_ASPECT`); main = landscape. After Save: absolute cover fill brand→quote (no stretch-distort). One R2 original + `background_main_focal` / `background_sidebar_focal`. Avatar square + project cover unchanged.
+- **Reveal chip:** collapsed sidebar reveal sits **top-left** (brand/header region), not vertically centered; reduced-motion preserved.
 - **Global Notes:** sidebar Notes → `/notes` Keep-style UI on `global_notes` (NOTE/IDEA, pin, archive, optional project link). **[Notes | Archived]** segmented control on the page (not a sidebar item); archive toast + Undo; archived Restore/Delete; search scoped to view; archived excluded from active pinned. Project Notes tab still uses `notes` table.
 - **Inbox:** `inbox_items` for personal tasks; Quick Capture Task without project → inbox; with project → existing tasks API.
 - **Quick Capture:** FAB + optional Ctrl/Cmd+Shift+Space (note/idea/task).
 - **Command palette:** Ctrl/Cmd+K (search still via `/`).
 - **APIs:** `/api/global-notes`, `/api/inbox`, `/api/profile/background-focal`, project cover media.
-- Migration **`0007_productivity.sql`**. Backup schema **1.2.0** (adds `globalNotes` + `inboxItems`; media keys only).
+- Migration **`0007_productivity.sql`**. Backup schema **1.2.0** (adds `globalNotes` + `inboxItems`; media keys only). Prefer **no new D1 migration** for crop/trails/theme polish.
+
+### 14c. Crop / trails / Liquid Fluid theme (shipped 2026-09-11)
+
+- Portrait sidebar crop UX correction (CSS height-primary + aspect).
+- Mouse trails expanded to eight distinct engines; Cursor removed.
+- Liquid Fluid promoted to Theme Preset with mouse-reactive canvas (DPR cap, pause when hidden, cleanup, reduced-motion hide/fallback).
+- Worker `2748041c-1d3f-42c1-b016-39c36c7b84d3`; HEAD `728288c`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. D1 `0007` not re-run.
 
 ## 15. Data / Backup
 
@@ -365,7 +379,7 @@ Checked-in order (`migrations/`):
 | `0006_appearance_background.sql` | `founder_profile.background_object_key` (private R2 custom app background) |
 | `0007_productivity.sql` | `projects.pinned`, `projects.cover_object_key`; profile background focals; `global_notes`; `inbox_items` |
 
-Remote status (2026-09-11): migrations `0001`–`0007` applied in production. **Do not re-run** `0007` ALTER/CREATE. Prefer no new migration for crop/archive/effects polish.
+Remote status (2026-09-11): migrations `0001`–`0007` applied in production. **Do not re-run** `0007` ALTER/CREATE. Prefer no new migration for crop/trails/Liquid Fluid theme polish.
 
 ---
 
@@ -453,10 +467,10 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Crop / archive / effects correction shipped** on production Worker `60359f89` / `main` `5e53def` (PR #10) (Notes archive discoverability, sidebar full-cover custom bg, real cover-clamped cropper, distinct trails, optional Liquid Fluid bg effect). **D1 `0007` already applied — do not re-run.**
+**Portrait crop / trails / Liquid Fluid theme shipped** on production Worker `2748041c-1d3f-42c1-b016-39c36c7b84d3` / `main` `728288c` (PR #12). True portrait sidebar crop, reveal chip top-left, eight distinct trail engines (Cursor removed), Liquid Fluid Theme Preset + legacy migration. **D1 `0007` already applied — do not re-run.**
 
 **Next (optional):**
-- Smoke Notes archive / Frame main+sidebar / trails / Liquid Fluid under Access after deploy.
+- Smoke Frame sidebar (portrait) / reveal chip / trails / Theme Preset Liquid Fluid under Access.
 - Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
