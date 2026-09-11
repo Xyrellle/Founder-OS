@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `728288c42f096920874c3ca55bbe96a1e47b3b3e` (`728288c`) — portrait crop / trails / Liquid Fluid theme |
+| HEAD (at handoff) | `b427bd236b02b3a36fca2fd765e34a69eaa45344` (`b427bd2`) — portrait crop / trails / Liquid Fluid theme + CURRENT-STATE |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -351,7 +351,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Portrait sidebar crop UX correction (CSS height-primary + aspect).
 - Mouse trails expanded to eight distinct engines; Cursor removed.
 - Liquid Fluid promoted to Theme Preset with mouse-reactive canvas (DPR cap, pause when hidden, cleanup, reduced-motion hide/fallback).
-- Worker `2748041c-1d3f-42c1-b016-39c36c7b84d3`; HEAD `728288c`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. D1 `0007` not re-run.
+- Worker `2748041c-1d3f-42c1-b016-39c36c7b84d3`; HEAD `b427bd2`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. D1 `0007` not re-run.
 
 ## 15. Data / Backup
 
@@ -467,7 +467,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Portrait crop / trails / Liquid Fluid theme shipped** on production Worker `2748041c-1d3f-42c1-b016-39c36c7b84d3` / `main` `728288c` (PR #12). True portrait sidebar crop, reveal chip top-left, eight distinct trail engines (Cursor removed), Liquid Fluid Theme Preset + legacy migration. **D1 `0007` already applied — do not re-run.**
+**Portrait crop / trails / Liquid Fluid theme shipped** on production Worker `2748041c-1d3f-42c1-b016-39c36c7b84d3` / `main` `b427bd2` (PR #12). True portrait sidebar crop, reveal chip top-left, eight distinct trail engines (Cursor removed), Liquid Fluid Theme Preset + legacy migration. **D1 `0007` already applied — do not re-run.**
 
 **Next (optional):**
 - Smoke Frame sidebar (portrait) / reveal chip / trails / Theme Preset Liquid Fluid under Access.
