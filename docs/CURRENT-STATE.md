@@ -278,7 +278,7 @@ API: `POST /api/ai/assist` (legacy `/api/ai/project-assist` alias).
 | OpenRouter | `OPENROUTER_API_KEY` **not configured** — skipped safely until set |
 | Local D1 fallback | implemented |
 
-Do not claim a signed-in production Groq smoke passed unless re-verified under Access.
+Signed-in production Groq failover was verified under Access on **2026-09-11**; do not re-open that item unless production routing or Groq credentials change.
 
 ---
 
