@@ -7,13 +7,15 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "npm run build && vite preview",
-    "typecheck": "tsc -b --pretty false",
+    "typecheck": "tsc -b --pretty false && tsc -p gate/tsconfig.json --pretty false",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:migrate:local": "wrangler d1 migrations apply founder-os --local",
     "db:migrate:remote": "wrangler d1 migrations apply founder-os --remote",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "gate:deploy": "wrangler deploy -c gate/wrangler.jsonc",
+    "gate:typecheck": "tsc -p gate/tsconfig.json --pretty false"
   },
   "dependencies": {
     "framer-motion": "^13.2.0",

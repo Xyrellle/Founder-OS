@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Founder OS — Private Founder Workspace. Enter via Cloudflare Access."
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Founder OS — Private Gate</title>
+    <link rel="icon" href="/founder-os-access-logo.svg" type="image/svg+xml" />
+    <link rel="preload" href="/founder-main-bg.webp" as="image" type="image/webp" />
+    <link rel="stylesheet" href="/gate.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#enter">Skip to Enter Founder OS</a>
+
+    <div class="stage">
+      <div class="bg" aria-hidden="true"></div>
+      <div class="bg-photo" aria-hidden="true"></div>
+      <div class="stars" aria-hidden="true"></div>
+      <div class="fog" aria-hidden="true"></div>
+
+      <div class="chrome chrome-brand">
+        <img src="/founder-os-access-logo.svg" width="22" height="22" alt="" />
+        <span>Founder OS</span>
+      </div>
+      <div class="chrome chrome-help" aria-hidden="true">Need help?</div>
+
+      <main class="card" aria-labelledby="gate-title">
+        <img
+          class="mark"
+          src="/founder-os-mark.svg"
+          width="64"
+          height="64"
+          alt=""
+        />
+        <h1 id="gate-title">Founder OS</h1>
+        <p class="subtitle">Private Founder Workspace</p>
+        <p class="tagline">Your private command center.</p>
+
+        <a
+          id="enter"
+          class="cta"
+          href="https://founder-os.pandak.workers.dev"
+          data-cta="enter-founder-os"
+        >
+          Enter Founder OS
+        </a>
+
+        <p class="footer-note">
+          <strong>Protected by Cloudflare Access</strong><br />
+          Secure access for the Founder only.
+        </p>
+      </main>
+
+      <div class="chrome chrome-pillars" aria-hidden="true">
+        <span>Ideas</span>
+        <span>Progress</span>
+        <span>A better you</span>
+      </div>
+      <div class="chrome chrome-secure" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M7 11V8a5 5 0 0 1 10 0v3"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+          />
+          <rect
+            x="5"
+            y="11"
+            width="14"
+            height="10"
+            rx="2.5"
+            stroke="currentColor"
+            stroke-width="1.75"
+          />
+        </svg>
+        <span>Secure access for the Founder only</span>
+      </div>
+      <div class="chrome chrome-tagline" aria-hidden="true">
+        Build a brighter tomorrow.
+      </div>
+    </div>
+
+    <p class="sr-only">
+      This page is a public branding gate only. Authentication is handled by
+      Cloudflare Access on the private Founder OS application. No email, password,
+      OTP, or identity forms are collected here.
+    </p>
+
+    <script>
+      (function () {
+        var cta = document.getElementById("enter");
+        if (!cta) return;
+        var reduce =
+          window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        cta.addEventListener("click", function () {
+          if (reduce) return;
+          cta.classList.add("is-leaving");
+          window.setTimeout(function () {
+            cta.classList.remove("is-leaving");
+          }, 320);
+        });
+      })();
+    </script>
+  </body>
+</html>
