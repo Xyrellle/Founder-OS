@@ -272,8 +272,15 @@ export default function MediaCropModal({
             ref={viewportRef}
             className={`media-crop-viewport media-crop-frame--${mode}${
               mode === "square" ? " is-circle-preview" : ""
+            }${
+              mode !== "square" && frameAspect < 1
+                ? " is-portrait"
+                : mode !== "square"
+                  ? " is-landscape"
+                  : ""
             }`}
             style={{ aspectRatio: String(frameAspect) }}
+            data-crop-aspect={frameAspect < 1 ? "portrait" : "landscape"}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}

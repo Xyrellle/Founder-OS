@@ -1,13 +1,14 @@
 import PremiumSwitch from "./PremiumSwitch";
 import { useTheme } from "./ThemeProvider";
+import { THEME_PRESETS } from "../lib/theme";
 
 type ThemeToggleProps = {
   className?: string;
 };
 
-/** Top-bar appearance control — shared PremiumSwitch + ThemeProvider state. */
+/** Top-bar appearance control — toggles Founder Dark ↔ Soft Light. */
 export default function ThemeToggle({ className }: ThemeToggleProps) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, themePreset, toggleTheme } = useTheme();
   const isLight = theme === "light";
 
   return (
@@ -17,9 +18,15 @@ export default function ThemeToggle({ className }: ThemeToggleProps) {
       checked={isLight}
       onChange={() => toggleTheme()}
       aria-label={
-        isLight ? "Switch to dark appearance" : "Switch to light appearance"
+        isLight ? "Switch to Founder Dark" : "Switch to Founder Soft Light"
       }
-      title={isLight ? "Light" : "Dark"}
+      title={
+        themePreset === "liquid-fluid"
+          ? `${THEME_PRESETS[themePreset].label} · toggle Soft Light / Dark`
+          : THEME_PRESETS[
+              isLight ? "founder-soft-light" : "founder-dark"
+            ].label
+      }
     />
   );
 }

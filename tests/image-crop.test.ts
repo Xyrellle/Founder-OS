@@ -121,3 +121,30 @@ describe("cover clamp", () => {
     expect(back2.y).toBeCloseTo(back.y, 5);
   });
 });
+
+describe("sidebar portrait cover", () => {
+  it("keeps cover fill for tall sidebar aspect", () => {
+    const frameW = 248;
+    const frameH = 900;
+    expect(SIDEBAR_BACKGROUND_ASPECT).toBeCloseTo(frameW / frameH, 5);
+    const size = coverDisplaySize(1600, 900, frameW, frameH, 1);
+    expect(size.w).toBeGreaterThanOrEqual(frameW - 0.01);
+    expect(size.h).toBeGreaterThanOrEqual(frameH - 0.01);
+    const pan = clampCoverPan(5000, -5000, size.w, size.h, frameW, frameH);
+    expect(Math.abs(pan.x)).toBeLessThanOrEqual((size.w - frameW) / 2 + 0.01);
+    expect(Math.abs(pan.y)).toBeLessThanOrEqual((size.h - frameH) / 2 + 0.01);
+    const rect = computeCropRect({
+      imageWidth: 1600,
+      imageHeight: 900,
+      aspect: SIDEBAR_BACKGROUND_ASPECT,
+      focusX: 0.5,
+      focusY: 0.4,
+      zoom: 1.2,
+    });
+    expect(rect.sw / rect.sh).toBeCloseTo(SIDEBAR_BACKGROUND_ASPECT, 3);
+    expect(rect.sx).toBeGreaterThanOrEqual(0);
+    expect(rect.sy).toBeGreaterThanOrEqual(0);
+    expect(rect.sx + rect.sw).toBeLessThanOrEqual(1600 + 0.01);
+    expect(rect.sy + rect.sh).toBeLessThanOrEqual(900 + 0.01);
+  });
+});

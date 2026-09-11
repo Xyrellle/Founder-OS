@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MOUSE_TRAIL_EFFECT_ORDER,
   parseMouseTrailColorMode,
   parseMouseTrailEffect,
   parseMouseTrailPreference,
@@ -32,16 +33,30 @@ describe("mouse trail color prefs", () => {
     expect(parseMouseTrailPreset("nope")).toBe("cyan");
   });
 
-  it("parses new effect styles and migrates legacy ids", () => {
+  it("parses new effect styles; Cursor removed → Comet; legacy soft/glow/spark", () => {
+    expect(MOUSE_TRAIL_EFFECT_ORDER).toEqual([
+      "default",
+      "liquid",
+      "comet",
+      "ribbon",
+      "constellation",
+      "bubbles",
+      "scribble",
+      "firework",
+    ]);
     expect(parseMouseTrailEffect("liquid")).toBe("liquid");
+    expect(parseMouseTrailEffect("comet")).toBe("comet");
+    expect(parseMouseTrailEffect("ribbon")).toBe("ribbon");
+    expect(parseMouseTrailEffect("constellation")).toBe("constellation");
+    expect(parseMouseTrailEffect("bubbles")).toBe("bubbles");
     expect(parseMouseTrailEffect("firework")).toBe("firework");
     expect(parseMouseTrailEffect("scribble")).toBe("scribble");
-    expect(parseMouseTrailEffect("cursor")).toBe("cursor");
     expect(parseMouseTrailEffect("default")).toBe("default");
+    expect(parseMouseTrailEffect("cursor")).toBe("comet");
     expect(parseMouseTrailEffect("soft")).toBe("default");
     expect(parseMouseTrailEffect("glow")).toBe("liquid");
     expect(parseMouseTrailEffect("spark")).toBe("firework");
-    expect(parseMouseTrailEffect("ribbon")).toBe("scribble");
+    expect(parseMouseTrailEffect("dots")).toBe("constellation");
     expect(parseMouseTrailEffect("nope")).toBe("default");
   });
 

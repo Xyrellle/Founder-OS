@@ -24,12 +24,6 @@ import {
   type BackgroundMode,
 } from "../lib/appearance";
 import {
-  parseBackgroundEffect,
-  persistBackgroundEffect,
-  readStoredBackgroundEffect,
-  type BackgroundEffectStyle,
-} from "../lib/backgroundEffect";
-import {
   DEFAULT_FOCAL,
   focalToCssPosition,
   focalToCssZoom,
@@ -51,14 +45,12 @@ type AppearanceContextValue = {
   setAccentMode: (mode: AccentMode) => void;
   setAccentColor: (hex: string) => void;
   resetAccent: () => void;
-  backgroundEffect: BackgroundEffectStyle;
-  setBackgroundEffect: (effect: BackgroundEffectStyle) => void;
 };
 
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
-  const { theme } = useTheme();
+  const { theme, themePreset } = useTheme();
   const { profile } = useFounderProfile();
   const [backgroundMode, setBackgroundModeState] = useState<BackgroundMode>(
     () =>
@@ -70,10 +62,6 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [accentColor, setAccentColorState] = useState<string>(() =>
     typeof window === "undefined" ? "#34d399" : readStoredAccentColor(),
   );
-  const [backgroundEffect, setBackgroundEffectState] =
-    useState<BackgroundEffectStyle>(() =>
-      typeof window === "undefined" ? "none" : readStoredBackgroundEffect(),
-    );
 
   const hasServerBackground = Boolean(profile?.background_object_key);
   const backgroundSrc =
@@ -95,16 +83,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     persistAccentColor(accentColor);
   }, [accentMode, accentColor]);
 
-  useEffect(() => {
-    persistBackgroundEffect(backgroundEffect);
-    document.documentElement.setAttribute(
-      "data-bg-effect",
-      backgroundEffect,
-    );
-  }, [backgroundEffect]);
-
   // Apply custom background + focal CSS vars (one R2 original).
   // Cover baseline + zoom scale — never percentage size that leaves gaps.
+  // Liquid Fluid owns main visually via CSS mute; custom key/focals kept.
   useEffect(() => {
     const root = document.documentElement;
     if (backgroundSrc) {
@@ -128,7 +109,6 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         "--founder-bg-sidebar-zoom",
         focalToCssZoom(sidebarFocal),
       );
-      // Legacy size vars unused for cover path; keep harmless cover keyword.
       root.style.setProperty("--founder-bg-main-size", "cover");
       root.style.setProperty("--founder-bg-sidebar-size", "cover");
       root.setAttribute("data-bg-mode", "custom");
@@ -142,7 +122,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       root.style.removeProperty("--founder-bg-sidebar-size");
       root.setAttribute("data-bg-mode", "default");
     }
-  }, [backgroundSrc, theme, mainFocal, sidebarFocal]);
+  }, [backgroundSrc, theme, themePreset, mainFocal, sidebarFocal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -195,10 +175,6 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     clearAccentCssVars();
   }, []);
 
-  const setBackgroundEffect = useCallback((effect: BackgroundEffectStyle) => {
-    setBackgroundEffectState(parseBackgroundEffect(effect));
-  }, []);
-
   const value = useMemo(
     () => ({
       backgroundMode,
@@ -211,8 +187,6 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       setAccentMode,
       setAccentColor,
       resetAccent,
-      backgroundEffect,
-      setBackgroundEffect,
     }),
     [
       backgroundMode,
@@ -225,8 +199,6 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       setAccentMode,
       setAccentColor,
       resetAccent,
-      backgroundEffect,
-      setBackgroundEffect,
     ],
   );
 
