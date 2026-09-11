@@ -336,7 +336,7 @@ function parseBulletField(
 }
 
 function extractSection(md: string, heading: string): string {
-  const startRe = new RegExp(`^## ${heading}\s*$`, "im");
+  const startRe = new RegExp(`^## ${heading}\\s*$`, "im");
   const startMatch = startRe.exec(md);
   if (!startMatch || startMatch.index == null) return "";
   const from = startMatch.index + startMatch[0].length;
