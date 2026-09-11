@@ -2,11 +2,12 @@
 
 export type Theme = "dark" | "light";
 
-/** High-level Appearance Theme Preset (owns dark/light + Liquid Fluid). */
+/** High-level Appearance Theme Preset (owns dark/light + stage engines). */
 export type ThemePreset =
   | "founder-dark"
   | "founder-soft-light"
-  | "liquid-fluid";
+  | "liquid-fluid"
+  | "matrix";
 
 export const THEME_STORAGE_KEY = "founder-os-theme";
 export const THEME_PRESET_KEY = "founder-os-theme-preset";
@@ -29,12 +30,17 @@ export const THEME_PRESETS: Record<
     label: "Liquid Fluid",
     description: "Mouse-reactive fluid canvas over the main stage",
   },
+  matrix: {
+    label: "Matrix",
+    description: "Classic green digital rain over the main stage",
+  },
 };
 
 export const THEME_PRESET_ORDER: ThemePreset[] = [
   "founder-dark",
   "founder-soft-light",
   "liquid-fluid",
+  "matrix",
 ];
 
 /** Parse a stored or attribute value; anything other than "light" → dark. */
@@ -46,13 +52,19 @@ export function themeFromPreset(preset: ThemePreset): Theme {
   return preset === "founder-soft-light" ? "light" : "dark";
 }
 
+/** Presets that own the main stage visually (mute photo bg; XOR engines). */
+export function presetOwnsMainStage(preset: ThemePreset): boolean {
+  return preset === "liquid-fluid" || preset === "matrix";
+}
+
 export function parseThemePreset(
   value: string | null | undefined,
 ): ThemePreset {
   if (
     value === "founder-dark" ||
     value === "founder-soft-light" ||
-    value === "liquid-fluid"
+    value === "liquid-fluid" ||
+    value === "matrix"
   ) {
     return value;
   }
@@ -132,7 +144,7 @@ export function persistThemePreset(preset: ThemePreset): void {
   }
 }
 
-/** Toggle helper: Dark ↔ Soft Light; Liquid Fluid → Soft Light. */
+/** Toggle helper: Dark ↔ Soft Light; Liquid Fluid / Matrix → Soft Light. */
 export function toggleThemePreset(current: ThemePreset): ThemePreset {
   if (current === "founder-soft-light") return "founder-dark";
   return "founder-soft-light";

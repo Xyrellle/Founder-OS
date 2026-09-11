@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (Notes reliability + AI Assist + Trash + Project Resources + Shortcut Center + Home widgets; D1 `0008` APPLIED, `0009` notes reliability/trash) by FOUNDER OS BUILDER.
+Last verified: **2026-09-11** (Private Gate branding prep + Premium Search + Matrix theme + Cyber Notes; D1 `0007`/`0008` APPLIED — do not re-run; prefer no new migration) by FOUNDER OS BUILDER.
 
 ---
 
@@ -130,6 +130,7 @@ Optional probe var (code exists; **must stay unset in prod** unless a deliberate
 - Worker validates Access JWT and enforces `FOUNDER_EMAIL`
 - AI providers must never receive auth secrets, Access JWTs, R2 credentials, or Cloudflare account internals
 - Logout uses official Access path only: `/cdn-cgi/access/logout` (no custom session store)
+- **Private Gate branding:** Cloudflare Access login page customization only (org name / logo / header / footer / background + text colors; optional custom Denied/Forbidden HTML). See `docs/access-branding/`. **No** custom password DB, sessions, bypass, or fake email-password. Deploy token may lack Zero Trust org write — apply via Dashboard when API 403. Logo URL must be publicly reachable (Worker assets are Access-gated).
 
 ---
 
@@ -188,7 +189,8 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 - **Founder Dark** — cinematic emerald night
 - **Founder Soft Light** — dim daylight sage / stone
 - **Liquid Fluid** — mouse-reactive Canvas2D fluid owns main stage (custom R2 bg muted, not deleted; sidebar stays readable). Legacy `backgroundEffect=liquid-fluid` migrates here.
-- Theme Preset is **independent of Background Composition** — Dark ↔ Soft Light keeps the same custom image + main/sidebar focal X/Y/zoom. Liquid Fluid mutes main visually but must not mutate/delete the custom key or focals; switching back restores the same composition.
+- **Matrix** — classic green digital rain (CSS columns via `Array.from`; NOT Accent-recolored). XOR with Liquid Fluid (one stage engine). Custom R2 bg muted like Liquid; focals/object key preserved; switching back restores exactly. Sidebar readable (faint only); panels glass over rain; reduced-motion → static pattern; mobile lower density.
+- Theme Preset is **independent of Background Composition** — Dark ↔ Soft Light keeps the same custom image + main/sidebar focal X/Y/zoom. Liquid Fluid / Matrix mute main visually but must not mutate/delete the custom key or focals; switching back restores the same composition.
 
 **Background / Accent progressive disclosure**
 
@@ -212,7 +214,7 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 - **Neon edge system:** shared `.accent-neon-surface` (and major surface `::after` hooks) using Accent / sidebar-neon tokens — **not** per-card RAF. Appearance → Accent → **Neon Edge Animation** On/Off (`localStorage` `founder-os-neon-edge`); Off = static accent border; `prefers-reduced-motion` forces static. Applied to Home panels, project cards, Settings/Appearance cards, Notes cards/editor, modals, Command Palette, search panels — not tiny buttons/chips/badges
 - Semantic preserved: Active badge green, Paused amber, Error/Destructive red, Success green
 
-Search bar: Dark/Light **layout dimensions identical** (theme only colors); search focus/glow follows accent tokens.
+Search bar: **Premium Search Field** — Accent conic perimeter + glow (reduced-motion static); Search icon left; scope filter right (All/Projects/Tasks/Notes via FounderSelect) wired to `/search?type=`; Cmd/Ctrl+K remains separate command palette. Themes: Dark / Soft Light / Liquid Fluid / Matrix + Default/Auto/Custom Accent. ~390px no overflow. Dark/Light **layout dimensions identical** (theme only colors); search focus/glow follows accent tokens.
 
 **Settings / Appearance layout**
 
@@ -412,6 +414,16 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Migration **`0008_notes_experience.sql`**. Backup **1.3.0**. Do **not** re-run `0007`. Do **not** recreate Worker/D1/R2/Access or touch AI router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 - Implementation baseline commit: `09b3b77`; merge `b1c64d4` / PR #18; Worker `54049c22-fd0b-4420-89a2-eb69a84dccba`.
 
+
+### 14h. Private Gate + Premium Search + Matrix + Cyber Notes (implementation baseline)
+
+- **Premium Search Field** — Founder-token luminous field (`PremiumSearchField`): animated Accent conic perimeter + glow; Search icon left; All/Projects/Tasks/Notes via FounderSelect on the right; syncs `q` + `type` with existing `/search`; Cmd/Ctrl+K remains separate. Reduced-motion = static perimeter. Works across Dark / Soft Light / Liquid Fluid / Matrix and Default/Auto/Custom Accent. ~390px safe.
+- **Matrix Theme Preset** — `matrix` in Theme Preset path (not Background Effect). `MatrixThemeBackground`: programmatic columns (`Array.from`) + CSS fall animation; classic Matrix green identity (not Accent-recolored). Accent still owns UI chrome. Mutes custom main bg like Liquid Fluid without deleting R2 key/focals. XOR Liquid Fluid (one engine mounted). Sidebar readable; glass panels over rain; reduced-motion static; mobile lower density.
+- **Cyber Notes cards** — `CyberNoteCardShell`: subtle ±5° tilt + glare + HUD corners + scan/lines/particles via CSS vars (`--tilt-x/y`, `--glare-*`); fine-pointer hover only; no gyroscope; no per-card RAF/canvas; only hovered card rich; mobile/reduced-motion = static cyber + press. Preserves cover/title/body/labels/pin/appearance/custom color; click opens shared-layout editor. No demo “CYBER CARD/HOVER ME” copy. Editor chrome not redesigned.
+- **Private Gate (Access branding)** — Access remains auth boundary. Branding via Cloudflare Zero Trust login page controls + optional custom Denied HTML (`docs/access-branding/`). No custom password/session/bypass. Deploy token may 403 on org APIs → manual Dashboard steps documented. Logo must be public URL (not Access-gated Worker asset).
+- Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+- Quick Capture stays removed. Search stays off main sidebar.
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
@@ -528,17 +540,18 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Notes reliability + productivity expansion shipped** on production Worker `4c77bf56-e91e-4a16-adaf-7d919396aa71` (PR #19 → `d7bdd5e`) (cropper portal/z-index, cover save flow, editor dismiss rules, custom note color, note AI Assist preview, Trash soft-delete, Project Resources, Shortcut Center, Home widgets). **D1 `0007`/`0008` APPLIED — do not re-run.** **`0009` needs remote apply** (wrangler may hit 7403 — exact SQL under Remaining). Backup schema **1.4.0**. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Private Gate + Premium Search + Matrix + Cyber Notes** implementation baseline on branch `feat/private-gate-search-matrix-cyber` (see §14h). **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Shipped in this expansion:**
-- Notes reliability: cropper above editor (portal + `--z-cropper`), cover crop→R2→D1→toast, no scroll-dismiss, faster close, Escape closes cropper first
-- Notes UX: custom appearance hex (`appearance_custom_color`), three-dot AI Assist / Duplicate / Delete (Archive stays toolbar-only), note AI Assist via existing `/api/ai/assist` with preview + Apply/Insert/Replace/Copy/Cancel
-- Trash: soft-delete `deleted_at` for notes/tasks/projects; `/trash` via Settings + Cmd+K; Restore / Permanent Delete; Archive ≠ Trash; no R2 delete on soft-delete; 30-day `trash_expires_at` + lazy cleanup on Trash access
-- Project Resources: existing `project_links` table; icon detect; http(s) validation
-- Shortcut Center (`?` / palette); Home widget show/hide + reorder (localStorage)
+- Premium Search Field (Accent perimeter, scope FounderSelect → `/search`, Cmd+K separate)
+- Theme Preset **Matrix** (CSS rain columns; XOR Liquid Fluid; focal independence)
+- Cyber Notes cards (tilt/glare/HUD; fine-pointer only; reduced-motion static)
+- Access Private Gate branding pack + docs (`docs/access-branding/`) — Dashboard apply when token lacks org write
 
 **Next:**
-- Apply `0009` (Dashboard if 7403); smoke Notes cover/cropper, Trash restore, Home Customize, Resources, Shortcut Center
+- Merge → deploy Worker; smoke Premium Search scopes, Matrix persistence/focal restore, cyber card reduced-motion
+- Apply Access login branding via Zero Trust Dashboard (see `docs/access-branding/README.md`) if API token lacks Organizations/Custom Pages write
+- `0009` still pending remote apply if not yet applied (Dashboard if 7403) — do not re-run earlier migrations
 - Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 

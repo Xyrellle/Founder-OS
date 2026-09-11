@@ -1,21 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { IconSearch } from "../components/NavIcons";
+import PremiumSearchField from "../components/PremiumSearchField";
 import { fetchProjects, fetchSearch } from "../lib/api";
 import { SEARCH_RESULT_TYPES, type SearchResultDTO } from "../lib/search";
 import type { ProjectDTO } from "../lib/validation";
-
-function shortcutHint(): string {
-  if (typeof navigator !== "undefined") {
-    const platform = navigator.platform || "";
-    const ua = navigator.userAgent || "";
-    if (/Mac|iPhone|iPad|iPod/i.test(platform) || /Mac OS/i.test(ua)) {
-      return "⌘K";
-    }
-  }
-  return "Ctrl+K";
-}
 
 const PRIMARY_TYPES = ["project", "task", "note"] as const;
 const ADVANCED_TYPES = ["decision", "checkpoint", "link"] as const;
@@ -53,7 +42,6 @@ export default function SearchPage() {
         initialType as (typeof ADVANCED_TYPES)[number],
       ),
   );
-  const hint = useMemo(() => shortcutHint(), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -147,24 +135,11 @@ export default function SearchPage() {
       <form className="card search-form elevated accent-neon-surface search-panel" onSubmit={onSubmit}>
         <div className="form-row">
           <label htmlFor="search-q">Query</label>
-          <div className="search-input-wrap">
-            <IconSearch className="search-input-icon" />
-            <input
-              id="search-q"
-              name="q"
-              type="search"
-              className="topbar-search-input"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search projects, tasks, notes…"
-              autoFocus
-            />
-            <kbd className="search-input-kbd">{hint}</kbd>
-          </div>
+          <PremiumSearchField mode="page" autoFocus className="search-page-premium" />
         </div>
         <div className="form-row two-col">
           <div className="form-row">
-            <label htmlFor="search-type">Type</label>
+            <label htmlFor="search-type">Advanced type</label>
             <select
               id="search-type"
               value={type}

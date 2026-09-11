@@ -1,0 +1,10 @@
+{
+  "name": "Private Founder Workspace",
+  "login_design": {
+    "background_color": "#050c09",
+    "text_color": "#e8fff5",
+    "header_text": "Founder OS",
+    "footer_text": "Private · Founder only · Cloudflare Access",
+    "logo_path": ""
+  }
+}

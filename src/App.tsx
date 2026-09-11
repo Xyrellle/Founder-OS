@@ -17,7 +17,6 @@ import {
   IconHome,
   IconNotes,
   IconProjects,
-  IconSearch,
 } from "./components/NavIcons";
 import CommandPalette, {
   type CommandItem,
@@ -44,6 +43,8 @@ import {
   focalToCssZoom,
 } from "./lib/imageCrop";
 import BackgroundEffectLayer from "./components/BackgroundEffectLayer";
+import MatrixThemeBackground from "./components/MatrixThemeBackground";
+import PremiumSearchField from "./components/PremiumSearchField";
 
 const SIDEBAR_COLLAPSE_KEY = "founder-os-sidebar-collapsed";
 
@@ -262,73 +263,12 @@ function TopbarAiButton() {
 }
 
 function TopUtilityBar({ onOpenPalette }: { onOpenPalette: () => void }) {
-  const navigate = useNavigate();
-  const location = useLocation();
   const hint = shortcutHint();
   const dateLabel = useMemo(() => formatTopbarDate(), []);
-  const [topQuery, setTopQuery] = useState(() => {
-    if (typeof window === "undefined") return "";
-    const params = new URLSearchParams(window.location.search);
-    return location.pathname.startsWith("/search")
-      ? (params.get("q") ?? "")
-      : "";
-  });
-
-  useEffect(() => {
-    if (!location.pathname.startsWith("/search")) {
-      setTopQuery("");
-      return;
-    }
-    const params = new URLSearchParams(location.search);
-    setTopQuery(params.get("q") ?? "");
-  }, [location.pathname, location.search]);
-
-  function goSearch(q?: string) {
-    const query = (q ?? topQuery).trim();
-    const next = query
-      ? `/search?q=${encodeURIComponent(query)}`
-      : "/search";
-    navigate(next);
-    focusSearchInput();
-  }
 
   return (
     <header className="top-utility-bar">
-      <div className="topbar-search">
-        <span className="topbar-search-glow" aria-hidden="true" />
-        <IconSearch className="topbar-search-icon" />
-        <input
-          type="search"
-          className="topbar-search-input"
-          placeholder="Search projects, tasks, notes…"
-          aria-label="Search"
-          value={topQuery}
-          onFocus={() => {
-            if (!location.pathname.startsWith("/search")) {
-              goSearch(topQuery);
-            }
-          }}
-          onChange={(e) => {
-            const v = e.target.value;
-            setTopQuery(v);
-            navigate(
-              v.trim()
-                ? `/search?q=${encodeURIComponent(v.trim())}`
-                : "/search",
-              { replace: location.pathname.startsWith("/search") },
-            );
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              goSearch();
-            }
-          }}
-        />
-        <kbd className="topbar-kbd" title="Command palette">
-          {hint}
-        </kbd>
-      </div>
+      <PremiumSearchField />
 
       <div className="topbar-trailing">
         <button
@@ -555,6 +495,7 @@ function ShellChrome() {
   return (
     <div className={`app-shell${collapsed ? " sidebar-collapsed" : ""}`}>
       <BackgroundEffectLayer />
+      <MatrixThemeBackground />
       <AppSidebar
         collapsed={collapsed}
         onToggle={() => persistCollapsed(!collapsed)}

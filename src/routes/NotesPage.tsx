@@ -4,6 +4,7 @@ import {
   motion,
   useReducedMotion,
 } from "framer-motion";
+import CyberNoteCardShell from "../components/CyberNoteCardShell";
 import {
   Archive,
   Check,
@@ -839,12 +840,12 @@ export default function NotesPage() {
                     ? globalNoteCoverUrl(n.id, n.updated_at)
                     : null;
                   return (
-                    <motion.article
+                    <CyberNoteCardShell
                       key={n.id}
                       layoutId={reduceMotion ? undefined : `note-${n.id}`}
-                      className={`keep-note-card glass-panel accent-neon-surface${
-                        n.pinned && view === "active" ? " is-pinned" : ""
-                      }`}
+                      className={
+                        n.pinned && view === "active" ? "is-pinned" : ""
+                      }
                       data-note-appearance={appearance}
                       style={
                         {
@@ -853,15 +854,7 @@ export default function NotesPage() {
                           "--note-surface": tones.surface,
                         } as CSSProperties
                       }
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => hydrateEditor(n)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          hydrateEditor(n);
-                        }
-                      }}
+                      onActivate={() => hydrateEditor(n)}
                     >
                       {cover ? (
                         <div className="keep-note-cover">
@@ -919,7 +912,7 @@ export default function NotesPage() {
                           </button>
                         </div>
                       ) : null}
-                    </motion.article>
+                    </CyberNoteCardShell>
                   );
                 })}
               </div>
