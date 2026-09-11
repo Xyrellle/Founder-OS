@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   createGlobalNote,
@@ -21,32 +21,66 @@ function formatWhen(iso: string): string {
   }
 }
 
+type NotesView = "active" | "archived";
+
 export default function NotesPage() {
   const [notes, setNotes] = useState<GlobalNoteDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<NotesView>("active");
   const [filter, setFilter] = useState<"all" | "NOTE" | "IDEA" | "pinned">(
     "all",
   );
+  const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
   const [draftKind, setDraftKind] = useState<"NOTE" | "IDEA">("NOTE");
   const [busy, setBusy] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    undoId?: string;
+  } | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+
+  const clearToastTimer = useCallback(() => {
+    if (undoTimerRef.current != null) {
+      window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+  }, []);
+
+  const showToast = useCallback(
+    (message: string, undoId?: string) => {
+      clearToastTimer();
+      setToast({ message, undoId });
+      undoTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        undoTimerRef.current = null;
+      }, 5000);
+    },
+    [clearToastTimer],
+  );
+
+  useEffect(() => () => clearToastTimer(), [clearToastTimer]);
 
   const reload = useCallback(async () => {
-    const list = await fetchGlobalNotes({ limit: 200 });
+    const list = await fetchGlobalNotes({
+      includeArchived: view === "archived",
+      archivedOnly: view === "archived",
+      limit: 200,
+    });
     setNotes(list);
-  }, []);
+  }, [view]);
 
   useEffect(() => {
     let cancelled = false;
-    reload()
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load");
-        }
-      });
+    setNotes(null);
+    reload().catch((err: unknown) => {
+      if (!cancelled) {
+        setError(err instanceof Error ? err.message : "Failed to load");
+      }
+    });
     return () => {
       cancelled = true;
     };
@@ -54,12 +88,24 @@ export default function NotesPage() {
 
   const visible = useMemo(() => {
     if (!notes) return [];
+    const q = query.trim().toLowerCase();
     return notes.filter((n) => {
-      if (filter === "pinned") return n.pinned;
-      if (filter === "NOTE" || filter === "IDEA") return n.kind === filter;
-      return true;
+      if (view === "active" && n.archived) return false;
+      if (view === "archived" && !n.archived) return false;
+      if (view === "active") {
+        if (filter === "pinned") return n.pinned && !n.archived;
+        if (filter === "NOTE" || filter === "IDEA") {
+          if (n.kind !== filter) return false;
+        }
+      }
+      if (!q) return true;
+      return (
+        n.title.toLowerCase().includes(q) ||
+        n.body.toLowerCase().includes(q) ||
+        (n.tag ? n.tag.toLowerCase().includes(q) : false)
+      );
     });
-  }, [notes, filter]);
+  }, [notes, filter, query, view]);
 
   function startEdit(n: GlobalNoteDTO) {
     setEditingId(n.id);
@@ -134,8 +180,36 @@ export default function NotesPage() {
     try {
       await updateGlobalNote(n.id, { archived: true });
       await reload();
+      showToast("Note archived", n.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Archive failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restoreNote(n: GlobalNoteDTO) {
+    setBusy(true);
+    try {
+      await updateGlobalNote(n.id, { archived: false });
+      await reload();
+      showToast("Note restored");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Restore failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function undoArchive(id: string) {
+    setBusy(true);
+    try {
+      await updateGlobalNote(id, { archived: false });
+      clearToastTimer();
+      setToast(null);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Undo failed");
     } finally {
       setBusy(false);
     }
@@ -165,42 +239,102 @@ export default function NotesPage() {
           </p>
         </div>
         <div className="page-header-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => startCompose("NOTE")}
-          >
-            New note
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => startCompose("IDEA")}
-          >
-            New idea
-          </button>
+          {view === "active" ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => startCompose("NOTE")}
+              >
+                New note
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => startCompose("IDEA")}
+              >
+                New idea
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
 
-      <div className="notes-filter-bar settings-appearance-sub" role="tablist">
-        {(
-          [
-            ["all", "All"],
-            ["NOTE", "Notes"],
-            ["IDEA", "Ideas"],
-            ["pinned", "Pinned"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={`settings-chip${filter === id ? " is-active" : ""}`}
-            aria-selected={filter === id}
-            onClick={() => setFilter(id)}
-          >
-            {label}
-          </button>
-        ))}
+      <div
+        className="notes-view-toggle"
+        role="tablist"
+        aria-label="Notes view"
+      >
+        <button
+          type="button"
+          role="tab"
+          className={`notes-view-seg${view === "active" ? " is-active" : ""}`}
+          aria-selected={view === "active"}
+          onClick={() => {
+            setView("active");
+            setFilter("all");
+            setQuery("");
+            setEditingId(null);
+            setComposerOpen(false);
+          }}
+        >
+          Notes
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className={`notes-view-seg${view === "archived" ? " is-active" : ""}`}
+          aria-selected={view === "archived"}
+          onClick={() => {
+            setView("archived");
+            setFilter("all");
+            setQuery("");
+            setEditingId(null);
+            setComposerOpen(false);
+          }}
+        >
+          Archived
+        </button>
+      </div>
+
+      <div className="notes-toolbar">
+        <label className="notes-search">
+          <span className="sr-only">
+            Search {view === "archived" ? "archived" : "active"} notes
+          </span>
+          <input
+            type="search"
+            placeholder={
+              view === "archived"
+                ? "Search archived…"
+                : "Search notes…"
+            }
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        {view === "active" ? (
+          <div className="notes-filter-bar settings-appearance-sub" role="tablist">
+            {(
+              [
+                ["all", "All"],
+                ["NOTE", "Notes"],
+                ["IDEA", "Ideas"],
+                ["pinned", "Pinned"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={`settings-chip${filter === id ? " is-active" : ""}`}
+                aria-selected={filter === id}
+                onClick={() => setFilter(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {error ? <div className="error-banner">{error}</div> : null}
@@ -208,7 +342,7 @@ export default function NotesPage() {
         <div className="loading">Loading notes…</div>
       ) : null}
 
-      {composerOpen ? (
+      {composerOpen && view === "active" ? (
         <div className="keep-note-card keep-note-card--composer glass-panel">
           <input
             className="keep-note-title-input"
@@ -249,12 +383,22 @@ export default function NotesPage() {
       {notes ? (
         visible.length === 0 && !composerOpen ? (
           <div className="empty-state empty-state-compact glass-panel">
-            <p>No notes yet. Capture an idea or jot something down.</p>
-            <p className="muted">
-              Project-specific notes still live under each project&apos;s Notes
-              tab.{" "}
-              <Link to="/projects">Browse projects</Link>
+            <p>
+              {view === "archived"
+                ? query
+                  ? "No archived notes match your search."
+                  : "No archived notes."
+                : query
+                  ? "No notes match your search."
+                  : "No notes yet. Capture an idea or jot something down."}
             </p>
+            {view === "active" && !query ? (
+              <p className="muted">
+                Project-specific notes still live under each project&apos;s Notes
+                tab.{" "}
+                <Link to="/projects">Browse projects</Link>
+              </p>
+            ) : null}
           </div>
         ) : (
           <div className="keep-notes-grid">
@@ -297,11 +441,11 @@ export default function NotesPage() {
               ) : (
                 <article
                   key={n.id}
-                  className={`keep-note-card glass-panel${n.pinned ? " is-pinned" : ""}`}
+                  className={`keep-note-card glass-panel${n.pinned && view === "active" ? " is-pinned" : ""}`}
                 >
                   <div className="keep-note-top">
                     <span className="badge">{n.kind}</span>
-                    {n.pinned ? (
+                    {n.pinned && view === "active" ? (
                       <span className="keep-note-pin" aria-label="Pinned">
                         ★
                       </span>
@@ -328,43 +472,74 @@ export default function NotesPage() {
                     ) : null}
                   </div>
                   <div className="keep-note-actions">
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => startEdit(n)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      disabled={busy}
-                      onClick={() => void togglePin(n)}
-                    >
-                      {n.pinned ? "Unpin" : "Pin"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      disabled={busy}
-                      onClick={() => void archiveNote(n)}
-                    >
-                      Archive
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      disabled={busy}
-                      onClick={() => void removeNote(n)}
-                    >
-                      Delete
-                    </button>
+                    {view === "active" ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          onClick={() => startEdit(n)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          disabled={busy}
+                          onClick={() => void togglePin(n)}
+                        >
+                          {n.pinned ? "Unpin" : "Pin"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          disabled={busy}
+                          onClick={() => void archiveNote(n)}
+                        >
+                          Archive
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          disabled={busy}
+                          onClick={() => void restoreNote(n)}
+                        >
+                          Restore
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          disabled={busy}
+                          onClick={() => void removeNote(n)}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </div>
                 </article>
               ),
             )}
           </div>
         )
+      ) : null}
+
+      {toast ? (
+        <div className="exchange-toast notes-toast" role="status">
+          <span>{toast.message}</span>
+          {toast.undoId ? (
+            <button
+              type="button"
+              className="btn btn-ghost notes-toast-undo"
+              disabled={busy}
+              onClick={() => void undoArchive(toast.undoId!)}
+            >
+              Undo
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </>
   );

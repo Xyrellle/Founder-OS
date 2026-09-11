@@ -14,13 +14,16 @@ export type MouseTrailPreset =
   | "orange"
   | "white";
 
+/**
+ * Distinct trail effects (independent implementations):
+ * Default = soft follower · Liquid = blob · Cursor = ring · Scribble = path · Firework = particles
+ */
 export type MouseTrailEffectStyle =
-  | "soft"
-  | "glow"
-  | "comet"
-  | "spark"
-  | "dots"
-  | "ribbon";
+  | "default"
+  | "liquid"
+  | "cursor"
+  | "scribble"
+  | "firework";
 
 export const MOUSE_TRAIL_STORAGE_KEY = "founder-os-mouse-trail";
 export const MOUSE_TRAIL_COLOR_MODE_KEY = "founder-os-mouse-trail-color-mode";
@@ -45,22 +48,45 @@ export const MOUSE_TRAIL_EFFECTS: Record<
   MouseTrailEffectStyle,
   { label: string; description: string }
 > = {
-  soft: { label: "Soft", description: "Gentle fading dots" },
-  glow: { label: "Glow", description: "Wider luminous halo" },
-  comet: { label: "Comet", description: "Stretched motion streak" },
-  spark: { label: "Spark", description: "Bright brief sparks" },
-  dots: { label: "Dots", description: "Discrete point trail" },
-  ribbon: { label: "Ribbon", description: "Smooth connected ribbon" },
+  default: {
+    label: "Default",
+    description: "Soft magnetic pointer follower",
+  },
+  liquid: {
+    label: "Liquid",
+    description: "Morphing blob that lags behind the pointer",
+  },
+  cursor: {
+    label: "Cursor",
+    description: "Ring cursor with subtle hover scale",
+  },
+  scribble: {
+    label: "Scribble",
+    description: "Hand-drawn path that fades behind you",
+  },
+  firework: {
+    label: "Firework",
+    description: "Click and motion spark particles",
+  },
 };
 
 export const MOUSE_TRAIL_EFFECT_ORDER: MouseTrailEffectStyle[] = [
-  "soft",
-  "glow",
-  "comet",
-  "spark",
-  "dots",
-  "ribbon",
+  "default",
+  "liquid",
+  "cursor",
+  "scribble",
+  "firework",
 ];
+
+/** Legacy effect ids → new distinct styles. */
+const LEGACY_EFFECT_MAP: Record<string, MouseTrailEffectStyle> = {
+  soft: "default",
+  glow: "liquid",
+  comet: "scribble",
+  spark: "firework",
+  dots: "cursor",
+  ribbon: "scribble",
+};
 
 /** Parse stored value; only exact "on" enables. Default off. */
 export function parseMouseTrailPreference(
@@ -113,7 +139,10 @@ export function parseMouseTrailEffect(
   if (value && value in MOUSE_TRAIL_EFFECTS) {
     return value as MouseTrailEffectStyle;
   }
-  return "soft";
+  if (value && value in LEGACY_EFFECT_MAP) {
+    return LEGACY_EFFECT_MAP[value]!;
+  }
+  return "default";
 }
 
 export function readStoredMouseTrailColorMode(): MouseTrailColorMode {
@@ -172,7 +201,7 @@ export function readStoredMouseTrailEffect(): MouseTrailEffectStyle {
   try {
     return parseMouseTrailEffect(localStorage.getItem(MOUSE_TRAIL_EFFECT_KEY));
   } catch {
-    return "soft";
+    return "default";
   }
 }
 
@@ -231,6 +260,23 @@ export function applyMouseTrailColorVars(
   el.style.setProperty("--mouse-trail-glow", `rgba(${r}, ${g}, ${b}, 0.42)`);
   el.style.setProperty("--mouse-trail-halo", `rgba(${r}, ${g}, ${b}, 0.22)`);
   el.style.setProperty("--mouse-trail-pulse", `rgba(${r}, ${g}, ${b}, 0.55)`);
+}
+
+/** Read resolved trail RGB from CSS vars or fallback mint. */
+export function readTrailRgb(): { r: number; g: number; b: number; hex: string } {
+  const raw =
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--mouse-trail-core")
+      .trim() || "#34d399";
+  const m = /^#?([0-9a-fA-F]{6})$/.exec(raw);
+  if (!m) return { r: 52, g: 211, b: 153, hex: "#34d399" };
+  const n = parseInt(m[1]!, 16);
+  return {
+    r: (n >> 16) & 255,
+    g: (n >> 8) & 255,
+    b: n & 255,
+    hex: `#${m[1]}`,
+  };
 }
 
 /** True when the environment can show a fine-pointer trail. */

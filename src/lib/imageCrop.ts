@@ -11,6 +11,15 @@ export type FocalPoint = {
 
 export const DEFAULT_FOCAL: FocalPoint = { x: 0.5, y: 0.5, zoom: 1 };
 
+/** Main app background crop frame — landscape. */
+export const MAIN_BACKGROUND_ASPECT = 16 / 9;
+
+/**
+ * Desktop sidebar rail proportions (~15.5rem × 100vh).
+ * Narrow portrait so the cropper matches the real sidebar.
+ */
+export const SIDEBAR_BACKGROUND_ASPECT = 248 / 900;
+
 export function clamp01(n: number): number {
   if (!Number.isFinite(n)) return 0.5;
   return Math.min(1, Math.max(0, n));
@@ -53,7 +62,18 @@ export function focalToCssPosition(focal: FocalPoint): string {
   return `${(n.x * 100).toFixed(2)}% ${(n.y * 100).toFixed(2)}%`;
 }
 
-/** CSS background-size from zoom (cover baseline). */
+/**
+ * Zoom multiplier for cover-based layers (1 = exact cover).
+ * Prefer pairing with object-fit/background-size: cover + transform scale.
+ */
+export function focalToCssZoom(focal: FocalPoint): string {
+  return String(clampZoom(normalizeFocal(focal).zoom));
+}
+
+/**
+ * @deprecated Prefer cover + focalToCssZoom. Kept for callers that still
+ * set background-size; returns cover-safe percentage (≥100%).
+ */
 export function focalToCssSize(focal: FocalPoint): string {
   const n = normalizeFocal(focal);
   const pct = (n.zoom * 100).toFixed(2);
@@ -69,8 +89,9 @@ export type CropRect = {
 };
 
 /**
- * Compute a centered crop rect for a target aspect inside an image,
- * then offset by pan (normalized -1..1 relative to slack) and zoom.
+ * Compute a cover crop rect for a target aspect inside an image,
+ * zoomed in around the focus. Always stays inside image bounds
+ * (no blank pixels).
  */
 export function computeCropRect(args: {
   imageWidth: number;
@@ -107,6 +128,113 @@ export function computeCropRect(args: {
   sy = Math.min(Math.max(0, sy), Math.max(0, ih - sh));
 
   return { sx, sy, sw, sh };
+}
+
+/** Display size of an image covering a frame at the given zoom (≥ cover). */
+export function coverDisplaySize(
+  imageW: number,
+  imageH: number,
+  frameW: number,
+  frameH: number,
+  zoom: number,
+): { w: number; h: number } {
+  const z = clampZoom(zoom);
+  const cover = Math.max(frameW / Math.max(1, imageW), frameH / Math.max(1, imageH));
+  return { w: imageW * cover * z, h: imageH * cover * z };
+}
+
+/**
+ * Clamp pan so the scaled image always covers the frame (never blank pixels).
+ * pan is image-center offset from frame-center in CSS pixels.
+ */
+export function clampCoverPan(
+  panX: number,
+  panY: number,
+  displayW: number,
+  displayH: number,
+  frameW: number,
+  frameH: number,
+): { x: number; y: number } {
+  const maxX = Math.max(0, (displayW - frameW) / 2);
+  const maxY = Math.max(0, (displayH - frameH) / 2);
+  return {
+    x: Math.min(maxX, Math.max(-maxX, panX)),
+    y: Math.min(maxY, Math.max(-maxY, panY)),
+  };
+}
+
+/** Convert cover pan/zoom display state → FocalPoint. */
+export function panZoomToFocal(args: {
+  panX: number;
+  panY: number;
+  zoom: number;
+  imageW: number;
+  imageH: number;
+  frameW: number;
+  frameH: number;
+}): FocalPoint {
+  const zoom = clampZoom(args.zoom);
+  const { w: dw, h: dh } = coverDisplaySize(
+    args.imageW,
+    args.imageH,
+    args.frameW,
+    args.frameH,
+    zoom,
+  );
+  const pan = clampCoverPan(
+    args.panX,
+    args.panY,
+    dw,
+    dh,
+    args.frameW,
+    args.frameH,
+  );
+  const scale = dw / Math.max(1, args.imageW);
+  const imgLeft = (args.frameW - dw) / 2 + pan.x;
+  const imgTop = (args.frameH - dh) / 2 + pan.y;
+  const sx = -imgLeft / scale;
+  const sy = -imgTop / scale;
+  const sw = args.frameW / scale;
+  const sh = args.frameH / scale;
+  return {
+    x: clamp01((sx + sw / 2) / Math.max(1, args.imageW)),
+    y: clamp01((sy + sh / 2) / Math.max(1, args.imageH)),
+    zoom,
+  };
+}
+
+/** Convert FocalPoint → cover pan for the cropper display. */
+export function focalToPanZoom(args: {
+  focal: FocalPoint;
+  imageW: number;
+  imageH: number;
+  frameW: number;
+  frameH: number;
+}): { panX: number; panY: number; zoom: number } {
+  const focal = normalizeFocal(args.focal);
+  const rect = computeCropRect({
+    imageWidth: args.imageW,
+    imageHeight: args.imageH,
+    aspect: args.frameW / Math.max(1, args.frameH),
+    focusX: focal.x,
+    focusY: focal.y,
+    zoom: focal.zoom,
+  });
+  const { w: dw, h: dh } = coverDisplaySize(
+    args.imageW,
+    args.imageH,
+    args.frameW,
+    args.frameH,
+    focal.zoom,
+  );
+  const scale = dw / Math.max(1, args.imageW);
+  // Image left such that crop sx maps to frame 0
+  const imgLeft = -rect.sx * scale;
+  const imgTop = -rect.sy * scale;
+  const panX = imgLeft - (args.frameW - dw) / 2;
+  const panY = imgTop - (args.frameH - dh) / 2;
+  const pan = clampCoverPan(panX, panY, dw, dh, args.frameW, args.frameH);
+  return { panX: pan.x, panY: pan.y, zoom: focal.zoom };
 }
 
 /** Draw crop to canvas and return Blob (webp preferred). */

@@ -37,6 +37,12 @@ import ThemeToggle from "./components/ThemeToggle";
 import IdentityMenu from "./components/IdentityMenu";
 import AiAssistProvider, { useAiAssist } from "./components/AiAssistProvider";
 import ProfilePage from "./routes/ProfilePage";
+import { useAppearance } from "./components/AppearanceProvider";
+import {
+  focalToCssPosition,
+  focalToCssZoom,
+} from "./lib/imageCrop";
+import BackgroundEffectLayer from "./components/BackgroundEffectLayer";
 
 const SIDEBAR_COLLAPSE_KEY = "founder-os-sidebar-collapsed";
 
@@ -103,6 +109,7 @@ function AppSidebar({
   onToggle: () => void;
 }) {
   const { pathname } = useLocation();
+  const { backgroundSrc, sidebarFocal } = useAppearance();
 
   const items: NavItem[] = useMemo(
     () => [
@@ -147,6 +154,22 @@ function AppSidebar({
       data-collapsed={collapsed ? "true" : "false"}
     >
       <div className="sidebar-panel">
+        {backgroundSrc ? (
+          <div className="sidebar-media-layer" aria-hidden="true">
+            <img
+              className="sidebar-media-image"
+              src={backgroundSrc}
+              alt=""
+              style={{
+                objectPosition: focalToCssPosition(sidebarFocal),
+                transform: `scale(${focalToCssZoom(sidebarFocal)})`,
+                transformOrigin: focalToCssPosition(sidebarFocal),
+              }}
+              draggable={false}
+            />
+            <div className="sidebar-media-overlay" />
+          </div>
+        ) : null}
         <div className="sidebar-brand-row">
           <NavLink to="/" className="sidebar-brand" end>
             <BrandMark className="sidebar-brand-mark" />
@@ -479,6 +502,7 @@ function ShellChrome() {
 
   return (
     <div className={`app-shell${collapsed ? " sidebar-collapsed" : ""}`}>
+      <BackgroundEffectLayer />
       <AppSidebar
         collapsed={collapsed}
         onToggle={() => persistCollapsed(!collapsed)}

@@ -46,9 +46,10 @@ export async function handleGlobalNotes(
 
   if (!id) {
     if (request.method === "GET") {
-      const includeArchived =
-        new URL(request.url).searchParams.get("includeArchived") === "1";
-      const limitRaw = new URL(request.url).searchParams.get("limit");
+      const url = new URL(request.url);
+      const includeArchived = url.searchParams.get("includeArchived") === "1";
+      const archivedOnly = url.searchParams.get("archivedOnly") === "1";
+      const limitRaw = url.searchParams.get("limit");
       let limit = 200;
       if (limitRaw != null) {
         const n = Number(limitRaw);
@@ -62,6 +63,7 @@ export async function handleGlobalNotes(
       }
       const notes = await globalNotesDb.listGlobalNotes(env.DB, {
         includeArchived,
+        archivedOnly,
         limit,
       });
       return Response.json({ notes });

@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   clamp01,
+  clampCoverPan,
   clampZoom,
   computeCropRect,
+  coverDisplaySize,
+  focalToPanZoom,
   normalizeFocal,
+  panZoomToFocal,
   parseFocalJson,
   serializeFocal,
+  SIDEBAR_BACKGROUND_ASPECT,
+  MAIN_BACKGROUND_ASPECT,
 } from "../src/lib/imageCrop";
 
 describe("focal parse/normalize", () => {
@@ -18,6 +24,14 @@ describe("focal parse/normalize", () => {
     expect(f).toEqual({ x: 0.25, y: 0.75, zoom: 1.5 });
     expect(parseFocalJson(serializeFocal(f))).toEqual(f);
     expect(parseFocalJson("nope")).toBeNull();
+  });
+});
+
+describe("aspects", () => {
+  it("uses landscape main and portrait sidebar", () => {
+    expect(MAIN_BACKGROUND_ASPECT).toBeCloseTo(16 / 9, 5);
+    expect(SIDEBAR_BACKGROUND_ASPECT).toBeLessThan(0.5);
+    expect(SIDEBAR_BACKGROUND_ASPECT).toBeGreaterThan(0.2);
   });
 });
 
@@ -50,5 +64,60 @@ describe("computeCropRect", () => {
     });
     expect(wide.sw).toBeCloseTo(500, 0);
     expect(wide.sx).toBeLessThan(250);
+  });
+});
+
+describe("cover clamp", () => {
+  it("never allows blank pixels when panning", () => {
+    const frameW = 200;
+    const frameH = 400;
+    const size = coverDisplaySize(1000, 500, frameW, frameH, 1);
+    expect(size.w).toBeGreaterThanOrEqual(frameW - 0.01);
+    expect(size.h).toBeGreaterThanOrEqual(frameH - 0.01);
+    const pan = clampCoverPan(9999, -9999, size.w, size.h, frameW, frameH);
+    expect(Math.abs(pan.x)).toBeLessThanOrEqual((size.w - frameW) / 2 + 0.01);
+    expect(Math.abs(pan.y)).toBeLessThanOrEqual((size.h - frameH) / 2 + 0.01);
+  });
+
+  it("round-trips focal ↔ pan/zoom (stable under cover clamp)", () => {
+    const focal = { x: 0.45, y: 0.55, zoom: 1.4 };
+    const mid = focalToPanZoom({
+      focal,
+      imageW: 1200,
+      imageH: 800,
+      frameW: 320,
+      frameH: 180,
+    });
+    const back = panZoomToFocal({
+      panX: mid.panX,
+      panY: mid.panY,
+      zoom: mid.zoom,
+      imageW: 1200,
+      imageH: 800,
+      frameW: 320,
+      frameH: 180,
+    });
+    expect(back.zoom).toBeCloseTo(focal.zoom, 5);
+    expect(back.x).toBeCloseTo(focal.x, 2);
+    expect(back.y).toBeCloseTo(focal.y, 2);
+    // Idempotent after clamp
+    const mid2 = focalToPanZoom({
+      focal: back,
+      imageW: 1200,
+      imageH: 800,
+      frameW: 320,
+      frameH: 180,
+    });
+    const back2 = panZoomToFocal({
+      panX: mid2.panX,
+      panY: mid2.panY,
+      zoom: mid2.zoom,
+      imageW: 1200,
+      imageH: 800,
+      frameW: 320,
+      frameH: 180,
+    });
+    expect(back2.x).toBeCloseTo(back.x, 5);
+    expect(back2.y).toBeCloseTo(back.y, 5);
   });
 });
