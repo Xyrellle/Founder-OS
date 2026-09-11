@@ -257,7 +257,7 @@ From `worker/ai/models.ts`:
 
 1. Cloudflare primary — `@cf/zai-org/glm-4.7-flash`
 2. Cloudflare secondary — `@cf/google/gemma-4-26b-a4b-it`
-3. Groq Free — `llama-3.1-8b-instant`
+3. Groq Free — `openai/gpt-oss-20b`
 4. OpenRouter Free — `openrouter/free` only
 5. Local deterministic D1 fallback
 
