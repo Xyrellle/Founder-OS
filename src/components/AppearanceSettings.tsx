@@ -9,7 +9,12 @@ import {
   ACCENT_PRESETS,
   normalizeHex,
 } from "../lib/appearance";
-import { DEFAULT_FOCAL, type FocalPoint } from "../lib/imageCrop";
+import {
+  DEFAULT_FOCAL,
+  MAIN_BACKGROUND_ASPECT,
+  SIDEBAR_BACKGROUND_ASPECT,
+  type FocalPoint,
+} from "../lib/imageCrop";
 import { prepareBackgroundImageForUpload } from "../lib/mediaUpload";
 import {
   MOUSE_TRAIL_EFFECT_ORDER,
@@ -18,6 +23,11 @@ import {
   type MouseTrailEffectStyle,
   type MouseTrailPreset,
 } from "../lib/mouseTrail";
+import {
+  BACKGROUND_EFFECT_ORDER,
+  BACKGROUND_EFFECTS,
+  type BackgroundEffectStyle,
+} from "../lib/backgroundEffect";
 import ColorSwatchGroup from "./ColorSwatchGroup";
 import MediaCropModal from "./MediaCropModal";
 import PremiumSwitch from "./PremiumSwitch";
@@ -85,6 +95,8 @@ export default function AppearanceSettings({
     setAccentMode,
     setAccentColor,
     resetAccent,
+    backgroundEffect,
+    setBackgroundEffect,
   } = useAppearance();
   const { profile, setProfile } = useFounderProfile();
 
@@ -96,6 +108,7 @@ export default function AppearanceSettings({
   const trailDescId = useId();
   const trailColorLabelId = useId();
   const trailEffectLabelId = useId();
+  const bgEffectLabelId = useId();
 
   const isLight = theme === "light";
   const trailOn = trailPref === "on";
@@ -346,6 +359,36 @@ export default function AppearanceSettings({
 
       <li className="settings-row settings-row--stack settings-row--compact-controls">
         <div className="settings-row-copy">
+          <div id={bgEffectLabelId} className="settings-row-title">
+            Background effect
+          </div>
+          <p className="settings-row-desc muted">
+            Optional layer over the background (does not replace it). Lightweight
+            CSS — default Off. Reduced-motion disables motion.
+          </p>
+        </div>
+        <div
+          className="settings-appearance-sub"
+          role="group"
+          aria-labelledby={bgEffectLabelId}
+        >
+          {BACKGROUND_EFFECT_ORDER.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={`settings-chip${backgroundEffect === id ? " is-active" : ""}`}
+              aria-pressed={backgroundEffect === id}
+              title={BACKGROUND_EFFECTS[id].description}
+              onClick={() => setBackgroundEffect(id as BackgroundEffectStyle)}
+            >
+              {BACKGROUND_EFFECTS[id].label}
+            </button>
+          ))}
+        </div>
+      </li>
+
+      <li className="settings-row settings-row--stack settings-row--compact-controls">
+        <div className="settings-row-copy">
           <div id={accentLabelId} className="settings-row-title">
             Accent
           </div>
@@ -556,7 +599,11 @@ export default function AppearanceSettings({
           }
           imageUrl={cropUrl}
           mode="focal"
-          aspect={cropTarget === "sidebar" ? 9 / 16 : 16 / 9}
+          aspect={
+            cropTarget === "sidebar"
+              ? SIDEBAR_BACKGROUND_ASPECT
+              : MAIN_BACKGROUND_ASPECT
+          }
           initialFocal={cropInitial}
           confirmLabel="Save"
           onCancel={onCropCancel}

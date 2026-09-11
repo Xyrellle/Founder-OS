@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (appearance experience refinement shipped; Worker `678e7a1b`; D1 `0006` applied) by FOUNDER OS BUILDER.
+Last verified: **2026-09-11** (crop / archive / effects correction; D1 `0007` applied in production) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `8b9db127cac51a312f1d2540ee29ec17ffda36a5` (`8b9db12`) — appearance experience refinement |
+| HEAD (at handoff) | pending merge `fix/crop-archive-effects` — crop / archive / effects correction |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `678e7a1b-fc66-4b05-8109-7e5940866416` (appearance experience refinement) |
+| Version (at handoff) | pending deploy after crop / archive / effects merge |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -184,8 +184,9 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 **Mouse trail**
 
 - optional; Appearance/Settings-controlled; desktop / fine pointer; default off
-- Effect styles: soft / glow / comet / spark / dots / ribbon (independent of accent)
+- Effect styles: Default / Liquid / Cursor / Scribble / Firework (independent of accent; legacy soft/glow/… migrate)
 - Emerald color preset removed (legacy → cyan); reduced-motion disables trail
+- Optional Background effect: None | Liquid Fluid (lightweight CSS blobs over bg; default None)
 
 Search bar: Dark/Light **layout dimensions identical** (theme only colors).
 
@@ -329,9 +330,9 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 ### Interaction / productivity (shipped 2026-09-11)
 
 - **Sidebar collapse** (desktop): animate slide + content expand; reveal chip; `localStorage`; reduced-motion safe; mobile nav unchanged.
-- **Background focal:** one R2 original; `background_main_focal` / `background_sidebar_focal` JSON `{x,y,zoom}`; CSS object-position/size. Default mode keeps official sidebar art.
-- **Cropper:** lightweight `MediaCropModal` (canvas) for main/sidebar focal, avatar square, project cover — no heavy image-edit libs.
-- **Global Notes:** sidebar Notes → `/notes` Keep-style UI on `global_notes` (NOTE/IDEA, pin, archive, optional project link). Project Notes tab still uses `notes` table.
+- **Background focal:** one R2 original; `background_main_focal` / `background_sidebar_focal` JSON `{x,y,zoom}`; cover + zoom (no blank edges). Custom sidebar uses absolute inset cover layer (brand→nav→quote). Default mode keeps official sidebar art.
+- **Cropper:** traditional fixed-frame `MediaCropModal` (pan image under frame, dimmed outside, rule-of-thirds, cover clamp). Sidebar aspect = desktop rail portrait; main = landscape. Avatar square + project cover unchanged.
+- **Global Notes:** sidebar Notes → `/notes` Keep-style UI on `global_notes` (NOTE/IDEA, pin, archive, optional project link). **[Notes | Archived]** segmented control on the page (not a sidebar item); archive toast + Undo; archived Restore/Delete; search scoped to view; archived excluded from active pinned. Project Notes tab still uses `notes` table.
 - **Inbox:** `inbox_items` for personal tasks; Quick Capture Task without project → inbox; with project → existing tasks API.
 - **Quick Capture:** FAB + optional Ctrl/Cmd+Shift+Space (note/idea/task).
 - **Command palette:** Ctrl/Cmd+K (search still via `/`).
@@ -364,7 +365,7 @@ Checked-in order (`migrations/`):
 | `0006_appearance_background.sql` | `founder_profile.background_object_key` (private R2 custom app background) |
 | `0007_productivity.sql` | `projects.pinned`, `projects.cover_object_key`; profile background focals; `global_notes`; `inbox_items` |
 
-Remote status (2026-09-11): migrations `0001`–`0006` applied. **`0007` must be applied via Cloudflare Dashboard D1 Console** when deploy API token returns error **7403** (see §22). Do not re-run destructive schema work.
+Remote status (2026-09-11): migrations `0001`–`0007` applied in production. **Do not re-run** `0007` ALTER/CREATE. Prefer no new migration for crop/archive/effects polish.
 
 ---
 
@@ -452,52 +453,10 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Interaction / productivity upgrade is shipped** on production Worker `066fdb92` / `main` `dd7d5ad` (PR #8). Code deployed; **apply D1 `0007` via Dashboard Console if not yet applied** (wrangler remote migrate hit Cloudflare API error **7403** — token lacks D1).
-
-**Exact SQL for D1 Console** (run once on database `founder-os`):
-
-```sql
-ALTER TABLE projects ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1));
-ALTER TABLE projects ADD COLUMN cover_object_key TEXT NULL;
-
-ALTER TABLE founder_profile ADD COLUMN background_main_focal TEXT NULL;
-ALTER TABLE founder_profile ADD COLUMN background_sidebar_focal TEXT NULL;
-
-CREATE TABLE global_notes (
-  id TEXT PRIMARY KEY NOT NULL,
-  title TEXT NOT NULL DEFAULT '',
-  body TEXT NOT NULL DEFAULT '',
-  tag TEXT NULL,
-  kind TEXT NOT NULL DEFAULT 'NOTE' CHECK (kind IN ('NOTE', 'IDEA')),
-  pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
-  archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
-  project_id TEXT NULL REFERENCES projects(id) ON DELETE SET NULL,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-
-CREATE INDEX idx_global_notes_updated ON global_notes(updated_at DESC);
-CREATE INDEX idx_global_notes_pinned ON global_notes(pinned DESC, updated_at DESC);
-CREATE INDEX idx_global_notes_archived ON global_notes(archived, updated_at DESC);
-CREATE INDEX idx_global_notes_project ON global_notes(project_id);
-
-CREATE TABLE inbox_items (
-  id TEXT PRIMARY KEY NOT NULL,
-  title TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'DONE')),
-  project_id TEXT NULL REFERENCES projects(id) ON DELETE SET NULL,
-  created_at TEXT NOT NULL,
-  completed_at TEXT NULL
-);
-
-CREATE INDEX idx_inbox_items_status ON inbox_items(status, created_at DESC);
-CREATE INDEX idx_inbox_items_project ON inbox_items(project_id);
-```
-
-Also insert a row into `d1_migrations` if you track applied migrations manually so wrangler stays consistent (name `0007_productivity.sql`).
+**Crop / archive / effects correction** ships on branch `fix/crop-archive-effects` (Notes archive discoverability, sidebar full-cover custom bg, real cover-clamped cropper, distinct trails, optional Liquid Fluid bg effect). **D1 `0007` already applied — do not re-run.**
 
 **Next (optional):**
-- Confirm `0007` applied, then smoke Notes / Pin / Cover / Quick Capture / Palette under Access.
+- Smoke Notes archive / Frame main+sidebar / trails / Liquid Fluid under Access after deploy.
 - Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 

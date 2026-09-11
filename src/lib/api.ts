@@ -588,10 +588,12 @@ export async function deleteProjectCover(projectId: string): Promise<ProjectDTO>
 
 export async function fetchGlobalNotes(args?: {
   includeArchived?: boolean;
+  archivedOnly?: boolean;
   limit?: number;
 }): Promise<GlobalNoteDTO[]> {
   const params = new URLSearchParams();
   if (args?.includeArchived) params.set("includeArchived", "1");
+  if (args?.archivedOnly) params.set("archivedOnly", "1");
   if (args?.limit) params.set("limit", String(args.limit));
   const q = params.toString();
   const res = await fetch(`/api/global-notes${q ? `?${q}` : ""}`);

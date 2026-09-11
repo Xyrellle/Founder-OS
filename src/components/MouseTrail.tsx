@@ -1,287 +1,341 @@
 import { useEffect, useRef } from "react";
+import { readTrailRgb } from "../lib/mouseTrail";
 import { useMouseTrail } from "./MouseTrailProvider";
 
-/** Short elegant chain — keep within 5–8. */
-const POINT_COUNT = 7;
+type Pt = { x: number; y: number };
 
-/** Lead follower easing (higher = snappier). Tuned for soft Framer-like lag. */
-const LEAD_EASING = 0.16;
-
-/** Tail points ease toward previous; later points lag more. */
-const TAIL_EASING_START = 0.2;
-const TAIL_EASING_STEP = 0.022;
-
-const HOVER_SELECTOR = "a,button,[role='button'],.project-card";
-const CLICK_PULSE_MS = 190;
-const SPEED_REF_PX = 28;
-const FADE_OUT = 0.88;
-const VISIBLE_FLOOR = 0.015;
-
-type TrailPoint = {
-  el: HTMLSpanElement;
+type Particle = {
   x: number;
   y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  max: number;
+  size: number;
 };
 
 /**
- * Premium emerald/mint pointer follower (DOM + one RAF).
- * System cursor stays visible. Runs only when preference is on and
- * environment allows (fine pointer, not reduced-motion). Pauses when tab hidden.
+ * Distinct lightweight canvas trails (independent of Framer modules).
+ * Cleanup on disable / unmount. Respects reduced-motion via provider.
  */
 export default function MouseTrail() {
   const { enabled, effectStyle } = useMouseTrail();
-  const layerRef = useRef<HTMLDivElement | null>(null);
-  const pointsRef = useRef<TrailPoint[]>([]);
-  const haloRef = useRef<HTMLSpanElement | null>(null);
-  const pulseRef = useRef<HTMLSpanElement | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const targetRef = useRef({ x: 0, y: 0, active: false });
-  const hoverRef = useRef(false);
-  const pulseUntilRef = useRef(0);
-  const lastSampleRef = useRef({ x: 0, y: 0, t: 0 });
-  const speedRef = useRef(0);
-  const opacityRef = useRef(0);
-  const hoverScaleRef = useRef(1);
-  const runningRef = useRef(false);
-  const initializedRef = useRef(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    function stopRaf() {
-      if (rafRef.current != null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      runningRef.current = false;
+    if (!enabled) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let raf = 0;
+    let running = false;
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+
+    const target: Pt & { active: boolean } = { x: 0, y: 0, active: false };
+    const lead: Pt = { x: 0, y: 0 };
+    const chain: Pt[] = Array.from({ length: 10 }, () => ({ x: 0, y: 0 }));
+    const scribble: Pt[] = [];
+    const particles: Particle[] = [];
+    let initialized = false;
+    let hover = false;
+    let opacity = 0;
+    let lastT = 0;
+    let blobPhase = 0;
+    let ringScale = 1;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas!.width = Math.floor(w * dpr);
+      canvas!.height = Math.floor(h * dpr);
+      canvas!.style.width = `${w}px`;
+      canvas!.style.height = `${h}px`;
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-
-    function clearLayer() {
-      const layer = layerRef.current;
-      if (layer) layer.replaceChildren();
-      pointsRef.current = [];
-      haloRef.current = null;
-      pulseRef.current = null;
-      targetRef.current.active = false;
-      hoverRef.current = false;
-      pulseUntilRef.current = 0;
-      speedRef.current = 0;
-      opacityRef.current = 0;
-      hoverScaleRef.current = 1;
-      initializedRef.current = false;
-    }
-
-    if (!enabled) {
-      stopRaf();
-      clearLayer();
-      return;
-    }
-
-    const layer = layerRef.current;
-    if (!layer) return;
-
-    layer.replaceChildren();
-    const points: TrailPoint[] = [];
-    for (let i = 0; i < POINT_COUNT; i++) {
-      const el = document.createElement("span");
-      el.className = `mouse-trail-dot mouse-trail-dot--${i}`;
-      el.setAttribute("aria-hidden", "true");
-      el.style.opacity = "0";
-      el.style.transform = "translate3d(-100px,-100px,0) scale(0)";
-      layer.appendChild(el);
-      points.push({ el, x: 0, y: 0 });
-    }
-    pointsRef.current = points;
-
-    const halo = document.createElement("span");
-    halo.className = "mouse-trail-halo";
-    halo.setAttribute("aria-hidden", "true");
-    halo.style.opacity = "0";
-    layer.appendChild(halo);
-    haloRef.current = halo;
-
-    const pulse = document.createElement("span");
-    pulse.className = "mouse-trail-pulse";
-    pulse.setAttribute("aria-hidden", "true");
-    pulse.style.opacity = "0";
-    layer.appendChild(pulse);
-    pulseRef.current = pulse;
 
     function ensureRaf() {
-      if (!runningRef.current) {
-        runningRef.current = true;
-        rafRef.current = requestAnimationFrame(tick);
+      if (!running) {
+        running = true;
+        raf = requestAnimationFrame(tick);
       }
+    }
+
+    function spawnFirework(x: number, y: number, burst: boolean) {
+      const n = burst ? 14 : 3;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = burst ? 1.8 + Math.random() * 3.2 : 0.6 + Math.random() * 1.4;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - (burst ? 0.6 : 0),
+          life: 1,
+          max: burst ? 0.55 + Math.random() * 0.35 : 0.35 + Math.random() * 0.25,
+          size: burst ? 2.2 + Math.random() * 2 : 1.4 + Math.random(),
+        });
+      }
+      if (particles.length > 120) particles.splice(0, particles.length - 120);
     }
 
     function onMove(e: PointerEvent) {
       if (e.pointerType && e.pointerType !== "mouse") return;
-      const t = performance.now();
-      const prev = lastSampleRef.current;
-      if (prev.t > 0) {
-        const dt = Math.max(1, t - prev.t);
-        const dx = e.clientX - prev.x;
-        const dy = e.clientY - prev.y;
-        const instant = Math.hypot(dx, dy) / (dt / 16.67);
-        speedRef.current = speedRef.current * 0.72 + instant * 0.28;
+      target.x = e.clientX;
+      target.y = e.clientY;
+      target.active = true;
+      hover = Boolean(
+        (e.target as Element | null)?.closest?.(
+          "a,button,[role='button'],.project-card",
+        ),
+      );
+      if (effectStyle === "scribble") {
+        const last = scribble[scribble.length - 1];
+        if (!last || Math.hypot(last.x - target.x, last.y - target.y) > 2.5) {
+          scribble.push({ x: target.x, y: target.y });
+          if (scribble.length > 64) scribble.shift();
+        }
       }
-      lastSampleRef.current = { x: e.clientX, y: e.clientY, t };
-      targetRef.current = { x: e.clientX, y: e.clientY, active: true };
-
-      const over = (e.target as Element | null)?.closest?.(HOVER_SELECTOR);
-      hoverRef.current = Boolean(over);
+      if (effectStyle === "firework" && Math.random() < 0.18) {
+        spawnFirework(target.x, target.y, false);
+      }
       ensureRaf();
     }
 
     function onDown(e: PointerEvent) {
       if (e.pointerType && e.pointerType !== "mouse") return;
-      if (!targetRef.current.active) {
-        targetRef.current = { x: e.clientX, y: e.clientY, active: true };
-      }
-      pulseUntilRef.current = performance.now() + CLICK_PULSE_MS;
+      target.x = e.clientX;
+      target.y = e.clientY;
+      target.active = true;
+      if (effectStyle === "firework") spawnFirework(e.clientX, e.clientY, true);
       ensureRaf();
     }
 
     function onLeave() {
-      targetRef.current.active = false;
-      hoverRef.current = false;
+      target.active = false;
+      hover = false;
       ensureRaf();
     }
 
     function onVisibility() {
       if (document.hidden) {
-        targetRef.current.active = false;
-        hoverRef.current = false;
-        opacityRef.current = 0;
-        for (const p of pointsRef.current) {
-          p.el.style.opacity = "0";
-        }
-        if (haloRef.current) haloRef.current.style.opacity = "0";
-        if (pulseRef.current) pulseRef.current.style.opacity = "0";
-        stopRaf();
+        target.active = false;
+        opacity = 0;
+        running = false;
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        ctx!.clearRect(0, 0, w, h);
       }
+    }
+
+    function color() {
+      return readTrailRgb();
     }
 
     function tick(now: number) {
-      rafRef.current = null;
+      raf = 0;
       if (document.hidden) {
-        runningRef.current = false;
+        running = false;
         return;
       }
+      const dt = Math.min(32, now - (lastT || now)) / 16.67;
+      lastT = now;
 
-      const target = targetRef.current;
-      const pts = pointsRef.current;
-      if (!pts.length) {
-        runningRef.current = false;
-        return;
-      }
+      if (target.active) opacity = Math.min(1, opacity + 0.1 * dt);
+      else opacity *= Math.pow(0.88, dt);
 
-      if (target.active) {
-        opacityRef.current = Math.min(1, opacityRef.current + 0.08);
-      } else {
-        opacityRef.current *= FADE_OUT;
-        speedRef.current *= 0.9;
-      }
-
-      const hoverGoal = hoverRef.current && target.active ? 1.22 : 1;
-      hoverScaleRef.current += (hoverGoal - hoverScaleRef.current) * 0.14;
-
-      const stretch = Math.min(
-        0.38,
-        (speedRef.current / SPEED_REF_PX) * 0.22,
-      );
-      const converge = 1 - Math.min(0.12, stretch * 0.35);
-
-      // Seed chain on first active sample so the follower doesn't leap from 0,0
-      if (target.active && !initializedRef.current) {
-        for (const p of pts) {
+      if (target.active && !initialized) {
+        lead.x = target.x;
+        lead.y = target.y;
+        for (const p of chain) {
           p.x = target.x;
           p.y = target.y;
         }
-        initializedRef.current = true;
+        initialized = true;
       }
-      if (!target.active && opacityRef.current < VISIBLE_FLOOR) {
-        initializedRef.current = false;
-      }
+      if (!target.active && opacity < 0.02) initialized = false;
 
-      pts[0].x += (target.x - pts[0].x) * LEAD_EASING;
-      pts[0].y += (target.y - pts[0].y) * LEAD_EASING;
-
-      for (let i = 1; i < pts.length; i++) {
-        const ease = Math.max(0.06, TAIL_EASING_START - i * TAIL_EASING_STEP);
-        pts[i].x += (pts[i - 1].x - pts[i].x) * ease;
-        pts[i].y += (pts[i - 1].y - pts[i].y) * ease;
-      }
-
-      const baseOpacity = opacityRef.current;
-      let anyVisible = false;
-
-      for (let i = 0; i < pts.length; i++) {
-        const p = pts[i];
-        const t = i / (pts.length - 1 || 1);
-        const sizeScale =
-          (1.05 - t * 0.72) * hoverScaleRef.current * (1 + stretch * (1 - t)) * converge;
-        const opacity =
-          baseOpacity *
-          (0.72 - t * 0.58) *
-          (hoverRef.current && i === 0 ? 0.95 : 0.82);
-
-        if (opacity > VISIBLE_FLOOR) anyVisible = true;
-
-        p.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -50%) scale(${sizeScale})`;
-        p.el.style.opacity = String(Math.max(0, opacity));
+      // Ease chain
+      lead.x += (target.x - lead.x) * 0.22 * dt;
+      lead.y += (target.y - lead.y) * 0.22 * dt;
+      chain[0]!.x += (lead.x - chain[0]!.x) * 0.28 * dt;
+      chain[0]!.y += (lead.y - chain[0]!.y) * 0.28 * dt;
+      for (let i = 1; i < chain.length; i++) {
+        const ease = Math.max(0.08, 0.24 - i * 0.018);
+        chain[i]!.x += (chain[i - 1]!.x - chain[i]!.x) * ease * dt;
+        chain[i]!.y += (chain[i - 1]!.y - chain[i]!.y) * ease * dt;
       }
 
-      const lead = pts[0];
-      const halo = haloRef.current;
-      if (halo) {
-        const haloOpacity =
-          baseOpacity * (hoverRef.current ? 0.38 : 0.12) * hoverScaleRef.current;
-        const haloScale = (hoverRef.current ? 1.55 : 1.1) * (1 + stretch * 0.15);
-        halo.style.transform = `translate3d(${lead.x}px, ${lead.y}px, 0) translate(-50%, -50%) scale(${haloScale})`;
-        halo.style.opacity = String(Math.max(0, haloOpacity));
-        if (haloOpacity > VISIBLE_FLOOR) anyVisible = true;
+      ringScale += ((hover ? 1.35 : 1) - ringScale) * 0.16 * dt;
+      blobPhase += 0.045 * dt;
+
+      if (effectStyle === "scribble" && !target.active && scribble.length) {
+        if (Math.random() < 0.4) scribble.shift();
       }
 
-      const pulse = pulseRef.current;
-      if (pulse) {
-        const remain = pulseUntilRef.current - now;
-        if (remain > 0) {
-          const life = 1 - remain / CLICK_PULSE_MS;
-          const pulseScale = 0.85 + life * 1.55;
-          const pulseOpacity = (1 - life) * 0.45 * baseOpacity;
-          pulse.style.transform = `translate3d(${lead.x}px, ${lead.y}px, 0) translate(-50%, -50%) scale(${pulseScale})`;
-          pulse.style.opacity = String(Math.max(0, pulseOpacity));
-          anyVisible = true;
-        } else {
-          pulse.style.opacity = "0";
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]!;
+        p.life -= (1 / 60) * dt * (1 / p.max);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 0.04 * dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      ctx!.clearRect(0, 0, w, h);
+      const { r, g, b } = color();
+      const a = opacity;
+
+      if (a > 0.01) {
+        if (effectStyle === "default") {
+          for (let i = chain.length - 1; i >= 0; i--) {
+            const t = i / (chain.length - 1 || 1);
+            const rad = (7 - t * 5) * (hover ? 1.15 : 1);
+            ctx!.beginPath();
+            ctx!.fillStyle = `rgba(${r},${g},${b},${a * (0.55 - t * 0.45)})`;
+            ctx!.arc(chain[i]!.x, chain[i]!.y, rad, 0, Math.PI * 2);
+            ctx!.fill();
+          }
+          ctx!.beginPath();
+          ctx!.fillStyle = `rgba(${r},${g},${b},${a * 0.18})`;
+          ctx!.arc(lead.x, lead.y, hover ? 18 : 12, 0, Math.PI * 2);
+          ctx!.fill();
+        } else if (effectStyle === "liquid") {
+          const pts = chain.slice(0, 7);
+          ctx!.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i]!;
+            const wobble =
+              Math.sin(blobPhase + i * 0.9) * (4 + i * 0.6) * (hover ? 1.2 : 1);
+            const x = p.x + wobble;
+            const y = p.y + Math.cos(blobPhase * 1.1 + i) * 3;
+            if (i === 0) ctx!.moveTo(x, y);
+            else ctx!.lineTo(x, y);
+          }
+          for (let i = pts.length - 1; i >= 0; i--) {
+            const p = pts[i]!;
+            const wobble =
+              Math.sin(blobPhase + i * 0.9 + 2) * (6 + i) * (hover ? 1.25 : 1);
+            ctx!.lineTo(p.x - wobble, p.y + Math.sin(blobPhase + i) * 4);
+          }
+          ctx!.closePath();
+          const grd = ctx!.createRadialGradient(
+            lead.x,
+            lead.y,
+            4,
+            lead.x,
+            lead.y,
+            40,
+          );
+          grd.addColorStop(0, `rgba(${r},${g},${b},${a * 0.55})`);
+          grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          ctx!.fillStyle = grd;
+          ctx!.fill();
+          ctx!.beginPath();
+          ctx!.fillStyle = `rgba(${r},${g},${b},${a * 0.35})`;
+          ctx!.arc(
+            lead.x,
+            lead.y,
+            10 + Math.sin(blobPhase) * 2,
+            0,
+            Math.PI * 2,
+          );
+          ctx!.fill();
+        } else if (effectStyle === "cursor") {
+          const rad = 14 * ringScale;
+          ctx!.beginPath();
+          ctx!.strokeStyle = `rgba(${r},${g},${b},${a * 0.85})`;
+          ctx!.lineWidth = 1.6;
+          ctx!.arc(lead.x, lead.y, rad, 0, Math.PI * 2);
+          ctx!.stroke();
+          ctx!.beginPath();
+          ctx!.strokeStyle = `rgba(${r},${g},${b},${a * 0.35})`;
+          ctx!.lineWidth = 1;
+          ctx!.arc(lead.x, lead.y, rad + 5, 0, Math.PI * 2);
+          ctx!.stroke();
+          ctx!.beginPath();
+          ctx!.fillStyle = `rgba(${r},${g},${b},${a * 0.9})`;
+          ctx!.arc(lead.x, lead.y, 2.2, 0, Math.PI * 2);
+          ctx!.fill();
+        } else if (effectStyle === "scribble") {
+          if (scribble.length > 1) {
+            ctx!.beginPath();
+            ctx!.lineJoin = "round";
+            ctx!.lineCap = "round";
+            ctx!.strokeStyle = `rgba(${r},${g},${b},${a * 0.7})`;
+            ctx!.lineWidth = 2.1;
+            ctx!.moveTo(scribble[0]!.x, scribble[0]!.y);
+            for (let i = 1; i < scribble.length; i++) {
+              const p = scribble[i]!;
+              const jitter = Math.sin(i * 0.7 + blobPhase) * 0.8;
+              ctx!.lineTo(p.x + jitter, p.y - jitter);
+            }
+            ctx!.stroke();
+            // fade tail by overlaying softer second stroke
+            ctx!.beginPath();
+            ctx!.strokeStyle = `rgba(${r},${g},${b},${a * 0.25})`;
+            ctx!.lineWidth = 4;
+            ctx!.moveTo(scribble[0]!.x, scribble[0]!.y);
+            for (let i = 1; i < scribble.length; i++) {
+              ctx!.lineTo(scribble[i]!.x, scribble[i]!.y);
+            }
+            ctx!.stroke();
+          }
+        } else if (effectStyle === "firework") {
+          for (const p of particles) {
+            const life = Math.max(0, p.life);
+            ctx!.beginPath();
+            ctx!.fillStyle = `rgba(${r},${g},${b},${a * life * 0.9})`;
+            ctx!.arc(p.x, p.y, p.size * life, 0, Math.PI * 2);
+            ctx!.fill();
+          }
+          ctx!.beginPath();
+          ctx!.fillStyle = `rgba(${r},${g},${b},${a * 0.5})`;
+          ctx!.arc(lead.x, lead.y, 3.5, 0, Math.PI * 2);
+          ctx!.fill();
         }
       }
 
-      if (target.active || anyVisible || pulseUntilRef.current > now) {
-        rafRef.current = requestAnimationFrame(tick);
+      const keep =
+        target.active ||
+        opacity > 0.02 ||
+        particles.length > 0 ||
+        scribble.length > 1;
+      if (keep) {
+        raf = requestAnimationFrame(tick);
       } else {
-        runningRef.current = false;
-        opacityRef.current = 0;
+        running = false;
+        ctx!.clearRect(0, 0, w, h);
       }
     }
 
+    resize();
+    window.addEventListener("resize", resize);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerleave", onLeave);
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
+      window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
-      stopRaf();
-      clearLayer();
+      if (raf) cancelAnimationFrame(raf);
+      running = false;
+      ctx.clearRect(0, 0, w, h);
     };
-  }, [enabled]);
+  }, [enabled, effectStyle]);
 
   return (
-    <div
-      ref={layerRef}
+    <canvas
+      ref={canvasRef}
       className={`mouse-trail-layer mouse-trail-layer--${effectStyle}`}
       data-trail-effect={effectStyle}
       aria-hidden="true"

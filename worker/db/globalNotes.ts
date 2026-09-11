@@ -35,15 +35,25 @@ export function rowToGlobalNote(row: GlobalNoteRow): GlobalNoteDTO {
 
 export async function listGlobalNotes(
   db: D1Database,
-  opts?: { includeArchived?: boolean; limit?: number },
+  opts?: {
+    includeArchived?: boolean;
+    archivedOnly?: boolean;
+    limit?: number;
+  },
 ): Promise<GlobalNoteDTO[]> {
+  const archivedOnly = opts?.archivedOnly ?? false;
   const includeArchived = opts?.includeArchived ?? false;
   const limit = Math.min(Math.max(opts?.limit ?? 200, 1), 500);
-  const where = includeArchived ? "" : " WHERE archived = 0";
+  let where = "";
+  if (archivedOnly) where = " WHERE archived = 1";
+  else if (!includeArchived) where = " WHERE archived = 0";
+  const order = archivedOnly
+    ? "ORDER BY updated_at DESC"
+    : "ORDER BY pinned DESC, updated_at DESC";
   const { results } = await db
     .prepare(
       `SELECT * FROM global_notes${where}
-       ORDER BY pinned DESC, updated_at DESC
+       ${order}
        LIMIT ?`,
     )
     .bind(limit)

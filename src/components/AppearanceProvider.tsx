@@ -24,9 +24,15 @@ import {
   type BackgroundMode,
 } from "../lib/appearance";
 import {
+  parseBackgroundEffect,
+  persistBackgroundEffect,
+  readStoredBackgroundEffect,
+  type BackgroundEffectStyle,
+} from "../lib/backgroundEffect";
+import {
   DEFAULT_FOCAL,
   focalToCssPosition,
-  focalToCssSize,
+  focalToCssZoom,
   parseFocalJson,
   type FocalPoint,
 } from "../lib/imageCrop";
@@ -45,6 +51,8 @@ type AppearanceContextValue = {
   setAccentMode: (mode: AccentMode) => void;
   setAccentColor: (hex: string) => void;
   resetAccent: () => void;
+  backgroundEffect: BackgroundEffectStyle;
+  setBackgroundEffect: (effect: BackgroundEffectStyle) => void;
 };
 
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
@@ -62,6 +70,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [accentColor, setAccentColorState] = useState<string>(() =>
     typeof window === "undefined" ? "#34d399" : readStoredAccentColor(),
   );
+  const [backgroundEffect, setBackgroundEffectState] =
+    useState<BackgroundEffectStyle>(() =>
+      typeof window === "undefined" ? "none" : readStoredBackgroundEffect(),
+    );
 
   const hasServerBackground = Boolean(profile?.background_object_key);
   const backgroundSrc =
@@ -83,7 +95,16 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     persistAccentColor(accentColor);
   }, [accentMode, accentColor]);
 
-  // Apply custom background + focal CSS vars (one R2 original)
+  useEffect(() => {
+    persistBackgroundEffect(backgroundEffect);
+    document.documentElement.setAttribute(
+      "data-bg-effect",
+      backgroundEffect,
+    );
+  }, [backgroundEffect]);
+
+  // Apply custom background + focal CSS vars (one R2 original).
+  // Cover baseline + zoom scale — never percentage size that leaves gaps.
   useEffect(() => {
     const root = document.documentElement;
     if (backgroundSrc) {
@@ -96,23 +117,28 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         focalToCssPosition(mainFocal),
       );
       root.style.setProperty(
-        "--founder-bg-main-size",
-        focalToCssSize(mainFocal),
+        "--founder-bg-main-zoom",
+        focalToCssZoom(mainFocal),
       );
       root.style.setProperty(
         "--founder-bg-sidebar-position",
         focalToCssPosition(sidebarFocal),
       );
       root.style.setProperty(
-        "--founder-bg-sidebar-size",
-        focalToCssSize(sidebarFocal),
+        "--founder-bg-sidebar-zoom",
+        focalToCssZoom(sidebarFocal),
       );
+      // Legacy size vars unused for cover path; keep harmless cover keyword.
+      root.style.setProperty("--founder-bg-main-size", "cover");
+      root.style.setProperty("--founder-bg-sidebar-size", "cover");
       root.setAttribute("data-bg-mode", "custom");
     } else {
       root.style.removeProperty("--founder-custom-bg");
       root.style.removeProperty("--founder-bg-main-position");
-      root.style.removeProperty("--founder-bg-main-size");
+      root.style.removeProperty("--founder-bg-main-zoom");
       root.style.removeProperty("--founder-bg-sidebar-position");
+      root.style.removeProperty("--founder-bg-sidebar-zoom");
+      root.style.removeProperty("--founder-bg-main-size");
       root.style.removeProperty("--founder-bg-sidebar-size");
       root.setAttribute("data-bg-mode", "default");
     }
@@ -169,6 +195,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     clearAccentCssVars();
   }, []);
 
+  const setBackgroundEffect = useCallback((effect: BackgroundEffectStyle) => {
+    setBackgroundEffectState(parseBackgroundEffect(effect));
+  }, []);
+
   const value = useMemo(
     () => ({
       backgroundMode,
@@ -181,6 +211,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       setAccentMode,
       setAccentColor,
       resetAccent,
+      backgroundEffect,
+      setBackgroundEffect,
     }),
     [
       backgroundMode,
@@ -193,6 +225,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       setAccentMode,
       setAccentColor,
       resetAccent,
+      backgroundEffect,
+      setBackgroundEffect,
     ],
   );
 

@@ -32,10 +32,17 @@ describe("mouse trail color prefs", () => {
     expect(parseMouseTrailPreset("nope")).toBe("cyan");
   });
 
-  it("parses effect styles", () => {
-    expect(parseMouseTrailEffect("glow")).toBe("glow");
-    expect(parseMouseTrailEffect("ribbon")).toBe("ribbon");
-    expect(parseMouseTrailEffect("nope")).toBe("soft");
+  it("parses new effect styles and migrates legacy ids", () => {
+    expect(parseMouseTrailEffect("liquid")).toBe("liquid");
+    expect(parseMouseTrailEffect("firework")).toBe("firework");
+    expect(parseMouseTrailEffect("scribble")).toBe("scribble");
+    expect(parseMouseTrailEffect("cursor")).toBe("cursor");
+    expect(parseMouseTrailEffect("default")).toBe("default");
+    expect(parseMouseTrailEffect("soft")).toBe("default");
+    expect(parseMouseTrailEffect("glow")).toBe("liquid");
+    expect(parseMouseTrailEffect("spark")).toBe("firework");
+    expect(parseMouseTrailEffect("ribbon")).toBe("scribble");
+    expect(parseMouseTrailEffect("nope")).toBe("default");
   });
 
   it("resolves hex; default returns null for theme CSS", () => {

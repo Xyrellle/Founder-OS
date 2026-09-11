@@ -67,7 +67,7 @@ export function MouseTrailProvider({ children }: { children: ReactNode }) {
   );
   const [effectStyle, setEffectStyleState] = useState<MouseTrailEffectStyle>(
     () =>
-      typeof window === "undefined" ? "soft" : readStoredMouseTrailEffect(),
+      typeof window === "undefined" ? "default" : readStoredMouseTrailEffect(),
   );
 
   useEffect(() => {
