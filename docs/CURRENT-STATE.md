@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (Settings / Appearance UX + accent consistency; D1 `0007` unchanged) by FOUNDER OS BUILDER.
+Last verified: **2026-09-11** (Appearance clarity + fluid FounderSelect + accent surface fix; D1 `0007` unchanged) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Implementation baseline `60ebd6e` (Settings / Appearance UX + accent consistency); merged via PR #15 → `2858856` |
+| HEAD (at handoff) | Implementation baseline *(fill after merge)* (Appearance clarity + fluid FounderSelect + accent surface fix) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `11cf71c4-41d3-4b31-8285-b0ff877d09f7` (Settings / Appearance UX + accent consistency) |
+| Version (at handoff) | *(fill after deploy)* (Appearance clarity + fluid FounderSelect + accent surface fix) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -181,9 +181,9 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 - animated neon perimeter (~11s, ~1.75px, soft glow) — follows Accent tokens when Custom/Auto; official emerald/mint on Default
 - `prefers-reduced-motion: reduce` → static accent edge
 
-**Theme Preset** (Appearance hierarchy: Theme Preset → Background → Accent → Mouse Trail)
+**Theme Preset** (Appearance hierarchy: Theme → Background → Accent → Mouse Trail)
 
-- Dropdown **only** (FounderSelect / PremiumSelect) — no duplicated Dark/Soft Light/Liquid Fluid chips
+- Dropdown **only** (fluid FounderSelect / PremiumSelect) — no duplicated Dark/Soft Light/Liquid Fluid chips
 - **Founder Dark** — cinematic emerald night
 - **Founder Soft Light** — dim daylight sage / stone
 - **Liquid Fluid** — mouse-reactive Canvas2D fluid owns main stage (custom R2 bg muted, not deleted; sidebar stays readable). Legacy `backgroundEffect=liquid-fluid` migrates here.
@@ -191,14 +191,14 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 
 **Background / Accent progressive disclosure**
 
-- Background: Default | Custom — Custom reveals Upload/Replace, Frame Main/Sidebar, Reset
-- Accent: Default | Auto | Custom — Custom reveals swatches/picker/hex/Reset; Auto shows status only
+- Background: Default | Custom — Custom reveals Upload/Replace, Frame Main/Sidebar, Reset; Default hides tools
+- Accent: Default | Auto | Custom — Custom reveals swatches/picker/hex/Reset; Auto shows status only; Default hides tools
 - Soft expand; `prefers-reduced-motion: reduce` respected
 
 **Mouse trail**
 
 - optional; Appearance/Settings-controlled; desktop / fine pointer; default off
-- Trail On/Off; Effect dropdown (8 engines); Color Default|Custom (Custom reveals picker/hex)
+- Trail On/Off; Effect dropdown (8 engines); Color UI: Default / Cyan / Blue / Purple / Pink / Red / Orange / White / Custom — only Custom reveals picker+hex (localStorage still `default|preset|custom`)
 - Effect styles: Default / Liquid Blob / Comet / Ribbon / Constellation / Bubbles / Scribble / Firework (distinct engines; generic Cursor removed → Comet)
 - Emerald color preset removed (legacy → cyan); reduced-motion disables trail
 - Background Effect control removed (Liquid Fluid is a Theme Preset)
@@ -207,7 +207,8 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 
 - Central decorative set: `--accent*`, `--accent-soft/surface/border/glow/focus/selected/icon`, `--sidebar-neon-*`, plus search glow tokens
 - Default clears inline overrides so official emerald resolves from `tokens.css`; Auto and Custom feed the **same** token keys via `accentVarsFromHex`
-- Semantic stays: Active green, Paused amber, Error/Destructive red, Success green
+- Decorative surfaces follow accent: sidebar active fill/border/icon/glow, project card decorative border/inner ring, FounderSelect hover/selected, focus rings, search glow, QC FAB, command palette
+- Semantic preserved: Active badge green, Paused amber, Error/Destructive red, Success green
 
 Search bar: Dark/Light **layout dimensions identical** (theme only colors); search focus/glow follows accent tokens.
 
@@ -215,7 +216,8 @@ Search bar: Dark/Light **layout dimensions identical** (theme only colors); sear
 
 - `/settings` — responsive desktop 2-col adaptive grid; Appearance card may span full width; glass + accent border; ~390px single column, no overflow
 - `/appearance` — Appearance-only studio at desktop width (not a narrow Settings column)
-- Shared `FounderSelect` replaces visible native `<select>` (glass, accent border, chevron, checkmark, keyboard + ARIA)
+- **One outer Appearance surface** with four clear sections + subtle dividers (not card-in-card): THEME · BACKGROUND · ACCENT · MOUSE TRAIL — each with short description + controls; desktop 2-col (Theme|Background / Accent|Mouse Trail); ~390px stacks
+- Shared **fluid FounderSelect** (framer-motion + lucide): animated trigger, rotating chevron, AnimatePresence open/close, spring expansion, staggered options, shared accent hover highlight, portal floating menu (escapes overflow), flip above when needed, click-away, selected check, reduced-motion, keyboard + ARIA
 
 ---
 
@@ -347,10 +349,13 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **Dedicated route** `/appearance` — Theme / Background / Accent / Mouse Trail only; **full-width studio** (not a narrow Settings column; **not** in main sidebar).
 - **Shared panel** `AppearanceSettings` used by both `/appearance` and full `/settings` (no duplicated logic).
 - Identity menu: Profile → Appearance → Settings → Log out.
-- **FounderSelect** (PremiumSelect) for Theme Preset, Background mode, Accent mode, Trail Effect, Trail Color — glass / accent border / chevron / checkmark / keyboard + ARIA.
-- Theme dropdown only (no chip duplicates). Progressive disclosure for Background Custom, Accent Custom/Auto, Trail Color Custom.
-- Premium `ColorSwatchGroup` for Accent Custom + Trail colors (labels, focus ring, check — not color-alone).
-- Accent propagates to **sidebar neon perimeter**, card/panel decorative borders, focus rings, and search glow via CSS tokens (`--accent*`, `--accent-surface/focus/selected/icon`, `--accent-border*`, `--edge-emerald`, `--sidebar-neon-*`, `--search-*`). Default mode **clears** overrides so official emerald/mint returns; Auto and Custom feed the same keys.
+- **Four-section IA** on one outer glass surface (subtle dividers, not card-in-card): THEME · BACKGROUND · ACCENT · MOUSE TRAIL; desktop 2-col; ~390px stacks.
+- **Fluid FounderSelect** (PremiumSelect; framer-motion + lucide-react) for Theme, Background, Accent, Trail Effect, Trail Color — animated trigger/chevron, spring menu, staggered options, shared accent hover highlight, portal positioning (no overflow clip), flip above, checkmark, keyboard + ARIA, reduced-motion.
+- Theme dropdown only (no chip duplicates). Progressive disclosure for Background Custom, Accent Custom/Auto, Trail Color Custom only.
+- Trail Color UI: Default / Cyan / Blue / Purple / Pink / Red / Orange / White / Custom (localStorage shape preserved: `default|preset|custom`).
+- Premium `ColorSwatchGroup` for Accent Custom + Trail Custom picker/hex (labels, focus ring, check — not color-alone).
+- Accent propagates to **sidebar neon perimeter**, **sidebar active fill/border/icon/glow**, **project card decorative border/inner ring**, card/panel decorative borders, focus rings, FounderSelect, QC FAB, command palette, and search glow via CSS tokens (`--accent*`, `--accent-surface/focus/selected/icon`, `--accent-border*`, `--edge-emerald`, `--sidebar-neon-*`, `--search-*`). Default mode **clears** overrides so official emerald/mint returns; Auto and Custom feed the same keys.
+- Semantic badges preserved: Active green, Paused amber, Error red.
 - **Focal persistence:** Soft Light official-art CSS is scoped with `:not([data-bg-mode="custom"])` so Theme Preset switches cannot rewrite custom main focal position/zoom. Liquid Fluid mutes main only.
 - Mouse trail remains **independent** of accent.
 - Persistence: `founder_profile.background_object_key` (D1 migration `0006`); focals in D1; accent + trail color modes in localStorage.
@@ -376,13 +381,22 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Liquid Fluid promoted to Theme Preset with mouse-reactive canvas (DPR cap, pause when hidden, cleanup, reduced-motion hide/fallback).
 - Worker (superseded by §14d deploy). `FOUNDER_OS_DEV_AUTH_BYPASS=0`. D1 `0007` not re-run.
 
-### 14d. Settings / Appearance UX + accent consistency (implementation baseline)
+### 14d. Settings / Appearance UX + accent consistency (prior baseline)
 
 - Settings 2-col adaptive glass grid; Appearance studio width; FounderSelect; progressive disclosure; theme dropdown-only.
 - Theme Preset ↔ Background Composition independence (focal CSS root-cause fix).
 - Accent token audit (surface/focus/selected/icon + search glow on shared map).
 - Prefer **no new D1 migration**; do **not** re-run `0007`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
-- Implementation baseline commit: `60ebd6e` (Settings / Appearance UX + accent consistency).
+- Prior implementation baseline commit: `60ebd6e` (Settings / Appearance UX + accent consistency).
+
+### 14e. Appearance clarity + fluid dropdown + accent surface (implementation baseline)
+
+- Fluid FounderSelect (framer-motion + lucide): portal floating menu, spring/stagger/shared hover highlight, keyboard + ARIA, reduced-motion.
+- Four-section Appearance IA (THEME · BACKGROUND · ACCENT · MOUSE TRAIL) on one outer surface; desktop 2-col; progressive disclosure retained; Trail Color named presets + Custom.
+- Accent surface audit: sidebar active + project card decorative fill/border follow Accent tokens; semantic Active/Paused/Error preserved; Default/Auto/Custom same token pipeline.
+- Focal persistence still fixed (Theme Dark↔Light / Liquid Fluid does not reset focals/object key).
+- Prefer **no new D1 migration**; do **not** re-run `0007`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+- Implementation baseline commit: *(fill after commit)* (Appearance clarity + fluid FounderSelect + accent surface fix).
 
 ## 15. Data / Backup
 
@@ -498,10 +512,10 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Settings / Appearance UX + accent consistency shipped** on production Worker `11cf71c4-41d3-4b31-8285-b0ff877d09f7` (implementation baseline `60ebd6e`, merge `2858856` / PR #15). FounderSelect, progressive disclosure, theme dropdown-only, focal persistence CSS fix, accent token audit. **D1 `0007` already applied — do not re-run.** Prefer no new migration. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Appearance clarity + fluid FounderSelect + accent surface fix shipped** (implementation baseline *(fill after merge)*). Four-section Appearance IA, fluid dropdown, sidebar active + project card accent surfaces. Focal persistence still fixed. **D1 `0007` already applied — do not re-run.** Prefer no new migration. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Next (optional):**
-- Smoke `/settings` 2-col + `/appearance` studio, Theme Dark↔Soft Light focal persistence, Accent Default/Auto/Custom under Access.
+- Smoke `/appearance` 4-section IA + fluid FounderSelect, Accent Orange → sidebar Home + project cards follow orange; Active badge stays green.
 - Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
