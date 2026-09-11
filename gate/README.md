@@ -8,6 +8,7 @@ Public cinematic branding gate **outside** Cloudflare Access.
 | Public URL | https://founder-os-gate.pandak.workers.dev |
 | Logo URL | https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg |
 | CTA target | https://founder-os.pandak.workers.dev |
+| Deployed version | `e3256bec-6475-4b19-bd53-fad02a815a5f` (PR #22 / `39872b2`) |
 
 ## Why a separate Worker?
 
