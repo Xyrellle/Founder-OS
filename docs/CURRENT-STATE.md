@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (project exchange + appearance shipped; Worker `79b6faa4`; D1 `0006` applied) by FOUNDER OS BUILDER.
+Last verified: **2026-09-11** (appearance experience refinement shipped; Worker `678e7a1b`; D1 `0006` applied) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `95aab0c40733490d2af2c5c3825d30f089864099` (`95aab0c`) — project exchange + appearance |
+| HEAD (at handoff) | `8b9db127cac51a312f1d2540ee29ec17ffda36a5` (`8b9db12`) — appearance experience refinement |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `79b6faa4-a4ff-41db-9e20-88c0b002ee02` (project exchange + appearance) |
+| Version (at handoff) | `678e7a1b-fc66-4b05-8109-7e5940866416` (appearance experience refinement) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -146,6 +146,7 @@ Settings is **not** in the sidebar.
 **Founder identity menu (top-right):**
 
 - Profile → `/profile`
+- Appearance → `/appearance`
 - Settings → `/settings`
 - Log out → `/cdn-cgi/access/logout`
 
@@ -176,8 +177,8 @@ Settings is **not** in the sidebar.
 
 - **fixed** on desktop (≥1024)
 - cinematic portrait background preserved
-- animated emerald perimeter (~11s, ~1.75px, soft glow)
-- `prefers-reduced-motion: reduce` → static emerald edge
+- animated neon perimeter (~11s, ~1.75px, soft glow) — follows Accent tokens when Custom/Auto; official emerald/mint on Default
+- `prefers-reduced-motion: reduce` → static accent edge
 
 **Mouse trail**
 
@@ -307,9 +308,15 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 
 ### Appearance
 
-- Settings → Appearance: Theme, Background (Default / Custom via private R2), Accent (Default / Auto from background / Custom), Mouse Trail (On/Off + Default/presets/Custom; **independent** of accent).
+- **Dedicated route** `/appearance` — Theme / Background / Accent / Mouse Trail only (same layout shell; **not** in main sidebar).
+- **Shared panel** `AppearanceSettings` used by both `/appearance` and full `/settings` (no duplicated logic).
+- Identity menu: Profile → Appearance → Settings → Log out.
+- Theme, Background (Default / Custom via private R2), Accent (Default / Auto from background / Custom presets + polished picker/hex), Mouse Trail (On/Off + Default/presets/Custom).
+- Premium `ColorSwatchGroup` for Accent Custom + Trail colors (labels, focus ring, check — not color-alone).
+- Accent propagates to **sidebar neon perimeter** + card/panel decorative borders via CSS tokens (`--accent*`, `--accent-border*`, `--edge-emerald`, `--sidebar-neon-*`). Default mode **clears** overrides so official emerald/mint returns.
+- Mouse trail remains **independent** of accent.
 - Persistence: `founder_profile.background_object_key` (D1 migration `0006`); accent + trail color modes in localStorage.
-- Auto accent affects decorative CSS vars only (sidebar glow/borders/highlights) — not body text or status semantics.
+- Auto/custom accent affects decorative CSS vars only — not body text or status semantics.
 
 
 ## 15. Data / Backup
@@ -425,7 +432,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Project exchange + appearance are shipped** on production Worker `79b6faa4` / `main` `95aab0c` (PR #4). D1 `0006` applied (`background_object_key`).
+**Appearance experience refinement is shipped** on production Worker `678e7a1b` / `main` `8b9db12` (PR #6). Prior: project exchange + appearance base (PR #4). D1 `0006` applied (`background_object_key`).
 
 **Next (optional):**
 - Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
