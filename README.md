@@ -126,3 +126,14 @@ npx wrangler secret put POLICY_AUD    # Access application AUD
 ```
 
 Remote D1: binding `DB`, database name `founder-os` (id in `wrangler.jsonc`).
+
+## Public Private Gate
+
+Unauthenticated branding page (outside Access):
+
+- **Gate:** https://founder-os-gate.pandak.workers.dev
+- **Enter** → https://founder-os.pandak.workers.dev (Cloudflare Access → app)
+- **Public logo:** https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg
+
+See `gate/README.md` and `docs/access-branding/`.
+

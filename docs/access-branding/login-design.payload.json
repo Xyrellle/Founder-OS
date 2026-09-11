@@ -4,7 +4,8 @@
     "background_color": "#050c09",
     "text_color": "#e8fff5",
     "header_text": "Founder OS",
-    "footer_text": "Private · Founder only · Cloudflare Access",
-    "logo_path": ""
-  }
+    "footer_text": "Private \u00b7 Founder only \u00b7 Cloudflare Access",
+    "logo_path": "https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg"
+  },
+  "_note": "logo_path is the stable PUBLIC Gate logo URL for Dashboard Logo URL field. API field names may differ; apply via Dashboard when token lacks org write."
 }

@@ -48,3 +48,21 @@ Lifecycle timestamps:
 ## Deploy shape
 
 `vite build` emits client assets + Worker + output `wrangler.json`. Deploy with `npx wrangler deploy` after creating a real D1 database and updating `database_id`.
+
+## Public Private Gate
+
+Unauthenticated visitors must see a cinematic branding Gate **before** Cloudflare Access.
+
+| Surface | URL | Access |
+| --- | --- | --- |
+| Public Gate | https://founder-os-gate.pandak.workers.dev | None |
+| Protected app | https://founder-os.pandak.workers.dev | Worker-level Access (all traffic) |
+
+**Routing security check (verified):** `GET /`, `GET /gate`, and `GET /founder-os-access-logo.svg` on the protected hostname return **302** to Cloudflare Access. Therefore the Gate cannot live on that Worker.
+
+**Chosen architecture:** smallest separate public Worker `founder-os-gate` (`gate/`) — static assets + `/health` only. No D1/R2/AI. CTA → protected app → Access → SPA.
+
+**Public logo (Access branding):** https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg
+
+See `docs/access-branding/` and `gate/README.md`.
+

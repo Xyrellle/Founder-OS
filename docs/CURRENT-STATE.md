@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Implementation baseline `3ba831d` (Private Gate + Premium Search + Matrix + Cyber Notes); merged via PR #20 → `ba30609` |
+| HEAD (at handoff) | `feat/public-private-gate` — Public cinematic Private Gate (`founder-os-gate`) + docs; see §14i |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -70,6 +70,9 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Version (at handoff) | `5508231c-e9f6-4218-a146-d9f3f637a24b` (Private Gate + Premium Search + Matrix + Cyber Notes; PR #20 → `ba30609`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
+| **Public Gate Worker** | `founder-os-gate` |
+| **Public Gate URL** | https://founder-os-gate.pandak.workers.dev |
+| **Public logo URL** | https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg |
 
 ---
 
@@ -82,6 +85,7 @@ Names and bindings only — **never commit secret values**.
 | D1 | `founder-os` | `DB` (`database_id` in `wrangler.jsonc`) |
 | R2 | `founder-os-media` | `MEDIA_BUCKET` (private; no public r2.dev) |
 | Workers AI | — | `AI` |
+| Public Gate Worker | `founder-os-gate` | none (static + `/health` only; **no** Access) |
 
 ### Secret / env NAMES
 
@@ -130,7 +134,7 @@ Optional probe var (code exists; **must stay unset in prod** unless a deliberate
 - Worker validates Access JWT and enforces `FOUNDER_EMAIL`
 - AI providers must never receive auth secrets, Access JWTs, R2 credentials, or Cloudflare account internals
 - Logout uses official Access path only: `/cdn-cgi/access/logout` (no custom session store)
-- **Private Gate branding:** Cloudflare Access login page customization only (org name / logo / header / footer / background + text colors; optional custom Denied/Forbidden HTML). See `docs/access-branding/`. **No** custom password DB, sessions, bypass, or fake email-password. Deploy token may lack Zero Trust org write — apply via Dashboard when API 403. Logo URL must be publicly reachable (Worker assets are Access-gated).
+- **Public Private Gate:** Cinematic branding page on separate public Worker `founder-os-gate` (https://founder-os-gate.pandak.workers.dev) — loads **without** Access. CTA → https://founder-os.pandak.workers.dev → Access → app. Zero private data / no D1/R2/API. **No** fake Email/Google/OTP fields. Access login branding still via Zero Trust Dashboard (`docs/access-branding/`). Stable public logo: https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg. Do **not** attach Access to `founder-os-gate`.
 
 ---
 
@@ -415,6 +419,13 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Implementation baseline commit: `09b3b77`; merge `b1c64d4` / PR #18; Worker `54049c22-fd0b-4420-89a2-eb69a84dccba`.
 
 
+### 14g. Notes reliability + productivity (implementation baseline)
+
+- Cropper portal to `document.body`; shared z-index tokens; editor inert while cropper open
+- Soft-delete trash + lazy 30-day cleanup on `/api/trash` access (not a claimed background cron)
+- Custom note color independent of app Accent
+- Do **not** re-run `0007`/`0008`. Do **not** recreate Worker/D1/R2/Access or touch AI router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+
 ### 14h. Private Gate + Premium Search + Matrix + Cyber Notes (implementation baseline)
 
 - **Premium Search Field** — Founder-token luminous field (`PremiumSearchField`): animated Accent conic perimeter + glow; Search icon left; All/Projects/Tasks/Notes via FounderSelect on the right; syncs `q` + `type` with existing `/search`; Cmd/Ctrl+K remains separate. Reduced-motion = static perimeter. Works across Dark / Soft Light / Liquid Fluid / Matrix and Default/Auto/Custom Accent. ~390px safe.
@@ -424,6 +435,20 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 - Quick Capture stays removed. Search stays off main sidebar.
 - Implementation baseline commit: `3ba831d`; merge `ba30609` / PR #20; Worker `5508231c-e9f6-4218-a146-d9f3f637a24b`.
+
+
+### 14i. Public cinematic Private Gate (implementation baseline)
+
+- **Architecture decision:** Worker-level Access covers **all** traffic on `founder-os.pandak.workers.dev` (`/`, `/gate`, logo assets → 302 Access). Gate cannot be a path on the protected Worker.
+- **Chosen:** smallest separate public Worker `founder-os-gate` (`gate/`) — static cinematic Gate + public logo + `/health`. No D1/R2/AI/secrets.
+- **Rejected alternatives:** `/gate` on protected Worker (Access-first); no existing public Pages/R2 host.
+- **UX:** emerald-black cosmic glass card; Founder OS mark; copy Founder OS / Private Founder Workspace / Your private command center.; single **Enter Founder OS** CTA (200–280ms transition); Protected by Cloudflare Access + Secure access for the Founder only.; lightweight stars/fog; reduced-motion static; ~390px card; a11y skip link + focus rings.
+- **CTA target:** https://founder-os.pandak.workers.dev
+- **Public Gate URL:** https://founder-os-gate.pandak.workers.dev
+- **Public logo URL (Access Logo URL):** https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg
+- Access policies / AUD / `FOUNDER_EMAIL` / protected Worker **unchanged**. Optional Dashboard: rename Access display name to “Founder OS” without policy changes.
+- Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate D1/R2/Access. `FOUNDER_OS_DEV_AUTH_BYPASS=0` on protected Worker.
+- Docs: `gate/README.md`, `docs/access-branding/`, `docs/ARCHITECTURE.md`.
 
 ## 15. Data / Backup
 
@@ -541,27 +566,18 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Private Gate + Premium Search + Matrix + Cyber Notes** shipped on production Worker `5508231c-e9f6-4218-a146-d9f3f637a24b` (PR #20 → `ba30609`) (see §14h). **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Public cinematic Private Gate** shipped on public Worker `founder-os-gate` (see §14i). Protected app Access unchanged. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
-**Shipped in this expansion:**
-- Premium Search Field (Accent perimeter, scope FounderSelect → `/search`, Cmd+K separate)
-- Theme Preset **Matrix** (CSS rain columns; XOR Liquid Fluid; focal independence)
-- Cyber Notes cards (tilt/glare/HUD; fine-pointer only; reduced-motion static)
-- Access Private Gate branding pack + docs (`docs/access-branding/`) — Dashboard apply when token lacks org write
+**Public URLs:**
+- Gate: https://founder-os-gate.pandak.workers.dev
+- Logo: https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg
+- App: https://founder-os.pandak.workers.dev (Access-gated)
 
-**Next:**
-- Merge → deploy Worker; smoke Premium Search scopes, Matrix persistence/focal restore, cyber card reduced-motion
-- Apply Access login branding via Zero Trust Dashboard (see `docs/access-branding/README.md`) if API token lacks Organizations/Custom Pages write
-- `0009` still pending remote apply if not yet applied (Dashboard if 7403) — do not re-run earlier migrations
-- Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired
+**Next (optional):**
+- Apply Access login Logo URL + branding via Zero Trust Dashboard (`docs/access-branding/README.md`) if API token lacks org write
+- Optional: rename Access application display name to “Founder OS” (no policy changes)
+- `0009` still pending remote apply if not yet applied — do not re-run earlier migrations
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
-
-### 14g. Notes reliability + productivity (implementation baseline)
-
-- Cropper portal to `document.body`; shared z-index tokens; editor inert while cropper open
-- Soft-delete trash + lazy 30-day cleanup on `/api/trash` access (not a claimed background cron)
-- Custom note color independent of app Accent
-- Do **not** re-run `0007`/`0008`. Do **not** recreate Worker/D1/R2/Access or touch AI router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ## Remaining / Data Schema — apply `0009` via Dashboard (if wrangler 7403)
 
