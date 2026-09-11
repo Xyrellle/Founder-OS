@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `feat/public-private-gate` — Public cinematic Private Gate (`founder-os-gate`) + docs; see §14i |
+| HEAD (at handoff) | `39872b2` (PR #22 merge; Public cinematic Private Gate on `founder-os-gate`) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -444,6 +444,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **Rejected alternatives:** `/gate` on protected Worker (Access-first); no existing public Pages/R2 host.
 - **UX:** emerald-black cosmic glass card; Founder OS mark; copy Founder OS / Private Founder Workspace / Your private command center.; single **Enter Founder OS** CTA (200–280ms transition); Protected by Cloudflare Access + Secure access for the Founder only.; lightweight stars/fog; reduced-motion static; ~390px card; a11y skip link + focus rings.
 - **CTA target:** https://founder-os.pandak.workers.dev
+- **Public Gate deploy:** Worker version `e3256bec-6475-4b19-bd53-fad02a815a5f` from merged `main` (`39872b2`, PR #22).
 - **Public Gate URL:** https://founder-os-gate.pandak.workers.dev
 - **Public logo URL (Access Logo URL):** https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg
 - Access policies / AUD / `FOUNDER_EMAIL` / protected Worker **unchanged**. Optional Dashboard: rename Access display name to “Founder OS” without policy changes.
@@ -566,7 +567,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Public cinematic Private Gate** shipped on public Worker `founder-os-gate` (see §14i). Protected app Access unchanged. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Public cinematic Private Gate** shipped on public Worker `founder-os-gate` version `e3256bec-6475-4b19-bd53-fad02a815a5f` (PR #22 → `39872b2`; see §14i). Protected app Access unchanged. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Public URLs:**
 - Gate: https://founder-os-gate.pandak.workers.dev
