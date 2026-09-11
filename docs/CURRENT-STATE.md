@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | pending merge `fix/crop-archive-effects` — crop / archive / effects correction |
+| HEAD (at handoff) | `5e53defbd36c4c37bd4432eda0a89788e152c2ce` (`5e53def`) — crop / archive / effects correction |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | pending deploy after crop / archive / effects merge |
+| Version (at handoff) | `60359f89-e9ce-4e99-ba32-6f6593a9ab95` (crop / archive / effects correction) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -453,7 +453,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Crop / archive / effects correction** ships on branch `fix/crop-archive-effects` (Notes archive discoverability, sidebar full-cover custom bg, real cover-clamped cropper, distinct trails, optional Liquid Fluid bg effect). **D1 `0007` already applied — do not re-run.**
+**Crop / archive / effects correction shipped** on production Worker `60359f89` / `main` `5e53def` (PR #10) (Notes archive discoverability, sidebar full-cover custom bg, real cover-clamped cropper, distinct trails, optional Liquid Fluid bg effect). **D1 `0007` already applied — do not re-run.**
 
 **Next (optional):**
 - Smoke Notes archive / Frame main+sidebar / trails / Liquid Fluid under Access after deploy.
