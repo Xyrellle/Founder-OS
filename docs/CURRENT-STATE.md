@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Implementation baseline *(fill after merge)* (Appearance clarity + fluid FounderSelect + accent surface fix) |
+| HEAD (at handoff) | Implementation baseline `43c6c73` (Appearance clarity + fluid FounderSelect + accent surface fix) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -396,7 +396,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Accent surface audit: sidebar active + project card decorative fill/border follow Accent tokens; semantic Active/Paused/Error preserved; Default/Auto/Custom same token pipeline.
 - Focal persistence still fixed (Theme Dark↔Light / Liquid Fluid does not reset focals/object key).
 - Prefer **no new D1 migration**; do **not** re-run `0007`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
-- Implementation baseline commit: *(fill after commit)* (Appearance clarity + fluid FounderSelect + accent surface fix).
+- Implementation baseline commit: `43c6c73` (Appearance clarity + fluid FounderSelect + accent surface fix).
 
 ## 15. Data / Backup
 
@@ -512,7 +512,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Appearance clarity + fluid FounderSelect + accent surface fix shipped** (implementation baseline *(fill after merge)*). Four-section Appearance IA, fluid dropdown, sidebar active + project card accent surfaces. Focal persistence still fixed. **D1 `0007` already applied — do not re-run.** Prefer no new migration. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Appearance clarity + fluid FounderSelect + accent surface fix shipped** (implementation baseline `43c6c73`). Four-section Appearance IA, fluid dropdown, sidebar active + project card accent surfaces. Focal persistence still fixed. **D1 `0007` already applied — do not re-run.** Prefer no new migration. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Next (optional):**
 - Smoke `/appearance` 4-section IA + fluid FounderSelect, Accent Orange → sidebar Home + project cards follow orange; Active badge stays green.
