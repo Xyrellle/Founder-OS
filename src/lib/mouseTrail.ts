@@ -15,13 +15,16 @@ export type MouseTrailPreset =
   | "white";
 
 /**
- * Distinct trail effects (independent implementations):
- * Default = soft follower · Liquid = blob · Cursor = ring · Scribble = path · Firework = particles
+ * Distinct trail effects (independent engines — not opacity tweaks of one path):
+ * Default · Liquid Blob · Comet · Ribbon · Constellation · Bubbles · Scribble · Firework
  */
 export type MouseTrailEffectStyle =
   | "default"
   | "liquid"
-  | "cursor"
+  | "comet"
+  | "ribbon"
+  | "constellation"
+  | "bubbles"
   | "scribble"
   | "firework";
 
@@ -53,12 +56,24 @@ export const MOUSE_TRAIL_EFFECTS: Record<
     description: "Soft magnetic pointer follower",
   },
   liquid: {
-    label: "Liquid",
+    label: "Liquid Blob",
     description: "Morphing blob that lags behind the pointer",
   },
-  cursor: {
-    label: "Cursor",
-    description: "Ring cursor with subtle hover scale",
+  comet: {
+    label: "Comet",
+    description: "Bright head with a tapering speed streak",
+  },
+  ribbon: {
+    label: "Ribbon",
+    description: "Continuous flowing ribbon with width variation",
+  },
+  constellation: {
+    label: "Constellation",
+    description: "Stars that link when near the pointer",
+  },
+  bubbles: {
+    label: "Bubbles",
+    description: "Floating translucent bubbles from motion",
   },
   scribble: {
     label: "Scribble",
@@ -73,19 +88,23 @@ export const MOUSE_TRAIL_EFFECTS: Record<
 export const MOUSE_TRAIL_EFFECT_ORDER: MouseTrailEffectStyle[] = [
   "default",
   "liquid",
-  "cursor",
+  "comet",
+  "ribbon",
+  "constellation",
+  "bubbles",
   "scribble",
   "firework",
 ];
 
-/** Legacy effect ids → new distinct styles. */
+/** Legacy effect ids → new distinct styles (Cursor removed → Comet). */
 const LEGACY_EFFECT_MAP: Record<string, MouseTrailEffectStyle> = {
   soft: "default",
   glow: "liquid",
-  comet: "scribble",
+  "liquid-blob": "liquid",
+  cursor: "comet",
   spark: "firework",
-  dots: "cursor",
-  ribbon: "scribble",
+  dots: "constellation",
+  // Older mappings that reused scribble — keep migrating unknowns safely
 };
 
 /** Parse stored value; only exact "on" enables. Default off. */

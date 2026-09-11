@@ -6562,18 +6562,32 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 .sidebar-reveal-chip {
   position: fixed;
   left: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  /* Align with sidebar brand / header region (not vertically centered) */
+  top: 1.05rem;
+  transform: none;
   z-index: 40;
-  width: 1.35rem;
-  height: 3.2rem;
-  border-radius: 0 10px 10px 0;
+  width: 1.25rem;
+  height: 2.15rem;
+  border-radius: 0 9px 9px 0;
   border: 1px solid var(--border);
   border-left: none;
   background: rgba(8, 12, 10, 0.82);
   color: var(--accent, #34d399);
   cursor: pointer;
   backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  font-size: 0.95rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-reveal-chip {
+    transition: none;
+  }
 }
 
 @media (max-width: 1023px) {
@@ -6618,8 +6632,6 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
 
 .media-crop-viewport {
   position: relative;
-  width: 100%;
-  max-height: min(58vh, 420px);
   overflow: hidden;
   border-radius: 16px;
   border: 1px solid var(--border);
@@ -6629,6 +6641,23 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.04),
     0 0 0 1px color-mix(in srgb, var(--accent, #34d399) 18%, transparent);
+}
+
+/* Landscape frames (main / cover): width-primary */
+.media-crop-viewport.is-landscape {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: min(58vh, 420px);
+}
+
+/* Portrait frames (sidebar rail ~248×900): height-primary so aspect stays tall */
+.media-crop-viewport.is-portrait {
+  width: auto;
+  height: min(62vh, 520px);
+  max-height: min(62vh, 520px);
+  max-width: min(42vw, 220px);
+  margin-inline: auto;
 }
 
 .media-crop-viewport:active {
@@ -6981,7 +7010,7 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   border: 0;
 }
 
-/* Background effect — Liquid Fluid (lightweight CSS blobs) */
+/* Liquid Fluid theme — mouse-reactive canvas (not CSS drift blobs) */
 .bg-effect-layer {
   position: fixed;
   inset: 0;
@@ -6990,56 +7019,52 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   overflow: hidden;
 }
 
-.bg-effect-blob {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(64px);
-  opacity: 0.28;
-  will-change: transform;
-  mix-blend-mode: screen;
+.bg-effect-layer--liquid-fluid {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-[data-theme="light"] .bg-effect-blob {
-  opacity: 0.18;
-  mix-blend-mode: multiply;
+/* While Liquid Fluid owns the main stage, mute photographic main bg
+   (custom R2 original + focals are preserved; switching preset restores). */
+[data-theme-preset="liquid-fluid"] .app-shell::before {
+  opacity: 0.22;
+  filter: saturate(0.85) brightness(0.75);
 }
 
-.bg-effect-blob--a {
-  width: min(48vw, 420px);
-  height: min(48vw, 420px);
-  left: 8%;
-  top: 12%;
-  background: color-mix(in srgb, var(--accent, #34d399) 55%, transparent);
-  animation: bg-fluid-drift-a 22s ease-in-out infinite alternate;
+[data-theme-preset="liquid-fluid"] .app-shell::after {
+  opacity: 0.55;
 }
 
-.bg-effect-blob--b {
-  width: min(42vw, 360px);
-  height: min(42vw, 360px);
-  right: 10%;
-  top: 28%;
-  background: color-mix(in srgb, var(--accent-soft, #6ee7b7) 45%, #22d3ee);
-  animation: bg-fluid-drift-b 28s ease-in-out infinite alternate;
+/* Sidebar stays readable — no heavy fluid wash over the rail */
+[data-theme-preset="liquid-fluid"] .app-sidebar,
+[data-theme-preset="liquid-fluid"] .sidebar-panel {
+  isolation: isolate;
 }
 
-.bg-effect-blob--c {
-  width: min(36vw, 300px);
-  height: min(36vw, 300px);
-  left: 28%;
-  bottom: 8%;
-  background: color-mix(in srgb, #60a5fa 40%, var(--accent, #34d399));
-  animation: bg-fluid-drift-c 26s ease-in-out infinite alternate;
-}
 
-@keyframes bg-fluid-drift-a {
-  from { transform: translate(0, 0) scale(1); }
-  to { transform: translate(8%, 12%) scale(1.12); }
+/* Appearance Theme Preset select */
+.appearance-select-wrap {
+  display: inline-flex;
+  align-items: center;
 }
-@keyframes bg-fluid-drift-b {
-  from { transform: translate(0, 0) scale(1.05); }
-  to { transform: translate(-10%, 8%) scale(0.92); }
+.appearance-select {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-1, #121816) 88%, transparent);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.35rem 1.85rem 0.35rem 0.85rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%),
+    linear-gradient(135deg, var(--text) 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% - 2px), calc(100% - 10px) calc(50% - 2px);
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
 }
-@keyframes bg-fluid-drift-c {
-  from { transform: translate(0, 0) scale(0.95); }
-  to { transform: translate(6%, -10%) scale(1.1); }
+.appearance-select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent, #34d399) 55%, transparent);
+  outline-offset: 2px;
 }

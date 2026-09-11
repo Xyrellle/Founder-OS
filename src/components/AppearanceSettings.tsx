@@ -24,10 +24,10 @@ import {
   type MouseTrailPreset,
 } from "../lib/mouseTrail";
 import {
-  BACKGROUND_EFFECT_ORDER,
-  BACKGROUND_EFFECTS,
-  type BackgroundEffectStyle,
-} from "../lib/backgroundEffect";
+  THEME_PRESET_ORDER,
+  THEME_PRESETS,
+  type ThemePreset,
+} from "../lib/theme";
 import ColorSwatchGroup from "./ColorSwatchGroup";
 import MediaCropModal from "./MediaCropModal";
 import PremiumSwitch from "./PremiumSwitch";
@@ -56,7 +56,8 @@ function matchingPresetId(
 type CropTarget = "upload" | "main" | "sidebar" | null;
 
 /**
- * Shared Appearance panel: Theme, Background (+ focal), Accent, Mouse Trail (+ effect).
+ * Shared Appearance panel hierarchy:
+ * Theme Preset → Background → Accent → Mouse Trail
  */
 export default function AppearanceSettings({
   showHeading = true,
@@ -69,7 +70,7 @@ export default function AppearanceSettings({
   const [cropUrl, setCropUrl] = useState<string | null>(null);
   const pendingUploadRef = useRef<string | null>(null);
 
-  const { theme, toggleTheme } = useTheme();
+  const { themePreset, setThemePreset } = useTheme();
   const {
     preference: trailPref,
     setPreference: setTrailPref,
@@ -95,8 +96,6 @@ export default function AppearanceSettings({
     setAccentMode,
     setAccentColor,
     resetAccent,
-    backgroundEffect,
-    setBackgroundEffect,
   } = useAppearance();
   const { profile, setProfile } = useFounderProfile();
 
@@ -108,12 +107,11 @@ export default function AppearanceSettings({
   const trailDescId = useId();
   const trailColorLabelId = useId();
   const trailEffectLabelId = useId();
-  const bgEffectLabelId = useId();
 
-  const isLight = theme === "light";
   const trailOn = trailPref === "on";
   const trailDisabled = !trailEnvOk;
   const hasCustomBg = Boolean(profile?.background_object_key);
+  const liquidOwnsMain = themePreset === "liquid-fluid";
 
   const accentOptions = useMemo(
     () =>
@@ -245,28 +243,54 @@ export default function AppearanceSettings({
 
   const body = (
     <ul className="settings-rows appearance-settings-rows">
-      <li className="settings-row">
+      <li className="settings-row settings-row--stack settings-row--compact-controls">
         <div className="settings-row-copy">
           <div id={themeLabelId} className="settings-row-title">
-            Theme
+            Theme Preset
           </div>
           <p id={themeDescId} className="settings-row-desc muted">
-            {isLight ? "Light" : "Dark"}. Saved on this device.
+            {THEME_PRESETS[themePreset].description}. Saved on this device.
+            {liquidOwnsMain
+              ? " Liquid Fluid owns the main stage; custom background is kept and restores when you switch back."
+              : null}
           </p>
         </div>
-        <PremiumSwitch
-          variant="theme"
-          checked={isLight}
-          onChange={() => toggleTheme()}
+        <div
+          className="settings-appearance-sub"
+          role="group"
           aria-labelledby={themeLabelId}
           aria-describedby={themeDescId}
-          aria-label={
-            isLight
-              ? "Switch to dark appearance"
-              : "Switch to light appearance"
-          }
-          title={isLight ? "Light" : "Dark"}
-        />
+        >
+          <label className="appearance-select-wrap">
+            <span className="sr-only">Theme Preset</span>
+            <select
+              className="appearance-select"
+              value={themePreset}
+              onChange={(e) =>
+                setThemePreset(e.target.value as ThemePreset)
+              }
+              aria-labelledby={themeLabelId}
+            >
+              {THEME_PRESET_ORDER.map((id) => (
+                <option key={id} value={id}>
+                  {THEME_PRESETS[id].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {THEME_PRESET_ORDER.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={`settings-chip${themePreset === id ? " is-active" : ""}`}
+              aria-pressed={themePreset === id}
+              title={THEME_PRESETS[id].description}
+              onClick={() => setThemePreset(id)}
+            >
+              {THEME_PRESETS[id].label}
+            </button>
+          ))}
+        </div>
       </li>
 
       <li className="settings-row settings-row--stack settings-row--compact-controls">
@@ -277,6 +301,9 @@ export default function AppearanceSettings({
           <p className="settings-row-desc muted">
             One private original image. Main (landscape) and sidebar (portrait)
             framing use focal metadata. Default keeps official sidebar art.
+            {liquidOwnsMain
+              ? " Fluid currently owns main; sidebar framing still applies."
+              : null}
           </p>
         </div>
         <div
@@ -351,40 +378,11 @@ export default function AppearanceSettings({
             className="muted"
             style={{ margin: "0.35rem 0 0", fontSize: "0.8rem" }}
           >
-            Custom background active.
+            Custom background saved
+            {liquidOwnsMain ? " (muted under Liquid Fluid)." : "."}
           </p>
         ) : null}
         {bgError ? <div className="error-banner">{bgError}</div> : null}
-      </li>
-
-      <li className="settings-row settings-row--stack settings-row--compact-controls">
-        <div className="settings-row-copy">
-          <div id={bgEffectLabelId} className="settings-row-title">
-            Background effect
-          </div>
-          <p className="settings-row-desc muted">
-            Optional layer over the background (does not replace it). Lightweight
-            CSS — default Off. Reduced-motion disables motion.
-          </p>
-        </div>
-        <div
-          className="settings-appearance-sub"
-          role="group"
-          aria-labelledby={bgEffectLabelId}
-        >
-          {BACKGROUND_EFFECT_ORDER.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={`settings-chip${backgroundEffect === id ? " is-active" : ""}`}
-              aria-pressed={backgroundEffect === id}
-              title={BACKGROUND_EFFECTS[id].description}
-              onClick={() => setBackgroundEffect(id as BackgroundEffectStyle)}
-            >
-              {BACKGROUND_EFFECTS[id].label}
-            </button>
-          ))}
-        </div>
       </li>
 
       <li className="settings-row settings-row--stack settings-row--compact-controls">
@@ -454,7 +452,7 @@ export default function AppearanceSettings({
             Mouse trail
           </div>
           <p id={trailDescId} className="settings-row-desc muted">
-            Soft magnetic pointer follower while you move.
+            Pointer effects while you move.
             {trailDisabled ? " Desktop only on this device." : null}
           </p>
         </div>
@@ -493,7 +491,7 @@ export default function AppearanceSettings({
             Trail effect
           </div>
           <p className="settings-row-desc muted">
-            Lightweight styles (independent of accent). Reduced-motion disables
+            Distinct engines (independent of accent). Reduced-motion disables
             the trail.
           </p>
         </div>

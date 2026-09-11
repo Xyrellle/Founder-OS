@@ -8,44 +8,80 @@ import {
   type ReactNode,
 } from "react";
 import {
-  applyTheme,
+  applyThemePreset,
   parseTheme,
-  persistTheme,
+  parseThemePreset,
+  persistThemePreset,
+  readStoredThemePreset,
+  themeFromPreset,
+  toggleThemePreset as nextTogglePreset,
   type Theme,
+  type ThemePreset,
 } from "../lib/theme";
 
 type ThemeContextValue = {
   theme: Theme;
+  themePreset: ThemePreset;
   setTheme: (theme: Theme) => void;
+  setThemePreset: (preset: ThemePreset) => void;
   toggleTheme: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function readDomTheme(): Theme {
-  if (typeof document === "undefined") return "dark";
-  return parseTheme(document.documentElement.getAttribute("data-theme"));
+function readDomPreset(): ThemePreset {
+  if (typeof document === "undefined") return "founder-dark";
+  const attr = document.documentElement.getAttribute("data-theme-preset");
+  if (attr) return parseThemePreset(attr);
+  return parseTheme(
+    document.documentElement.getAttribute("data-theme"),
+  ) === "light"
+    ? "founder-soft-light"
+    : "founder-dark";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(readDomTheme);
+  const [themePreset, setThemePresetState] = useState<ThemePreset>(() =>
+    typeof window === "undefined" ? "founder-dark" : readStoredThemePreset(),
+  );
+
+  const theme = themeFromPreset(themePreset);
 
   useEffect(() => {
-    applyTheme(theme);
-    persistTheme(theme);
-  }, [theme]);
+    applyThemePreset(themePreset);
+    persistThemePreset(themePreset);
+  }, [themePreset]);
+
+  // Keep DOM in sync if bootstrap only set data-theme
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const boot = readDomPreset();
+    if (
+      !document.documentElement.getAttribute("data-theme-preset") &&
+      boot !== themePreset
+    ) {
+      /* already hydrated from storage */
+    }
+  }, [themePreset]);
+
+  const setThemePreset = useCallback((next: ThemePreset) => {
+    setThemePresetState(parseThemePreset(next));
+  }, []);
 
   const setTheme = useCallback((next: Theme) => {
-    setThemeState(parseTheme(next));
+    const t = parseTheme(next);
+    setThemePresetState(
+      t === "light" ? "founder-soft-light" : "founder-dark",
+    );
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => (prev === "dark" ? "light" : "dark"));
+    setThemePresetState((prev) => nextTogglePreset(prev));
   }, []);
 
   const value = useMemo(
-    () => ({ theme, setTheme, toggleTheme }),
-    [theme, setTheme, toggleTheme],
+    () => ({ theme, themePreset, setTheme, setThemePreset, toggleTheme }),
+    [theme, themePreset, setTheme, setThemePreset, toggleTheme],
   );
 
   return (

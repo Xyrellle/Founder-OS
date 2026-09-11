@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-theme-preset="founder-dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,11 +8,24 @@
     <script>
       (function () {
         try {
-          var t = localStorage.getItem("founder-os-theme");
-          if (t !== "light" && t !== "dark") t = "dark";
-          document.documentElement.setAttribute("data-theme", t);
+          var preset = localStorage.getItem("founder-os-theme-preset");
+          var legacyFx = localStorage.getItem("founder-os-background-effect");
+          if (!preset && legacyFx === "liquid-fluid") {
+            preset = "liquid-fluid";
+            localStorage.setItem("founder-os-theme-preset", "liquid-fluid");
+            localStorage.setItem("founder-os-background-effect", "none");
+            localStorage.setItem("founder-os-theme", "dark");
+          }
+          if (preset !== "founder-dark" && preset !== "founder-soft-light" && preset !== "liquid-fluid") {
+            var t = localStorage.getItem("founder-os-theme");
+            preset = t === "light" ? "founder-soft-light" : "founder-dark";
+          }
+          var theme = preset === "founder-soft-light" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.setAttribute("data-theme-preset", preset);
         } catch (e) {
           document.documentElement.setAttribute("data-theme", "dark");
+          document.documentElement.setAttribute("data-theme-preset", "founder-dark");
         }
       })();
     </script>
