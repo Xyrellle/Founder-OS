@@ -8,6 +8,7 @@ import {
   THEME_STORAGE_KEY,
   LEGACY_BACKGROUND_EFFECT_KEY,
   readStoredThemePreset,
+  presetOwnsMainStage,
 } from "../src/lib/theme";
 
 
@@ -60,21 +61,24 @@ describe("theme presets", () => {
   it("maps presets to dark/light base theme", () => {
     expect(themeFromPreset("founder-dark")).toBe("dark");
     expect(themeFromPreset("liquid-fluid")).toBe("dark");
+    expect(themeFromPreset("matrix")).toBe("dark");
     expect(themeFromPreset("founder-soft-light")).toBe("light");
   });
 
   it("parses preset ids and legacy aliases", () => {
     expect(parseThemePreset("liquid-fluid")).toBe("liquid-fluid");
+    expect(parseThemePreset("matrix")).toBe("matrix");
     expect(parseThemePreset("founder-soft-light")).toBe("founder-soft-light");
     expect(parseThemePreset("dark")).toBe("founder-dark");
     expect(parseThemePreset("light")).toBe("founder-soft-light");
     expect(parseThemePreset("nope")).toBe("founder-dark");
   });
 
-  it("toggles Soft Light ↔ Dark (Liquid Fluid → Soft Light)", () => {
+  it("toggles Soft Light ↔ Dark (Liquid Fluid / Matrix → Soft Light)", () => {
     expect(toggleThemePreset("founder-dark")).toBe("founder-soft-light");
     expect(toggleThemePreset("founder-soft-light")).toBe("founder-dark");
     expect(toggleThemePreset("liquid-fluid")).toBe("founder-soft-light");
+    expect(toggleThemePreset("matrix")).toBe("founder-soft-light");
   });
 
   it("migrates legacy backgroundEffect=liquid-fluid → Liquid Fluid preset", () => {
@@ -83,5 +87,19 @@ describe("theme presets", () => {
     expect(localStorage.getItem(THEME_PRESET_KEY)).toBe("liquid-fluid");
     expect(localStorage.getItem(LEGACY_BACKGROUND_EFFECT_KEY)).toBe("none");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+  });
+});
+
+describe("presetOwnsMainStage", () => {
+  it("Matrix and Liquid Fluid own main; Dark/Soft Light do not", () => {
+    expect(presetOwnsMainStage("matrix")).toBe(true);
+    expect(presetOwnsMainStage("liquid-fluid")).toBe(true);
+    expect(presetOwnsMainStage("founder-dark")).toBe(false);
+    expect(presetOwnsMainStage("founder-soft-light")).toBe(false);
+  });
+
+  it("Matrix XOR Liquid — both own stage but are distinct presets", () => {
+    expect(parseThemePreset("matrix")).not.toBe(parseThemePreset("liquid-fluid"));
+    expect(presetOwnsMainStage("matrix")).toBe(presetOwnsMainStage("liquid-fluid"));
   });
 });

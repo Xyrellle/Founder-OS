@@ -16,12 +16,14 @@ describe("theme preset independence from focal composition", () => {
     expect(themeFromPreset("founder-dark")).toBe("dark");
     expect(themeFromPreset("founder-soft-light")).toBe("light");
     expect(themeFromPreset("liquid-fluid")).toBe("dark");
+    expect(themeFromPreset("matrix")).toBe("dark");
 
     // Switching presets must not alter serialized focal payload.
     for (const preset of [
       "founder-dark",
       "founder-soft-light",
       "liquid-fluid",
+      "matrix",
     ] as const) {
       expect(parseThemePreset(preset)).toBe(preset);
       expect(parseFocalJson(serialized)).toEqual({

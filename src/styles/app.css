@@ -7068,21 +7068,31 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   display: block;
 }
 
-/* While Liquid Fluid owns the main stage, mute photographic main bg
+/* While Liquid Fluid / Matrix owns the main stage, mute photographic main bg
    (custom R2 original + focals are preserved; switching preset restores). */
-[data-theme-preset="liquid-fluid"] .app-shell::before {
+[data-theme-preset="liquid-fluid"] .app-shell::before,
+[data-theme-preset="matrix"] .app-shell::before {
   opacity: 0.22;
   filter: saturate(0.85) brightness(0.75);
 }
 
-[data-theme-preset="liquid-fluid"] .app-shell::after {
+[data-theme-preset="liquid-fluid"] .app-shell::after,
+[data-theme-preset="matrix"] .app-shell::after {
   opacity: 0.55;
 }
 
-/* Sidebar stays readable — no heavy fluid wash over the rail */
+/* Sidebar stays readable — faint stage only under the rail */
 [data-theme-preset="liquid-fluid"] .app-sidebar,
-[data-theme-preset="liquid-fluid"] .sidebar-panel {
+[data-theme-preset="liquid-fluid"] .sidebar-panel,
+[data-theme-preset="matrix"] .app-sidebar,
+[data-theme-preset="matrix"] .sidebar-panel {
   isolation: isolate;
+}
+
+[data-theme-preset="matrix"] .app-sidebar,
+[data-theme-preset="matrix"] .sidebar-panel {
+  /* Keep sidebar readable — rain stays faint behind chrome */
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.35);
 }
 
 
@@ -8195,5 +8205,414 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
   .keep-note-editor-backdrop,
   .keep-note-editor {
     transition: opacity 0.08s linear !important;
+  }
+}
+
+
+/* —— Premium Search Field (Accent perimeter + scope filter) —— */
+.premium-search {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.premium-search-perimeter {
+  pointer-events: none;
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  z-index: -2;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--premium-search-angle, 0deg),
+    color-mix(in srgb, var(--accent) 0%, transparent),
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    color-mix(in srgb, var(--accent-soft, var(--accent)) 18%, transparent),
+    color-mix(in srgb, var(--accent) 0%, transparent),
+    color-mix(in srgb, var(--accent) 70%, transparent),
+    color-mix(in srgb, var(--accent) 0%, transparent)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.55;
+  animation: premium-search-spin 9s linear infinite;
+}
+
+.premium-search:hover .premium-search-perimeter,
+.premium-search:focus-within .premium-search-perimeter {
+  opacity: 0.95;
+}
+
+.premium-search-glow {
+  opacity: 0.35;
+}
+
+.premium-search:hover .premium-search-glow,
+.premium-search:focus-within .premium-search-glow {
+  opacity: 1;
+}
+
+.premium-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.premium-search-filter {
+  flex: 0 0 auto;
+  max-width: 7.5rem;
+  min-width: 4.75rem;
+}
+
+.premium-search-filter .founder-select {
+  width: 100%;
+}
+
+.premium-search-filter .founder-select-trigger {
+  height: 1.85rem;
+  min-height: 1.85rem;
+  padding: 0 0.45rem 0 0.55rem;
+  font-size: 0.72rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-surface, rgba(52, 211, 153, 0.12)) 70%, transparent);
+  border-color: var(--accent-border, var(--border));
+}
+
+.premium-search-filter .founder-select-label {
+  font-size: 0.72rem;
+}
+
+.search-page-premium {
+  width: 100%;
+  max-width: none;
+  flex: 1 1 auto;
+}
+
+@keyframes premium-search-spin {
+  to {
+    --premium-search-angle: 360deg;
+  }
+}
+
+@property --premium-search-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-search-perimeter {
+    animation: none;
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent) 45%, transparent),
+      color-mix(in srgb, var(--accent-border, var(--border)) 80%, transparent)
+    );
+    opacity: 0.7;
+  }
+}
+
+@media (max-width: 390px) {
+  .premium-search {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    padding-left: 0.65rem;
+    padding-right: 0.45rem;
+  }
+  .premium-search-filter {
+    max-width: 5.5rem;
+    min-width: 4.2rem;
+  }
+  .topbar-kbd {
+    display: none;
+  }
+}
+
+/* —— Matrix Theme Preset —— */
+.bg-effect-layer--matrix {
+  z-index: 0;
+  background: radial-gradient(
+    ellipse at 50% 20%,
+    rgba(0, 40, 18, 0.55),
+    rgba(0, 8, 4, 0.92) 70%
+  );
+}
+
+.matrix-rain-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 30%, rgba(0, 0, 0, 0.45)),
+    radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+}
+
+.matrix-rain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.15;
+  color: #00ff6a;
+  text-shadow: 0 0 6px rgba(0, 255, 106, 0.45);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.matrix-rain-col {
+  position: absolute;
+  top: -120%;
+  width: 1.1em;
+  white-space: pre-wrap;
+  word-break: break-all;
+  writing-mode: horizontal-tb;
+  letter-spacing: 0.02em;
+  transform: translateX(var(--matrix-col-shift, 0px));
+  animation-name: matrix-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  /* Classic Matrix green — NOT Accent-tinted */
+  color: #00ff6a;
+}
+
+.bg-effect-layer--matrix.is-static .matrix-rain-col {
+  animation: none;
+  top: -10%;
+  opacity: 0.28;
+}
+
+@keyframes matrix-fall {
+  0% {
+    transform: translate3d(var(--matrix-col-shift, 0px), 0, 0);
+  }
+  100% {
+    transform: translate3d(var(--matrix-col-shift, 0px), 220vh, 0);
+  }
+}
+
+@media (max-width: 640px) {
+  .matrix-rain {
+    font-size: 11px;
+    opacity: 0.4;
+  }
+}
+
+/* Glass panels remain readable over Matrix rain */
+[data-theme-preset="matrix"] .glass-panel,
+[data-theme-preset="matrix"] .card,
+[data-theme-preset="matrix"] .panel-card,
+[data-theme-preset="matrix"] .keep-note-card,
+[data-theme-preset="matrix"] .home-section {
+  backdrop-filter: blur(14px) saturate(1.05);
+  background-color: color-mix(in srgb, var(--surface-1, rgba(8, 14, 12, 0.72)) 88%, transparent);
+}
+
+/* —— Cyber Notes Cards —— */
+.cyber-note-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color var(--transition-fast);
+  will-change: transform;
+}
+
+.cyber-note-card--tilt.is-cyber-hot {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg)) translateZ(0);
+  z-index: 2;
+}
+
+.cyber-note-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: inherit;
+  height: 100%;
+}
+
+.cyber-note-hud {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.cyber-note-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--accent, #34d399) 70%, white);
+  opacity: 0.35;
+  transition: opacity 160ms ease;
+}
+
+.cyber-note-corner--tl {
+  top: 6px;
+  left: 6px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.cyber-note-corner--tr {
+  top: 6px;
+  right: 6px;
+  border-left: 0;
+  border-bottom: 0;
+}
+.cyber-note-corner--bl {
+  bottom: 6px;
+  left: 6px;
+  border-right: 0;
+  border-top: 0;
+}
+.cyber-note-corner--br {
+  bottom: 6px;
+  right: 6px;
+  border-left: 0;
+  border-top: 0;
+}
+
+.cyber-note-lines {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 48%,
+      color-mix(in srgb, var(--accent) 18%, transparent) 50%,
+      transparent 52%,
+      transparent 100%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 11px,
+      color-mix(in srgb, var(--accent) 8%, transparent) 12px
+    );
+  opacity: 0;
+  mix-blend-mode: soft-light;
+  transition: opacity 160ms ease;
+}
+
+.cyber-note-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28%;
+  top: -30%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    transparent
+  );
+  opacity: 0;
+}
+
+.cyber-note-glare {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    color-mix(in srgb, white 55%, var(--accent)) 0%,
+    transparent 42%
+  );
+  opacity: var(--glare-o, 0);
+  mix-blend-mode: soft-light;
+  transition: opacity 120ms ease;
+}
+
+.cyber-note-particles {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--accent) 70%, white) 0 1px, transparent 2px),
+    radial-gradient(circle at 70% 60%, color-mix(in srgb, var(--accent) 60%, white) 0 1px, transparent 2px),
+    radial-gradient(circle at 40% 80%, color-mix(in srgb, var(--accent) 50%, white) 0 1px, transparent 2px),
+    radial-gradient(circle at 85% 25%, color-mix(in srgb, var(--accent) 55%, white) 0 1px, transparent 2px);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.cyber-note-card--tilt.is-cyber-hot .cyber-note-corner,
+.cyber-note-card--tilt:hover .cyber-note-corner {
+  opacity: 0.9;
+}
+.cyber-note-card--tilt.is-cyber-hot .cyber-note-lines,
+.cyber-note-card--tilt:hover .cyber-note-lines {
+  opacity: 0.55;
+}
+.cyber-note-card--tilt.is-cyber-hot .cyber-note-scan {
+  opacity: 0.7;
+  animation: cyber-scan 1.8s linear infinite;
+}
+.cyber-note-card--tilt.is-cyber-hot .cyber-note-particles,
+.cyber-note-card--tilt:hover .cyber-note-particles {
+  opacity: 0.7;
+}
+
+/* Static cyber identity (touch / reduced-motion) — corners only, no tilt */
+.cyber-note-card--static .cyber-note-corner {
+  opacity: 0.45;
+}
+.cyber-note-card--static:active {
+  transform: scale(0.985);
+}
+
+@keyframes cyber-scan {
+  0% {
+    top: -30%;
+  }
+  100% {
+    top: 110%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cyber-note-card,
+  .cyber-note-card--tilt.is-cyber-hot {
+    transform: none !important;
+    transition: none;
+  }
+  .cyber-note-scan {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .cyber-note-glare {
+    opacity: 0 !important;
+  }
+  .cyber-note-corner {
+    opacity: 0.4;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cyber-note-card--tilt {
+    transform: none !important;
+  }
+  .cyber-note-scan,
+  .cyber-note-particles,
+  .cyber-note-lines {
+    opacity: 0 !important;
+    animation: none !important;
+  }
+  .cyber-note-corner {
+    opacity: 0.4;
   }
 }

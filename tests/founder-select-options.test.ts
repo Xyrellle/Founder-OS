@@ -15,14 +15,16 @@ function toSelectOptions<T extends string>(
 }
 
 describe("FounderSelect option catalogs", () => {
-  it("Theme Preset dropdown has exactly three labeled options", () => {
+  it("Theme Preset dropdown includes Matrix with four labeled options", () => {
     const options = toSelectOptions(THEME_PRESET_ORDER, THEME_PRESETS);
     expect(options.map((o) => o.value)).toEqual([
       "founder-dark",
       "founder-soft-light",
       "liquid-fluid",
+      "matrix",
     ]);
     expect(options.every((o) => o.label && o.subtitle)).toBe(true);
+    expect(THEME_PRESETS.matrix.label).toBe("Matrix");
   });
 
   it("Trail effect dropdown exposes eight engines", () => {

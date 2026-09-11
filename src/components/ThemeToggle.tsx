@@ -21,7 +21,7 @@ export default function ThemeToggle({ className }: ThemeToggleProps) {
         isLight ? "Switch to Founder Dark" : "Switch to Founder Soft Light"
       }
       title={
-        themePreset === "liquid-fluid"
+        themePreset === "liquid-fluid" || themePreset === "matrix"
           ? `${THEME_PRESETS[themePreset].label} · toggle Soft Light / Dark`
           : THEME_PRESETS[
               isLight ? "founder-soft-light" : "founder-dark"

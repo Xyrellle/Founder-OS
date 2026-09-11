@@ -27,6 +27,7 @@ import {
 import {
   THEME_PRESET_ORDER,
   THEME_PRESETS,
+  presetOwnsMainStage,
   type ThemePreset,
 } from "../lib/theme";
 import ColorSwatchGroup from "./ColorSwatchGroup";
@@ -131,7 +132,9 @@ export default function AppearanceSettings({
   const trailOn = trailPref === "on";
   const trailDisabled = !trailEnvOk;
   const hasCustomBg = Boolean(profile?.background_object_key);
+  const stageOwnsMain = presetOwnsMainStage(themePreset);
   const liquidOwnsMain = themePreset === "liquid-fluid";
+  const matrixOwnsMain = themePreset === "matrix";
   const showBgCustom = backgroundMode === "custom";
   const showAccentCustom = accentMode === "custom";
   const showAccentAuto = accentMode === "auto";
@@ -369,7 +372,9 @@ export default function AppearanceSettings({
             Visual preset for the whole OS. Independent of background crop.
             {liquidOwnsMain
               ? " Liquid Fluid owns the main stage; custom key and focals stay intact."
-              : null}
+              : matrixOwnsMain
+                ? " Matrix owns the main stage; custom key and focals stay intact."
+                : null}
           </p>
         </header>
         <div className="appearance-section-controls">
@@ -391,8 +396,8 @@ export default function AppearanceSettings({
           <p id={bgDescId} className="appearance-section-desc muted">
             One private original. Main (landscape) and sidebar (portrait)
             framing use focal metadata — Theme never rewrites crop.
-            {liquidOwnsMain
-              ? " Fluid currently owns main; sidebar framing still applies."
+            {stageOwnsMain
+              ? " Stage effect currently owns main; sidebar framing still applies."
               : null}
           </p>
         </header>
@@ -466,7 +471,7 @@ export default function AppearanceSettings({
             {showBgCustom && backgroundSrc ? (
               <p className="appearance-status muted">
                 Custom background saved
-                {liquidOwnsMain ? " (muted under Liquid Fluid)." : "."}
+                {liquidOwnsMain ? " (muted under Liquid Fluid)." : matrixOwnsMain ? " (muted under Matrix)." : "."}
               </p>
             ) : null}
           </div>
