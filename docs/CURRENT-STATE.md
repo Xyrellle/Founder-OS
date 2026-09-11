@@ -382,7 +382,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Theme Preset ↔ Background Composition independence (focal CSS root-cause fix).
 - Accent token audit (surface/focus/selected/icon + search glow on shared map).
 - Prefer **no new D1 migration**; do **not** re-run `0007`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
-- Implementation baseline commit: _(filled after merge — see HEAD below)_.
+- Implementation baseline commit: `60ebd6e` (Settings / Appearance UX + accent consistency).
 
 ## 15. Data / Backup
 
