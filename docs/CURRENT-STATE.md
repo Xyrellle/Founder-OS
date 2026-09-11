@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Implementation baseline `09b3b77` (Notes experience + Settings icons + neon edge); merged via PR #18 → `b1c64d4` |
+| HEAD (at handoff) | Implementation baseline `97805ca` (Notes reliability + productivity); merged via PR #19 → `d7bdd5e` |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `54049c22-fd0b-4420-89a2-eb69a84dccba` (Notes experience + Settings icons + neon edge; PR #18 → `b1c64d4`) |
+| Version (at handoff) | `4c77bf56-e91e-4a16-adaf-7d919396aa71` (Notes reliability + productivity; PR #19 → `d7bdd5e`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -528,7 +528,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Notes reliability + productivity expansion** on branch `feat/notes-reliability-productivity` (cropper portal/z-index, cover save flow, editor dismiss rules, custom note color, note AI Assist preview, Trash soft-delete, Project Resources, Shortcut Center, Home widgets). **D1 `0007`/`0008` APPLIED — do not re-run.** **`0009` needs remote apply** (wrangler may hit 7403 — exact SQL under Remaining). Backup schema **1.4.0**. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Notes reliability + productivity expansion shipped** on production Worker `4c77bf56-e91e-4a16-adaf-7d919396aa71` (PR #19 → `d7bdd5e`) (cropper portal/z-index, cover save flow, editor dismiss rules, custom note color, note AI Assist preview, Trash soft-delete, Project Resources, Shortcut Center, Home widgets). **D1 `0007`/`0008` APPLIED — do not re-run.** **`0009` needs remote apply** (wrangler may hit 7403 — exact SQL under Remaining). Backup schema **1.4.0**. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Shipped in this expansion:**
 - Notes reliability: cropper above editor (portal + `--z-cropper`), cover crop→R2→D1→toast, no scroll-dismiss, faster close, Escape closes cropper first
