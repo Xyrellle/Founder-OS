@@ -139,9 +139,10 @@ Optional probe var (code exists; **must stay unset in prod** unless a deliberate
 
 - Home
 - Projects
+- Notes
 - Search
 
-Settings is **not** in the sidebar.
+Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Settings / Appearance / Quick Capture / Command palette are **not** in the sidebar.
 
 **Founder identity menu (top-right):**
 
@@ -182,7 +183,9 @@ Settings is **not** in the sidebar.
 
 **Mouse trail**
 
-- optional; Settings-controlled; desktop / fine pointer; default off
+- optional; Appearance/Settings-controlled; desktop / fine pointer; default off
+- Effect styles: soft / glow / comet / spark / dots / ribbon (independent of accent)
+- Emerald color preset removed (legacy → cyan); reduced-motion disables trail
 
 Search bar: Dark/Light **layout dimensions identical** (theme only colors).
 
@@ -191,10 +194,10 @@ Search bar: Dark/Light **layout dimensions identical** (theme only colors).
 ## 9. Profile
 
 - Single Founder profile row (`founder_profile`, id `founder`)
-- Fields: display name, role title, short bio (“About me”), `avatar_object_key`
-- Profile photo via private R2; initials fallback via `FounderAvatar`
+- Fields: display name, role title, short bio (“About me”), `avatar_object_key`, `background_object_key`, `background_main_focal`, `background_sidebar_focal`
+- Profile photo via private R2 with square cropper (circle preview); initials fallback via `FounderAvatar`
 - Photo updates top-right, identity menu, `/profile` without hard reload after save
-- Routes: `GET|PATCH /api/profile`; media `GET|PUT|DELETE /api/media/profile-avatar`
+- Routes: `GET|PATCH /api/profile`; `PATCH /api/profile/background-focal`; media `GET|PUT|DELETE /api/media/profile-avatar` (+ background)
 
 ---
 
@@ -219,6 +222,11 @@ Dev / probe / acceptance artifacts should stay archived / hidden from primary UX
 
 **Icons:** custom project icons via R2 (`projects.icon_object_key`); fallback glyph/initials when empty.  
 Routes: `GET|PUT|DELETE /api/projects/:id/icon`.
+
+**Pinned:** `projects.pinned` (0/1); pin on card/detail; Pinned section on Home.
+
+**Covers:** `projects.cover_object_key` via R2; cropper; cards/detail with readable overlays.  
+Routes: `GET|PUT|DELETE /api/projects/:id/cover`.
 
 ---
 
@@ -318,6 +326,17 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Persistence: `founder_profile.background_object_key` (D1 migration `0006`); accent + trail color modes in localStorage.
 - Auto/custom accent affects decorative CSS vars only — not body text or status semantics.
 
+### Interaction / productivity (shipped 2026-09-11)
+
+- **Sidebar collapse** (desktop): animate slide + content expand; reveal chip; `localStorage`; reduced-motion safe; mobile nav unchanged.
+- **Background focal:** one R2 original; `background_main_focal` / `background_sidebar_focal` JSON `{x,y,zoom}`; CSS object-position/size. Default mode keeps official sidebar art.
+- **Cropper:** lightweight `MediaCropModal` (canvas) for main/sidebar focal, avatar square, project cover — no heavy image-edit libs.
+- **Global Notes:** sidebar Notes → `/notes` Keep-style UI on `global_notes` (NOTE/IDEA, pin, archive, optional project link). Project Notes tab still uses `notes` table.
+- **Inbox:** `inbox_items` for personal tasks; Quick Capture Task without project → inbox; with project → existing tasks API.
+- **Quick Capture:** FAB + optional Ctrl/Cmd+Shift+Space (note/idea/task).
+- **Command palette:** Ctrl/Cmd+K (search still via `/`).
+- **APIs:** `/api/global-notes`, `/api/inbox`, `/api/profile/background-focal`, project cover media.
+- Migration **`0007_productivity.sql`**. Backup schema **1.2.0** (adds `globalNotes` + `inboxItems`; media keys only).
 
 ## 15. Data / Backup
 
@@ -325,7 +344,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **R2** = profile / project media binaries
 - **GitHub** does **not** contain production D1 contents or R2 objects
 
-**Export My Data** (`/api/export/backup`): JSON backup including projects and related records + `founderProfile` metadata (schema **1.1.0**). Media **object-key references** only — not base64 blobs. Secrets / JWTs never included.
+**Export My Data** (`/api/export/backup`): JSON backup including projects and related records + `founderProfile` metadata + global notes + inbox (schema **1.2.0**). Media **object-key references** only — not base64 blobs. Secrets / JWTs never included.
 
 **Never:** drop production D1, delete `founder-os-media`, or recreate Worker/D1/R2 unnecessarily.
 
@@ -343,8 +362,9 @@ Checked-in order (`migrations/`):
 | `0004_founder_profile.sql` | `founder_profile` |
 | `0005_media_object_keys.sql` | `avatar_object_key`, `icon_object_key` |
 | `0006_appearance_background.sql` | `founder_profile.background_object_key` (private R2 custom app background) |
+| `0007_productivity.sql` | `projects.pinned`, `projects.cover_object_key`; profile background focals; `global_notes`; `inbox_items` |
 
-Remote status (2026-09-11): migrations `0001`–`0006` applied (`0006` via D1 Console; deploy API token lacked D1). Do not re-run destructive schema work.
+Remote status (2026-09-11): migrations `0001`–`0006` applied. **`0007` must be applied via Cloudflare Dashboard D1 Console** when deploy API token returns error **7403** (see §22). Do not re-run destructive schema work.
 
 ---
 
@@ -432,13 +452,54 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Appearance experience refinement is shipped** on production Worker `678e7a1b` / `main` `8b9db12` (PR #6). Prior: project exchange + appearance base (PR #4). D1 `0006` applied (`background_object_key`).
+**Interaction / productivity upgrade is shipped** on production Worker `066fdb92` / `main` `dd7d5ad` (PR #8). Code deployed; **apply D1 `0007` via Dashboard Console if not yet applied** (wrangler remote migrate hit Cloudflare API error **7403** — token lacks D1).
+
+**Exact SQL for D1 Console** (run once on database `founder-os`):
+
+```sql
+ALTER TABLE projects ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1));
+ALTER TABLE projects ADD COLUMN cover_object_key TEXT NULL;
+
+ALTER TABLE founder_profile ADD COLUMN background_main_focal TEXT NULL;
+ALTER TABLE founder_profile ADD COLUMN background_sidebar_focal TEXT NULL;
+
+CREATE TABLE global_notes (
+  id TEXT PRIMARY KEY NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  tag TEXT NULL,
+  kind TEXT NOT NULL DEFAULT 'NOTE' CHECK (kind IN ('NOTE', 'IDEA')),
+  pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+  project_id TEXT NULL REFERENCES projects(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX idx_global_notes_updated ON global_notes(updated_at DESC);
+CREATE INDEX idx_global_notes_pinned ON global_notes(pinned DESC, updated_at DESC);
+CREATE INDEX idx_global_notes_archived ON global_notes(archived, updated_at DESC);
+CREATE INDEX idx_global_notes_project ON global_notes(project_id);
+
+CREATE TABLE inbox_items (
+  id TEXT PRIMARY KEY NOT NULL,
+  title TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'DONE')),
+  project_id TEXT NULL REFERENCES projects(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  completed_at TEXT NULL
+);
+
+CREATE INDEX idx_inbox_items_status ON inbox_items(status, created_at DESC);
+CREATE INDEX idx_inbox_items_project ON inbox_items(project_id);
+```
+
+Also insert a row into `d1_migrations` if you track applied migrations manually so wrangler stays consistent (name `0007_productivity.sql`).
 
 **Next (optional):**
+- Confirm `0007` applied, then smoke Notes / Pin / Cover / Quick Capture / Palette under Access.
 - Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
-- Otherwise ordinary Founder-requested polish. No Groq failover verification pending. No infra recreation.
-
-Do not recreate Worker/D1/R2/Access. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
