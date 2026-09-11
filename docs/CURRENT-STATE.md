@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Implementation baseline `97805ca` (Notes reliability + productivity); merged via PR #19 → `d7bdd5e` |
+| HEAD (at handoff) | Implementation baseline `3ba831d` (Private Gate + Premium Search + Matrix + Cyber Notes); merged via PR #20 → `ba30609` |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `4c77bf56-e91e-4a16-adaf-7d919396aa71` (Notes reliability + productivity; PR #19 → `d7bdd5e`) |
+| Version (at handoff) | `5508231c-e9f6-4218-a146-d9f3f637a24b` (Private Gate + Premium Search + Matrix + Cyber Notes; PR #20 → `ba30609`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -423,6 +423,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **Private Gate (Access branding)** — Access remains auth boundary. Branding via Cloudflare Zero Trust login page controls + optional custom Denied HTML (`docs/access-branding/`). No custom password/session/bypass. Deploy token may 403 on org APIs → manual Dashboard steps documented. Logo must be public URL (not Access-gated Worker asset).
 - Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 - Quick Capture stays removed. Search stays off main sidebar.
+- Implementation baseline commit: `3ba831d`; merge `ba30609` / PR #20; Worker `5508231c-e9f6-4218-a146-d9f3f637a24b`.
 
 ## 15. Data / Backup
 
@@ -540,7 +541,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Private Gate + Premium Search + Matrix + Cyber Notes** implementation baseline on branch `feat/private-gate-search-matrix-cyber` (see §14h). **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Private Gate + Premium Search + Matrix + Cyber Notes** shipped on production Worker `5508231c-e9f6-4218-a146-d9f3f637a24b` (PR #20 → `ba30609`) (see §14h). **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Shipped in this expansion:**
 - Premium Search Field (Accent perimeter, scope FounderSelect → `/search`, Cmd+K separate)
