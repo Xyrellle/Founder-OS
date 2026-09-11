@@ -19,6 +19,7 @@ import ProjectsPage from "./routes/ProjectsPage";
 import ProjectPage from "./routes/ProjectPage";
 import ResumeCenterPage from "./routes/ResumeCenterPage";
 import SearchPage from "./routes/SearchPage";
+import AppearancePage from "./routes/AppearancePage";
 import SettingsPage from "./routes/SettingsPage";
 import TasksPage from "./routes/TasksPage";
 import ThemeToggle from "./components/ThemeToggle";
@@ -310,6 +311,7 @@ export default function App() {
                 <Route path="/resume" element={<ResumeCenterPage />} />
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/appearance" element={<AppearancePage />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Routes>
             </div>

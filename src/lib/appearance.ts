@@ -2,11 +2,68 @@
 
 export type AccentMode = "default" | "auto" | "custom";
 
+export type AccentPreset =
+  | "emerald"
+  | "cyan"
+  | "blue"
+  | "purple"
+  | "pink"
+  | "red"
+  | "orange"
+  | "white";
+
 export const ACCENT_MODE_STORAGE_KEY = "founder-os-accent-mode";
 export const ACCENT_COLOR_STORAGE_KEY = "founder-os-accent-color";
 export const BACKGROUND_MODE_STORAGE_KEY = "founder-os-background-mode";
 
 export type BackgroundMode = "default" | "custom";
+
+export const ACCENT_PRESETS: Record<
+  AccentPreset,
+  { label: string; hex: string }
+> = {
+  emerald: { label: "Emerald", hex: "#34d399" },
+  cyan: { label: "Cyan", hex: "#22d3ee" },
+  blue: { label: "Blue", hex: "#60a5fa" },
+  purple: { label: "Purple", hex: "#c084fc" },
+  pink: { label: "Pink", hex: "#f472b6" },
+  red: { label: "Red", hex: "#f87171" },
+  orange: { label: "Orange", hex: "#fb923c" },
+  white: { label: "White", hex: "#f8fafc" },
+};
+
+export const ACCENT_PRESET_ORDER: AccentPreset[] = [
+  "emerald",
+  "cyan",
+  "blue",
+  "purple",
+  "pink",
+  "red",
+  "orange",
+  "white",
+];
+
+/** CSS custom properties applied for custom/auto accent (cleared on Default). */
+export const ACCENT_CSS_VAR_KEYS = [
+  "--accent",
+  "--accent-soft",
+  "--accent-strong",
+  "--accent-dim",
+  "--accent-glow",
+  "--accent-border",
+  "--accent-border-hover",
+  "--border",
+  "--border-strong",
+  "--border-subtle",
+  "--edge-emerald",
+  "--sidebar-neon-base",
+  "--sidebar-neon-bright",
+  "--sidebar-neon-soft",
+  "--sidebar-neon-mid",
+  "--sidebar-neon-glow",
+  "--sidebar-neon-glow-soft",
+  "--sidebar-neon-drop",
+] as const;
 
 export function parseAccentMode(value: string | null | undefined): AccentMode {
   if (value === "auto" || value === "custom" || value === "default") return value;
@@ -35,10 +92,30 @@ export function persistAccentMode(mode: AccentMode): void {
   }
 }
 
+export function normalizeHex(value: string): string | null {
+  const trimmed = value.trim();
+  const short = /^#?([0-9a-fA-F]{3})$/.exec(trimmed);
+  if (short) {
+    const s = short[1]!;
+    return (
+      "#" +
+      s
+        .split("")
+        .map((c) => c + c)
+        .join("")
+        .toLowerCase()
+    );
+  }
+  const full = /^#?([0-9a-fA-F]{6})$/.exec(trimmed);
+  if (!full) return null;
+  return "#" + full[1]!.toLowerCase();
+}
+
 export function readStoredAccentColor(): string {
   try {
     const v = localStorage.getItem(ACCENT_COLOR_STORAGE_KEY);
-    if (v && /^#[0-9a-fA-F]{6}$/.test(v)) return v;
+    const n = v ? normalizeHex(v) : null;
+    if (n) return n;
   } catch {
     /* ignore */
   }
@@ -71,28 +148,54 @@ export function persistBackgroundMode(mode: BackgroundMode): void {
   }
 }
 
+function rgba(r: number, g: number, b: number, a: number): string {
+  return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a})`;
+}
+
 /** Soften a hex into related decorative accent CSS vars (not status colors). */
 export function accentVarsFromHex(hex: string): Record<string, string> {
   const rgb = hexToRgb(hex) ?? { r: 52, g: 211, b: 153 };
   const soft = lighten(rgb, 0.18);
   const strong = darken(rgb, 0.18);
+  const neonBase = darken(rgb, 0.72);
+  const neonBright = darken(rgb, 0.08);
+  const neonSoft = lighten(rgb, 0.35);
+  const neonMid = darken(rgb, 0.12);
   const { r, g, b } = rgb;
   return {
     "--accent": hex,
     "--accent-soft": rgbToHex(soft),
     "--accent-strong": rgbToHex(strong),
-    "--accent-dim": `rgba(${r}, ${g}, ${b}, 0.14)`,
-    "--accent-glow": `rgba(${r}, ${g}, ${b}, 0.22)`,
+    "--accent-dim": rgba(r, g, b, 0.14),
+    "--accent-glow": rgba(r, g, b, 0.22),
+    "--accent-border": rgba(r, g, b, 0.14),
+    "--accent-border-hover": rgba(r, g, b, 0.32),
+    "--border": rgba(r, g, b, 0.12),
+    "--border-strong": rgba(r, g, b, 0.24),
+    "--border-subtle": rgba(r, g, b, 0.08),
+    "--edge-emerald": rgba(r, g, b, 0.36),
+    "--sidebar-neon-base": rgbToHex(neonBase),
+    "--sidebar-neon-bright": rgbToHex(neonBright),
+    "--sidebar-neon-soft": rgbToHex(neonSoft),
+    "--sidebar-neon-mid": rgbToHex(neonMid),
+    "--sidebar-neon-glow": rgba(r, g, b, 0.55),
+    "--sidebar-neon-glow-soft": rgba(
+      soft.r,
+      soft.g,
+      soft.b,
+      0.32,
+    ),
+    "--sidebar-neon-drop": rgba(r, g, b, 0.35),
   };
 }
 
 export function hexToRgb(
   hex: string,
 ): { r: number; g: number; b: number } | null {
-  const m = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim());
-  if (!m) return null;
-  const n = parseInt(m[1]!, 16);
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  const n = normalizeHex(hex);
+  if (!n) return null;
+  const num = parseInt(n.slice(1), 16);
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
 }
 
 function rgbToHex({ r, g, b }: { r: number; g: number; b: number }): string {
@@ -183,13 +286,7 @@ export async function analyzeImageAccent(
 }
 
 export function clearAccentCssVars(el: HTMLElement = document.documentElement): void {
-  for (const key of [
-    "--accent",
-    "--accent-soft",
-    "--accent-strong",
-    "--accent-dim",
-    "--accent-glow",
-  ]) {
+  for (const key of ACCENT_CSS_VAR_KEYS) {
     el.style.removeProperty(key);
   }
 }
