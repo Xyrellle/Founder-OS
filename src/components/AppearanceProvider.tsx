@@ -50,7 +50,7 @@ type AppearanceContextValue = {
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
-  const { theme, themePreset } = useTheme();
+  const { theme } = useTheme();
   const { profile } = useFounderProfile();
   const [backgroundMode, setBackgroundModeState] = useState<BackgroundMode>(
     () =>
@@ -122,7 +122,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       root.style.removeProperty("--founder-bg-sidebar-size");
       root.setAttribute("data-bg-mode", "default");
     }
-  }, [backgroundSrc, theme, themePreset, mainFocal, sidebarFocal]);
+  }, [backgroundSrc, mainFocal, sidebarFocal]);
 
   useEffect(() => {
     let cancelled = false;

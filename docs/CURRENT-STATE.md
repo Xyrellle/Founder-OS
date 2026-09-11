@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (portrait crop / trails / Liquid Fluid theme; D1 `0007` unchanged) by FOUNDER OS BUILDER.
+Last verified: **2026-09-11** (Settings / Appearance UX + accent consistency; D1 `0007` unchanged) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `b427bd236b02b3a36fca2fd765e34a69eaa45344` (`b427bd2`) — portrait crop / trails / Liquid Fluid theme + CURRENT-STATE |
+| HEAD (at handoff) | Implementation baseline: Settings / Appearance UX + accent consistency on `fix/settings-appearance-ux` (prior main included `6bf0d99` docs merge over portrait crop / trails / Liquid Fluid `b427bd2`) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -183,18 +183,39 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 
 **Theme Preset** (Appearance hierarchy: Theme Preset → Background → Accent → Mouse Trail)
 
+- Dropdown **only** (FounderSelect / PremiumSelect) — no duplicated Dark/Soft Light/Liquid Fluid chips
 - **Founder Dark** — cinematic emerald night
 - **Founder Soft Light** — dim daylight sage / stone
 - **Liquid Fluid** — mouse-reactive Canvas2D fluid owns main stage (custom R2 bg muted, not deleted; sidebar stays readable). Legacy `backgroundEffect=liquid-fluid` migrates here.
+- Theme Preset is **independent of Background Composition** — Dark ↔ Soft Light keeps the same custom image + main/sidebar focal X/Y/zoom. Liquid Fluid mutes main visually but must not mutate/delete the custom key or focals; switching back restores the same composition.
+
+**Background / Accent progressive disclosure**
+
+- Background: Default | Custom — Custom reveals Upload/Replace, Frame Main/Sidebar, Reset
+- Accent: Default | Auto | Custom — Custom reveals swatches/picker/hex/Reset; Auto shows status only
+- Soft expand; `prefers-reduced-motion: reduce` respected
 
 **Mouse trail**
 
 - optional; Appearance/Settings-controlled; desktop / fine pointer; default off
+- Trail On/Off; Effect dropdown (8 engines); Color Default|Custom (Custom reveals picker/hex)
 - Effect styles: Default / Liquid Blob / Comet / Ribbon / Constellation / Bubbles / Scribble / Firework (distinct engines; generic Cursor removed → Comet)
 - Emerald color preset removed (legacy → cyan); reduced-motion disables trail
 - Background Effect control removed (Liquid Fluid is a Theme Preset)
 
-Search bar: Dark/Light **layout dimensions identical** (theme only colors).
+**Accent tokens**
+
+- Central decorative set: `--accent*`, `--accent-soft/surface/border/glow/focus/selected/icon`, `--sidebar-neon-*`, plus search glow tokens
+- Default clears inline overrides so official emerald resolves from `tokens.css`; Auto and Custom feed the **same** token keys via `accentVarsFromHex`
+- Semantic stays: Active green, Paused amber, Error/Destructive red, Success green
+
+Search bar: Dark/Light **layout dimensions identical** (theme only colors); search focus/glow follows accent tokens.
+
+**Settings / Appearance layout**
+
+- `/settings` — responsive desktop 2-col adaptive grid; Appearance card may span full width; glass + accent border; ~390px single column, no overflow
+- `/appearance` — Appearance-only studio at desktop width (not a narrow Settings column)
+- Shared `FounderSelect` replaces visible native `<select>` (glass, accent border, chevron, checkmark, keyboard + ARIA)
 
 ---
 
@@ -323,14 +344,16 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 
 ### Appearance
 
-- **Dedicated route** `/appearance` — Theme / Background / Accent / Mouse Trail only (same layout shell; **not** in main sidebar).
+- **Dedicated route** `/appearance` — Theme / Background / Accent / Mouse Trail only; **full-width studio** (not a narrow Settings column; **not** in main sidebar).
 - **Shared panel** `AppearanceSettings` used by both `/appearance` and full `/settings` (no duplicated logic).
 - Identity menu: Profile → Appearance → Settings → Log out.
-- Theme, Background (Default / Custom via private R2), Accent (Default / Auto from background / Custom presets + polished picker/hex), Mouse Trail (On/Off + Default/presets/Custom).
+- **FounderSelect** (PremiumSelect) for Theme Preset, Background mode, Accent mode, Trail Effect, Trail Color — glass / accent border / chevron / checkmark / keyboard + ARIA.
+- Theme dropdown only (no chip duplicates). Progressive disclosure for Background Custom, Accent Custom/Auto, Trail Color Custom.
 - Premium `ColorSwatchGroup` for Accent Custom + Trail colors (labels, focus ring, check — not color-alone).
-- Accent propagates to **sidebar neon perimeter** + card/panel decorative borders via CSS tokens (`--accent*`, `--accent-border*`, `--edge-emerald`, `--sidebar-neon-*`). Default mode **clears** overrides so official emerald/mint returns.
+- Accent propagates to **sidebar neon perimeter**, card/panel decorative borders, focus rings, and search glow via CSS tokens (`--accent*`, `--accent-surface/focus/selected/icon`, `--accent-border*`, `--edge-emerald`, `--sidebar-neon-*`, `--search-*`). Default mode **clears** overrides so official emerald/mint returns; Auto and Custom feed the same keys.
+- **Focal persistence:** Soft Light official-art CSS is scoped with `:not([data-bg-mode="custom"])` so Theme Preset switches cannot rewrite custom main focal position/zoom. Liquid Fluid mutes main only.
 - Mouse trail remains **independent** of accent.
-- Persistence: `founder_profile.background_object_key` (D1 migration `0006`); accent + trail color modes in localStorage.
+- Persistence: `founder_profile.background_object_key` (D1 migration `0006`); focals in D1; accent + trail color modes in localStorage.
 - Auto/custom accent affects decorative CSS vars only — not body text or status semantics.
 
 ### Interaction / productivity (shipped 2026-09-11)
@@ -352,6 +375,14 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Mouse trails expanded to eight distinct engines; Cursor removed.
 - Liquid Fluid promoted to Theme Preset with mouse-reactive canvas (DPR cap, pause when hidden, cleanup, reduced-motion hide/fallback).
 - Worker `2748041c-1d3f-42c1-b016-39c36c7b84d3`; HEAD `b427bd2`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. D1 `0007` not re-run.
+
+### 14d. Settings / Appearance UX + accent consistency (implementation baseline)
+
+- Settings 2-col adaptive glass grid; Appearance studio width; FounderSelect; progressive disclosure; theme dropdown-only.
+- Theme Preset ↔ Background Composition independence (focal CSS root-cause fix).
+- Accent token audit (surface/focus/selected/icon + search glow on shared map).
+- Prefer **no new D1 migration**; do **not** re-run `0007`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+- Implementation baseline commit: _(filled after merge — see HEAD below)_.
 
 ## 15. Data / Backup
 
@@ -467,10 +498,10 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Portrait crop / trails / Liquid Fluid theme shipped** on production Worker `2748041c-1d3f-42c1-b016-39c36c7b84d3` / `main` `b427bd2` (PR #12). True portrait sidebar crop, reveal chip top-left, eight distinct trail engines (Cursor removed), Liquid Fluid Theme Preset + legacy migration. **D1 `0007` already applied — do not re-run.**
+**Settings / Appearance UX + accent consistency** implemented on branch `fix/settings-appearance-ux` (FounderSelect, progressive disclosure, theme dropdown-only, focal persistence CSS fix, accent token audit). **D1 `0007` already applied — do not re-run.** Prefer no new migration.
 
 **Next (optional):**
-- Smoke Frame sidebar (portrait) / reveal chip / trails / Theme Preset Liquid Fluid under Access.
+- Smoke `/settings` 2-col + `/appearance` studio, Theme Dark↔Soft Light focal persistence, Accent Default/Auto/Custom under Access after deploy.
 - Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 

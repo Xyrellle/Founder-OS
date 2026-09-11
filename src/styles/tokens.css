@@ -28,6 +28,10 @@
   --accent-glow: rgba(52, 211, 153, 0.22);
   --accent-border: rgba(52, 211, 153, 0.14);
   --accent-border-hover: rgba(52, 211, 153, 0.32);
+  --accent-surface: rgba(52, 211, 153, 0.12);
+  --accent-focus: rgba(52, 211, 153, 0.55);
+  --accent-selected: rgba(52, 211, 153, 0.22);
+  --accent-icon: #34d399;
 
   /* Sidebar neon perimeter (overridden by custom/auto accent) */
   --sidebar-neon-base: #00382e;
@@ -153,6 +157,10 @@
   --accent-glow: rgba(16, 185, 129, 0.16);
   --accent-border: rgba(55, 115, 90, 0.28);
   --accent-border-hover: rgba(55, 115, 90, 0.42);
+  --accent-surface: rgba(5, 150, 105, 0.12);
+  --accent-focus: rgba(5, 150, 105, 0.48);
+  --accent-selected: rgba(5, 150, 105, 0.18);
+  --accent-icon: #059669;
 
   --sidebar-neon-base: rgba(40, 90, 72, 0.55);
   --sidebar-neon-bright: rgba(0, 180, 120, 0.85);

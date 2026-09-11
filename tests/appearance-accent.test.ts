@@ -35,3 +35,29 @@ describe("accentVarsFromHex", () => {
     expect(vars["--border"]).toMatch(/^rgba\(/);
   });
 });
+
+describe("accent token surface (Default / Auto / Custom feed same keys)", () => {
+  it("includes decorative surface/focus/selected/icon + search glow tokens", () => {
+    const vars = accentVarsFromHex("#c084fc");
+    for (const key of [
+      "--accent",
+      "--accent-soft",
+      "--accent-surface",
+      "--accent-focus",
+      "--accent-selected",
+      "--accent-icon",
+      "--accent-border",
+      "--accent-glow",
+      "--sidebar-neon-bright",
+      "--sidebar-neon-glow",
+      "--search-edge-glow",
+      "--search-glow-soft",
+      "--search-glow-mid",
+    ]) {
+      expect(vars[key]).toBeTruthy();
+    }
+    // Semantic status colors are NOT part of accentVarsFromHex
+    expect(vars["--status-active"]).toBeUndefined();
+    expect(vars["--danger"]).toBeUndefined();
+  });
+});

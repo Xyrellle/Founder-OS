@@ -54,7 +54,7 @@ export default function SettingsPage() {
       </div>
 
       <div className="settings-grid">
-        <AppearanceSettings />
+        <AppearanceSettings className="settings-card--appearance" />
 
         <section className="card settings-card glass-panel panel-card">
           <h2>AI Assist</h2>
