@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Implementation baseline: Settings / Appearance UX + accent consistency on `fix/settings-appearance-ux` (prior main included `6bf0d99` docs merge over portrait crop / trails / Liquid Fluid `b427bd2`) |
+| HEAD (at handoff) | Implementation baseline `60ebd6e` (Settings / Appearance UX + accent consistency); merged via PR #15 → `2858856` |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `2748041c-1d3f-42c1-b016-39c36c7b84d3` (portrait crop / trails / Liquid Fluid theme) |
+| Version (at handoff) | `11cf71c4-41d3-4b31-8285-b0ff877d09f7` (Settings / Appearance UX + accent consistency) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -374,7 +374,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Portrait sidebar crop UX correction (CSS height-primary + aspect).
 - Mouse trails expanded to eight distinct engines; Cursor removed.
 - Liquid Fluid promoted to Theme Preset with mouse-reactive canvas (DPR cap, pause when hidden, cleanup, reduced-motion hide/fallback).
-- Worker `2748041c-1d3f-42c1-b016-39c36c7b84d3`; HEAD `b427bd2`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. D1 `0007` not re-run.
+- Worker (superseded by §14d deploy). `FOUNDER_OS_DEV_AUTH_BYPASS=0`. D1 `0007` not re-run.
 
 ### 14d. Settings / Appearance UX + accent consistency (implementation baseline)
 
@@ -498,10 +498,10 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Settings / Appearance UX + accent consistency** implemented on branch `fix/settings-appearance-ux` (FounderSelect, progressive disclosure, theme dropdown-only, focal persistence CSS fix, accent token audit). **D1 `0007` already applied — do not re-run.** Prefer no new migration.
+**Settings / Appearance UX + accent consistency shipped** on production Worker `11cf71c4-41d3-4b31-8285-b0ff877d09f7` (implementation baseline `60ebd6e`, merge `2858856` / PR #15). FounderSelect, progressive disclosure, theme dropdown-only, focal persistence CSS fix, accent token audit. **D1 `0007` already applied — do not re-run.** Prefer no new migration. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Next (optional):**
-- Smoke `/settings` 2-col + `/appearance` studio, Theme Dark↔Soft Light focal persistence, Accent Default/Auto/Custom under Access after deploy.
+- Smoke `/settings` 2-col + `/appearance` studio, Theme Dark↔Soft Light focal persistence, Accent Default/Auto/Custom under Access.
 - Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
