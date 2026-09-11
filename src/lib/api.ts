@@ -33,6 +33,7 @@ import type {
   UpdateProjectInput,
   UpdateTaskInput,
 } from "./validation";
+import type { TrashItemDTO } from "./trash";
 import type { FocalPoint } from "./imageCrop";
 
 async function parseJson<T>(res: Response): Promise<T> {
@@ -631,11 +632,16 @@ export async function updateGlobalNote(
   return data.note;
 }
 
-export async function deleteGlobalNote(id: string): Promise<void> {
+export async function deleteGlobalNote(id: string): Promise<GlobalNoteDTO | void> {
   const res = await fetch(`/api/global-notes/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
-  await parseJson<undefined>(res);
+  if (res.status === 204) {
+    await parseJson<undefined>(res);
+    return;
+  }
+  const data = await parseJson<{ note?: GlobalNoteDTO }>(res);
+  return data.note;
 }
 
 export async function fetchInboxItems(args?: {
@@ -763,3 +769,58 @@ export async function deleteNoteLabel(id: string): Promise<void> {
   await parseJson<undefined>(res);
 }
 
+
+export async function fetchTrash(): Promise<{
+  items: TrashItemDTO[];
+  retentionDays: number;
+  cleanup: string;
+}> {
+  const res = await fetch("/api/trash");
+  return parseJson(res);
+}
+
+export async function restoreTrashItem(input: {
+  kind: "note" | "task" | "project";
+  id: string;
+  project_id?: string | null;
+}): Promise<void> {
+  const res = await fetch("/api/trash/restore", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  await parseJson(res);
+}
+
+export async function permanentDeleteTrashItem(input: {
+  kind: "note" | "task" | "project";
+  id: string;
+  project_id?: string | null;
+}): Promise<void> {
+  const res = await fetch("/api/trash/permanent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  await parseJson(res);
+}
+
+export async function softDeleteProject(id: string): Promise<ProjectDTO> {
+  const res = await fetch(`/api/projects/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  const data = await parseJson<{ project: ProjectDTO }>(res);
+  return data.project;
+}
+
+export async function softDeleteTask(
+  projectId: string,
+  taskId: string,
+): Promise<TaskDTO> {
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
+    { method: "DELETE" },
+  );
+  const data = await parseJson<{ task: TaskDTO }>(res);
+  return data.task;
+}

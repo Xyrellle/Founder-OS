@@ -91,6 +91,11 @@ export async function handleProjects(
   if (!resource) {
     if (request.method === "GET") {
       const project = await projectsDb.getProject(env.DB, id);
+      if (!project || project.deleted_at) return notFound("Project");
+      return Response.json({ project });
+    }
+    if (request.method === "DELETE") {
+      const project = await projectsDb.softDeleteProject(env.DB, id);
       if (!project) return notFound("Project");
       return Response.json({ project });
     }
@@ -581,6 +586,11 @@ async function handleTasks(
         },
       ]);
     }
+    return Response.json({ task });
+  }
+  if (request.method === "DELETE") {
+    const task = await tasksDb.softDeleteTask(env.DB, projectId, taskId);
+    if (!task) return notFound("Task");
     return Response.json({ task });
   }
   return methodNotAllowed();

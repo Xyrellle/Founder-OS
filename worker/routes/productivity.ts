@@ -107,9 +107,11 @@ export async function handleGlobalNotes(
     return Response.json({ note });
   }
   if (request.method === "DELETE") {
-    const ok = await globalNotesDb.deleteGlobalNote(env.DB, id);
-    if (!ok) return notFound("Note");
-    return new Response(null, { status: 204 });
+    // Soft-delete (trash). Permanent delete via /api/trash/permanent.
+    // Does not delete R2 cover on soft-delete.
+    const note = await globalNotesDb.softDeleteGlobalNote(env.DB, id);
+    if (!note) return notFound("Note");
+    return Response.json({ note });
   }
   return methodNotAllowed();
 }

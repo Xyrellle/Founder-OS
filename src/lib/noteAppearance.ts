@@ -9,7 +9,8 @@ export type NoteAppearanceId =
   | "blue"
   | "cyan"
   | "green"
-  | "stone";
+  | "stone"
+  | "custom";
 
 export const NOTE_APPEARANCE_ORDER: NoteAppearanceId[] = [
   "default",
@@ -21,6 +22,7 @@ export const NOTE_APPEARANCE_ORDER: NoteAppearanceId[] = [
   "cyan",
   "green",
   "stone",
+  "custom",
 ];
 
 export const NOTE_APPEARANCES: Record<
@@ -81,11 +83,68 @@ export const NOTE_APPEARANCES: Record<
     border: "rgba(168, 162, 158, 0.28)",
     surface: "rgba(32, 30, 28, 0.55)",
   },
+  custom: {
+    label: "Custom",
+    soft: "rgba(52, 211, 153, 0.12)",
+    border: "rgba(52, 211, 153, 0.28)",
+    surface: "rgba(22, 30, 26, 0.55)",
+  },
 };
+
+const HEX_RE = /^#([0-9a-fA-F]{6})$/;
+
+/** Validate #RRGGBB only. */
+export function isValidNoteHex(value: string | null | undefined): boolean {
+  if (!value) return false;
+  return HEX_RE.test(value.trim());
+}
+
+export function normalizeNoteHex(
+  value: string | null | undefined,
+): string | null {
+  if (!value) return null;
+  const v = value.trim();
+  if (!HEX_RE.test(v)) return null;
+  return `#${v.slice(1).toLowerCase()}`;
+}
+
+function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+  const n = normalizeNoteHex(hex);
+  if (!n) return null;
+  return {
+    r: parseInt(n.slice(1, 3), 16),
+    g: parseInt(n.slice(3, 5), 16),
+    b: parseInt(n.slice(5, 7), 16),
+  };
+}
+
+/** Build soft/border/surface from custom hex (independent of app Accent). */
+export function customNoteTones(hex: string | null | undefined): {
+  soft: string;
+  border: string;
+  surface: string;
+} {
+  const rgb = hexToRgb(hex ?? "");
+  if (!rgb) return NOTE_APPEARANCES.custom;
+  const { r, g, b } = rgb;
+  return {
+    soft: `rgba(${r}, ${g}, ${b}, 0.14)`,
+    border: `rgba(${r}, ${g}, ${b}, 0.32)`,
+    surface: `rgba(${Math.round(r * 0.18)}, ${Math.round(g * 0.18)}, ${Math.round(b * 0.18)}, 0.58)`,
+  };
+}
 
 export function parseNoteAppearance(
   value: string | null | undefined,
 ): NoteAppearanceId {
   if (value && value in NOTE_APPEARANCES) return value as NoteAppearanceId;
   return "default";
+}
+
+export function noteAppearanceStyle(
+  appearance: NoteAppearanceId,
+  customHex?: string | null,
+): { soft: string; border: string; surface: string } {
+  if (appearance === "custom") return customNoteTones(customHex);
+  return NOTE_APPEARANCES[appearance];
 }

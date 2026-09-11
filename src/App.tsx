@@ -22,6 +22,7 @@ import {
 import CommandPalette, {
   type CommandItem,
 } from "./components/CommandPalette";
+import ShortcutCenter from "./components/ShortcutCenter";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
 import NotesPage from "./routes/NotesPage";
@@ -32,6 +33,7 @@ import SearchPage from "./routes/SearchPage";
 import AppearancePage from "./routes/AppearancePage";
 import SettingsPage from "./routes/SettingsPage";
 import TasksPage from "./routes/TasksPage";
+import TrashPage from "./routes/TrashPage";
 import ThemeToggle from "./components/ThemeToggle";
 import IdentityMenu from "./components/IdentityMenu";
 import AiAssistProvider, { useAiAssist } from "./components/AiAssistProvider";
@@ -405,6 +407,7 @@ function ShellChrome() {
     typeof window === "undefined" ? false : readSidebarCollapsed(),
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutOpen, setShortcutOpen] = useState(false);
 
   const persistCollapsed = useCallback((next: boolean) => {
     setCollapsed(next);
@@ -481,6 +484,19 @@ function ShellChrome() {
         group: "Go",
         run: () => navigate("/settings"),
       },
+      {
+        id: "trash",
+        label: "Trash",
+        group: "Go",
+        run: () => navigate("/trash"),
+      },
+      {
+        id: "shortcuts",
+        label: "Shortcut Center",
+        hint: "?",
+        group: "Help",
+        run: () => setShortcutOpen(true),
+      },
     ],
     [navigate],
   );
@@ -491,8 +507,17 @@ function ShellChrome() {
 
       const metaK =
         (e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey) && !e.shiftKey;
+      const typing = isEditableTarget(e.target);
       const slash =
-        e.key === "/" && !e.metaKey && !e.ctrlKey && !isEditableTarget(e.target);
+        e.key === "/" && !e.metaKey && !e.ctrlKey && !typing;
+      const newNote =
+        (e.key === "n" || e.key === "N") &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.shiftKey &&
+        !typing;
+      const help =
+        e.key === "?" && !e.metaKey && !e.ctrlKey && !typing;
 
       if (metaK) {
         e.preventDefault();
@@ -503,6 +528,16 @@ function ShellChrome() {
         e.preventDefault();
         navigate("/search");
         focusSearchInput();
+        return;
+      }
+      if (newNote) {
+        e.preventDefault();
+        navigate("/notes?new=1");
+        return;
+      }
+      if (help) {
+        e.preventDefault();
+        setShortcutOpen(true);
       }
     }
 
@@ -546,6 +581,7 @@ function ShellChrome() {
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/appearance" element={<AppearancePage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/trash" element={<TrashPage />} />
               </Routes>
             </div>
           </main>
@@ -553,6 +589,10 @@ function ShellChrome() {
             open={paletteOpen}
             onClose={() => setPaletteOpen(false)}
             items={commandItems}
+          />
+          <ShortcutCenter
+            open={shortcutOpen}
+            onClose={() => setShortcutOpen(false)}
           />
         </AiAssistProvider>
       </div>

@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (Notes Keep-style experience + Settings icons + neon edge cleanup; D1 `0008` notes experience) by FOUNDER OS BUILDER.
+Last verified: **2026-09-11** (Notes reliability + AI Assist + Trash + Project Resources + Shortcut Center + Home widgets; D1 `0008` APPLIED, `0009` notes reliability/trash) by FOUNDER OS BUILDER.
 
 ---
 
@@ -374,7 +374,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **Quick Capture:** **product UI removed** (FAB, modal/drawer, shortcut, Command Palette QC entries).
 - **Command palette:** Ctrl/Cmd+K — Projects / Notes / Tasks / Search / Appearance / Settings / Create Note / Create Task (no QC). Search still via `/` → `/search`.
 - **APIs:** `/api/global-notes` (+ `/:id/cover`), `/api/note-labels`, `/api/inbox` (legacy), `/api/profile/background-focal`, project cover media.
-- Migration **`0007_productivity.sql`** (pinned/covers/global_notes/inbox). Migration **`0008_notes_experience.sql`** (note cover/appearance/labels). Backup schema **1.3.0** (adds note cover keys, appearance, labels metadata; media keys only).
+- Migration **`0007_productivity.sql`** (pinned/covers/global_notes/inbox). Migration **`0008_notes_experience.sql`** (note cover/appearance/labels). Backup schema **1.4.0** (adds note cover keys, appearance, labels metadata; media keys only).
 
 ### 14c. Crop / trails / Liquid Fluid theme (shipped 2026-09-11)
 
@@ -418,7 +418,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **R2** = profile / project media binaries
 - **GitHub** does **not** contain production D1 contents or R2 objects
 
-**Export My Data** (`/api/export/backup`): JSON backup including projects and related records + `founderProfile` metadata + global notes (cover keys, appearance, embedded label DTOs) + `noteLabels` + inbox (schema **1.3.0**). Media **object-key references** only — not base64 blobs. Secrets / JWTs never included.
+**Export My Data** (`/api/export/backup`): JSON backup including projects and related records + `founderProfile` metadata + global notes (cover keys, appearance, embedded label DTOs) + `noteLabels` + inbox (schema **1.4.0**). Media **object-key references** only — not base64 blobs. Secrets / JWTs never included.
 
 **Never:** drop production D1, delete `founder-os-media`, or recreate Worker/D1/R2 unnecessarily.
 
@@ -437,9 +437,10 @@ Checked-in order (`migrations/`):
 | `0005_media_object_keys.sql` | `avatar_object_key`, `icon_object_key` |
 | `0006_appearance_background.sql` | `founder_profile.background_object_key` (private R2 custom app background) |
 | `0007_productivity.sql` | `projects.pinned`, `projects.cover_object_key`; profile background focals; `global_notes`; `inbox_items` |
-| `0008_notes_experience.sql` | `global_notes.cover_object_key`, `global_notes.appearance` (default `default`); `note_labels`; `global_note_labels` join. Non-destructive; preserves existing notes. `inbox_items` untouched. |
+| `0008_notes_experience.sql` | `global_notes.cover_object_key`, `global_notes.appearance` (default `default`); `note_labels`; `global_note_labels` join. Non-destructive; preserves existing notes. `inbox_items` untouched. **APPLIED.** |
+| `0009_notes_reliability_trash.sql` | `global_notes.appearance_custom_color`; soft-delete `deleted_at` + `trash_expires_at` on `global_notes`, `tasks`, `projects`. Non-destructive. Do **not** re-run `0007`/`0008`. |
 
-Remote status (2026-09-11): migrations `0001`–`0007` applied in production. **`0008` apply required** for Notes cover/appearance/labels (see Remaining if Dashboard needed). **Do not re-run** `0007`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+Remote status (2026-09-11): migrations `0001`–`0008` **APPLIED** in production (Founder confirmed). **`0009` apply required** for custom note color + trash soft-delete (see Remaining if Dashboard needed). **Do not re-run** `0007` or `0008`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -527,52 +528,54 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Notes experience + Settings icons + neon edge shipped** on production Worker `54049c22-fd0b-4420-89a2-eb69a84dccba` (implementation baseline `09b3b77`, merge `b1c64d4` / PR #18). **D1 `0007` already applied — do not re-run.** **`0008` still needs Dashboard apply** (wrangler remote hit error 7403 — exact SQL under Remaining). `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Notes reliability + productivity expansion** on branch `feat/notes-reliability-productivity` (cropper portal/z-index, cover save flow, editor dismiss rules, custom note color, note AI Assist preview, Trash soft-delete, Project Resources, Shortcut Center, Home widgets). **D1 `0007`/`0008` APPLIED — do not re-run.** **`0009` needs remote apply** (wrangler may hit 7403 — exact SQL under Remaining). Backup schema **1.4.0**. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+
+**Shipped in this expansion:**
+- Notes reliability: cropper above editor (portal + `--z-cropper`), cover crop→R2→D1→toast, no scroll-dismiss, faster close, Escape closes cropper first
+- Notes UX: custom appearance hex (`appearance_custom_color`), three-dot AI Assist / Duplicate / Delete (Archive stays toolbar-only), note AI Assist via existing `/api/ai/assist` with preview + Apply/Insert/Replace/Copy/Cancel
+- Trash: soft-delete `deleted_at` for notes/tasks/projects; `/trash` via Settings + Cmd+K; Restore / Permanent Delete; Archive ≠ Trash; no R2 delete on soft-delete; 30-day `trash_expires_at` + lazy cleanup on Trash access
+- Project Resources: existing `project_links` table; icon detect; http(s) validation
+- Shortcut Center (`?` / palette); Home widget show/hide + reorder (localStorage)
 
 **Next:**
-- Confirm `0008` applied; smoke Notes editor / labels / cover / appearance; neon toggle; Trail Color swatches; Search off sidebar.
-- Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
+- Apply `0009` (Dashboard if 7403); smoke Notes cover/cropper, Trash restore, Home Customize, Resources, Shortcut Center
+- Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
----
+### 14g. Notes reliability + productivity (implementation baseline)
 
+- Cropper portal to `document.body`; shared z-index tokens; editor inert while cropper open
+- Soft-delete trash + lazy 30-day cleanup on `/api/trash` access (not a claimed background cron)
+- Custom note color independent of app Accent
+- Do **not** re-run `0007`/`0008`. Do **not** recreate Worker/D1/R2/Access or touch AI router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
+## Remaining / Data Schema — apply `0009` via Dashboard (if wrangler 7403)
 
-## Remaining / Data Schema — apply `0008` via Dashboard
+`0008` is **APPLIED** (Founder confirmed). Do **not** re-run `0007` or `0008`.
 
-`npx wrangler d1 migrations apply founder-os --remote` failed with **Cloudflare API error 7403** (token lacks D1 authorization). Parent/Founder must apply via Cloudflare Dashboard → D1 → `founder-os` → Console / Migrations.
+If `npx wrangler d1 migrations apply founder-os --remote` fails with **Cloudflare API error 7403**, apply via Cloudflare Dashboard → D1 → `founder-os` → Console / Migrations.
 
-**Exact SQL (`migrations/0008_notes_experience.sql`):**
+**Exact SQL (`migrations/0009_notes_reliability_trash.sql`):**
 
 ```sql
--- Notes Keep-style experience: cover, appearance, labels
--- Non-destructive: preserves all existing global_notes rows.
--- inbox_items left intact (legacy unused after Quick Capture UI removal).
+-- Notes reliability + trash soft-delete + custom appearance color
+-- Non-destructive: preserves all existing rows. Do not re-run 0007 or 0008.
 
-ALTER TABLE global_notes ADD COLUMN cover_object_key TEXT NULL;
-ALTER TABLE global_notes ADD COLUMN appearance TEXT NOT NULL DEFAULT 'default';
+ALTER TABLE global_notes ADD COLUMN appearance_custom_color TEXT NULL;
+ALTER TABLE global_notes ADD COLUMN deleted_at TEXT NULL;
+ALTER TABLE global_notes ADD COLUMN trash_expires_at TEXT NULL;
 
-CREATE TABLE note_labels (
-  id TEXT PRIMARY KEY NOT NULL,
-  name TEXT NOT NULL,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
+ALTER TABLE tasks ADD COLUMN deleted_at TEXT NULL;
+ALTER TABLE tasks ADD COLUMN trash_expires_at TEXT NULL;
 
-CREATE UNIQUE INDEX idx_note_labels_name_nocase ON note_labels(name COLLATE NOCASE);
-CREATE INDEX idx_note_labels_updated ON note_labels(updated_at DESC);
+ALTER TABLE projects ADD COLUMN deleted_at TEXT NULL;
+ALTER TABLE projects ADD COLUMN trash_expires_at TEXT NULL;
 
-CREATE TABLE global_note_labels (
-  note_id TEXT NOT NULL REFERENCES global_notes(id) ON DELETE CASCADE,
-  label_id TEXT NOT NULL REFERENCES note_labels(id) ON DELETE CASCADE,
-  created_at TEXT NOT NULL,
-  PRIMARY KEY (note_id, label_id)
-);
-
-CREATE INDEX idx_global_note_labels_label ON global_note_labels(label_id);
-CREATE INDEX idx_global_notes_appearance ON global_notes(appearance);
+CREATE INDEX IF NOT EXISTS idx_global_notes_deleted ON global_notes(deleted_at);
+CREATE INDEX IF NOT EXISTS idx_tasks_deleted ON tasks(deleted_at);
+CREATE INDEX IF NOT EXISTS idx_projects_deleted ON projects(deleted_at);
 ```
 
-After apply, mark remote migrations `0001`–`0008` complete. Do **not** invent destructive ALTERs. Do **not** re-run `0007`.
+After apply, mark remote migrations `0001`–`0009` complete. Do **not** invent destructive ALTERs.
 
 *End of CURRENT-STATE handoff.*

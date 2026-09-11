@@ -703,7 +703,7 @@ export default function ProjectPage() {
                 </dl>
               </section>
 
-              <section className="card overview-links-card" aria-label="Links">
+              <section className="card overview-resources-card" aria-label="Resources">
                 <div className="overview-read-head">
                   <h2>LINKS</h2>
                   <button
@@ -716,7 +716,7 @@ export default function ProjectPage() {
                 </div>
                 {links.length === 0 ? (
                   <p className="muted" style={{ marginBottom: 0 }}>
-                    No links yet.
+                    No resources yet.
                   </p>
                 ) : (
                   <div className="overview-link-chips">
@@ -747,7 +747,7 @@ export default function ProjectPage() {
                       className="btn btn-sm"
                       onClick={() => void refreshOverviewExtras()}
                     >
-                      Refresh links
+                      Refresh resources
                     </button>
                   </div>
                 ) : null}

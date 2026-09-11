@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   useCallback,
   useEffect,
@@ -53,7 +54,14 @@ export default function MediaCropModal({
   onConfirm,
 }: MediaCropModalProps) {
   const titleId = useId();
-  const dialogRef = useModalA11y(open, onCancel);
+  const busyRef = useRef(false);
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
+  const guardedCancel = useCallback(() => {
+    if (busyRef.current) return;
+    onCancelRef.current();
+  }, []);
+  const dialogRef = useModalA11y(open, guardedCancel);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,6 +94,7 @@ export default function MediaCropModal({
     if (!open) return;
     setError(null);
     setBusy(false);
+    busyRef.current = false;
     setReady(false);
     setNatural({ w: 0, h: 0 });
     setZoom(initialFocal?.zoom ?? 1);
@@ -201,6 +210,7 @@ export default function MediaCropModal({
 
   async function handleConfirm() {
     setBusy(true);
+    busyRef.current = true;
     setError(null);
     try {
       const img = imgRef.current;
@@ -232,6 +242,7 @@ export default function MediaCropModal({
       setError(err instanceof Error ? err.message : "Crop failed");
     } finally {
       setBusy(false);
+      busyRef.current = false;
     }
   }
 
@@ -240,11 +251,12 @@ export default function MediaCropModal({
   const imgLeft = frame.w ? (frame.w - display.w) / 2 + pan.x : 0;
   const imgTop = frame.h ? (frame.h - display.h) / 2 + pan.y : 0;
 
-  return (
+  const node = (
     <div
       className="modal-backdrop media-crop-backdrop"
       role="presentation"
-      onClick={onCancel}
+      data-layer="cropper"
+      onClick={guardedCancel}
     >
       <div
         ref={dialogRef}
@@ -329,7 +341,7 @@ export default function MediaCropModal({
           <button
             type="button"
             className="btn"
-            onClick={onCancel}
+            onClick={guardedCancel}
             disabled={busy}
           >
             Cancel
@@ -346,4 +358,6 @@ export default function MediaCropModal({
       </div>
     </div>
   );
+
+  return createPortal(node, document.body);
 }

@@ -74,6 +74,17 @@
   --inset-highlight: rgba(255, 255, 255, 0.03);
   --glow-secondary: rgba(16, 185, 129, 0.1);
 
+  /* Layering — shared z-index tokens (cropper above note editor) */
+  --z-sidebar: 20;
+  --z-topbar: 30;
+  --z-dropdown: 40;
+  --z-modal: 50;
+  --z-note-editor: 1100;
+  --z-cropper: 1200;
+  --z-command: 1300;
+  --z-toast: 1400;
+  --z-trail: 9998;
+
   /* Premium search field */
   --search-inner: rgba(8, 12, 10, 0.68);
   --search-edge: rgba(80, 90, 84, 0.45);

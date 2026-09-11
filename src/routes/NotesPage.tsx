@@ -8,11 +8,13 @@ import {
   Archive,
   Check,
   ChevronDown,
+  Copy,
   ImagePlus,
   MoreHorizontal,
   Palette,
   Pin,
   Plus,
+  Sparkles,
   Tag,
   Trash2,
   X,
@@ -28,6 +30,7 @@ import {
 } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import MediaCropModal from "../components/MediaCropModal";
+import NoteAssistModal from "../components/NoteAssistModal";
 import {
   createGlobalNote,
   createNoteLabel,
@@ -44,6 +47,9 @@ import { globalNoteCoverUrl } from "../lib/mediaUpload";
 import {
   NOTE_APPEARANCE_ORDER,
   NOTE_APPEARANCES,
+  isValidNoteHex,
+  normalizeNoteHex,
+  noteAppearanceStyle,
   parseNoteAppearance,
   type NoteAppearanceId,
 } from "../lib/noteAppearance";
@@ -112,6 +118,7 @@ export default function NotesPage() {
     useState<NoteAppearanceId>("default");
   const [draftLabelIds, setDraftLabelIds] = useState<string[]>([]);
   const [draftPinned, setDraftPinned] = useState(false);
+  const [draftCustomColor, setDraftCustomColor] = useState<string>("#34d399");
   const [labelsPanelOpen, setLabelsPanelOpen] = useState(true);
   const [mobileLabelsOpen, setMobileLabelsOpen] = useState(false);
   const [appearanceMenuOpen, setAppearanceMenuOpen] = useState(false);
@@ -121,10 +128,13 @@ export default function NotesPage() {
   const [renamingLabelId, setRenamingLabelId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [cropUrl, setCropUrl] = useState<string | null>(null);
+  const [coverSaving, setCoverSaving] = useState(false);
+  const [assistOpen, setAssistOpen] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
     undoId?: string;
   } | null>(null);
+  const editorRef = useRef<HTMLDivElement | null>(null);
   const undoTimerRef = useRef<number | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
   const pendingCropRef = useRef<string | null>(null);
@@ -187,11 +197,13 @@ export default function NotesPage() {
     setDraftTitle(n.title);
     setDraftBody(n.body);
     setDraftAppearance(parseNoteAppearance(n.appearance));
+    setDraftCustomColor(n.appearance_custom_color || "#34d399");
     setDraftLabelIds(n.labels.map((l) => l.id));
     setDraftPinned(n.pinned);
     setAppearanceMenuOpen(false);
     setLabelsMenuOpen(false);
     setMoreMenuOpen(false);
+    setAssistOpen(false);
   }
 
   async function startCompose() {
@@ -223,6 +235,56 @@ export default function NotesPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  // Lock page scroll while note editor is open (wheel must not dismiss).
+  useEffect(() => {
+    if (!openNoteId) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [openNoteId]);
+
+  // Escape: cropper first → menus → assist → editor
+  useEffect(() => {
+    if (!openNoteId) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (cropUrl || coverSaving) return; // MediaCropModal handles Escape
+      if (assistOpen) {
+        e.preventDefault();
+        setAssistOpen(false);
+        return;
+      }
+      if (appearanceMenuOpen || labelsMenuOpen || moreMenuOpen) {
+        e.preventDefault();
+        setAppearanceMenuOpen(false);
+        setLabelsMenuOpen(false);
+        setMoreMenuOpen(false);
+        return;
+      }
+      e.preventDefault();
+      closeEditor(true);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    openNoteId,
+    cropUrl,
+    coverSaving,
+    assistOpen,
+    appearanceMenuOpen,
+    labelsMenuOpen,
+    moreMenuOpen,
+    draftTitle,
+    draftBody,
+    draftAppearance,
+    draftCustomColor,
+    draftLabelIds,
+    draftPinned,
+  ]);
 
   const visible = useMemo(() => {
     if (!notes) return [];
@@ -271,20 +333,37 @@ export default function NotesPage() {
     }
   }
 
-  async function closeEditor(save = true) {
-    if (save && openNoteId) {
-      await persistOpen({
-        title: draftTitle,
-        body: draftBody,
-        appearance: draftAppearance,
-        label_ids: draftLabelIds,
-        pinned: draftPinned,
-      });
-    }
+  function closeEditor(save = true) {
+    if (cropUrl || coverSaving) return; // cropper owns Escape / must finish first
+    const id = openNoteId;
+    const payload = {
+      title: draftTitle,
+      body: draftBody,
+      appearance: draftAppearance,
+      appearance_custom_color:
+        draftAppearance === "custom"
+          ? normalizeNoteHex(draftCustomColor)
+          : null,
+      label_ids: draftLabelIds,
+      pinned: draftPinned,
+    };
     setOpenNoteId(null);
     setAppearanceMenuOpen(false);
     setLabelsMenuOpen(false);
     setMoreMenuOpen(false);
+    setAssistOpen(false);
+    if (save && id) {
+      // Responsive close — do not await unrelated network.
+      void updateGlobalNote(id, payload)
+        .then((note) => {
+          setNotes((prev) =>
+            prev ? prev.map((n) => (n.id === note.id ? note : n)) : prev,
+          );
+        })
+        .catch((err: unknown) => {
+          setError(err instanceof Error ? err.message : "Save failed");
+        });
+    }
   }
 
   async function togglePinOpen() {
@@ -309,18 +388,6 @@ export default function NotesPage() {
     showToast("Note archived", id);
   }
 
-  async function archiveNote(n: GlobalNoteDTO) {
-    setBusy(true);
-    try {
-      await updateGlobalNote(n.id, { archived: true });
-      await reload();
-      showToast("Note archived", n.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Archive failed");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function restoreNote(n: GlobalNoteDTO) {
     setBusy(true);
@@ -350,21 +417,40 @@ export default function NotesPage() {
   }
 
   async function removeNote(n: GlobalNoteDTO) {
-    if (!window.confirm("Delete this note permanently?")) return;
+    if (!window.confirm("Move this note to Trash? You can restore it later.")) return;
     setBusy(true);
     try {
-      if (n.cover_object_key) {
-        try {
-          await deleteGlobalNoteCover(n.id);
-        } catch {
-          /* cover may already be gone */
-        }
-      }
+      // Soft-delete — does not delete R2 cover.
       await deleteGlobalNote(n.id);
       if (openNoteId === n.id) setOpenNoteId(null);
       await reload();
+      showToast("Moved to Trash");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Delete failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function duplicateOpen() {
+    if (!openNote) return;
+    setBusy(true);
+    setMoreMenuOpen(false);
+    try {
+      const note = await createGlobalNote({
+        title: openNote.title ? `${openNote.title} (copy)` : "",
+        body: openNote.body,
+        kind: openNote.kind,
+        appearance: parseNoteAppearance(openNote.appearance),
+        appearance_custom_color: openNote.appearance_custom_color,
+        label_ids: openNote.labels.map((l) => l.id),
+        pinned: false,
+      });
+      await reload();
+      hydrateEditor(note);
+      showToast("Note duplicated");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Duplicate failed");
     } finally {
       setBusy(false);
     }
@@ -453,22 +539,29 @@ export default function NotesPage() {
   }
 
   async function onCropConfirm(blob?: Blob) {
-    if (!openNoteId || !blob) return;
-    if (pendingCropRef.current) {
-      URL.revokeObjectURL(pendingCropRef.current);
-      pendingCropRef.current = null;
+    if (!openNoteId || !blob) {
+      setError("Cover crop produced no image");
+      return;
     }
-    setCropUrl(null);
-    setBusy(true);
+    setCoverSaving(true);
+    setError(null);
     try {
       const note = await uploadGlobalNoteCover(openNoteId, blob);
+      // Upload+D1 first then old R2 deleted server-side — only cover_object_key changes.
       setNotes((prev) =>
         prev ? prev.map((n) => (n.id === note.id ? note : n)) : prev,
       );
+      if (pendingCropRef.current) {
+        URL.revokeObjectURL(pendingCropRef.current);
+        pendingCropRef.current = null;
+      }
+      setCropUrl(null);
+      showToast("Cover saved");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Cover upload failed");
+      // Keep cropper open on failure — no silent fail.
     } finally {
-      setBusy(false);
+      setCoverSaving(false);
     }
   }
 
@@ -647,7 +740,7 @@ export default function NotesPage() {
               setView("active");
               setFilter("all");
               setQuery("");
-              void closeEditor(false);
+              closeEditor(false);
             }}
           >
             Notes
@@ -661,7 +754,7 @@ export default function NotesPage() {
               setView("archived");
               setFilter("all");
               setQuery("");
-              void closeEditor(false);
+              closeEditor(false);
             }}
           >
             Archived
@@ -738,7 +831,10 @@ export default function NotesPage() {
               <div className="keep-notes-grid">
                 {visible.map((n) => {
                   const appearance = parseNoteAppearance(n.appearance);
-                  const tones = NOTE_APPEARANCES[appearance];
+                  const tones = noteAppearanceStyle(
+                    appearance,
+                    n.appearance_custom_color,
+                  );
                   const cover = n.cover_object_key
                     ? globalNoteCoverUrl(n.id, n.updated_at)
                     : null;
@@ -839,25 +935,50 @@ export default function NotesPage() {
       <AnimatePresence>
         {openNote ? (
           <motion.div
-            className="keep-note-editor-backdrop"
+            className={`keep-note-editor-backdrop${cropUrl || coverSaving ? " is-cropper-open" : ""}`}
             role="presentation"
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
-            onClick={() => void closeEditor(true)}
+            exit={
+              reduceMotion
+                ? { opacity: 0, transition: { duration: 0.08 } }
+                : { opacity: 0, transition: { duration: 0.12 } }
+            }
+            onMouseDown={(e) => {
+              // Outside click only — ignore scroll/wheel; cropper/menus are not outside.
+              if (e.target !== e.currentTarget) return;
+              if (cropUrl || coverSaving || assistOpen) return;
+              closeEditor(true);
+            }}
+            onWheel={(e) => {
+              // Never dismiss on wheel/scroll.
+              e.stopPropagation();
+            }}
           >
             <motion.div
+              ref={editorRef}
               layoutId={reduceMotion ? undefined : `note-${openNote.id}`}
-              className="keep-note-editor accent-neon-surface glass-panel"
+              className={`keep-note-editor accent-neon-surface glass-panel${cropUrl || coverSaving ? " is-inert" : ""}`}
               role="dialog"
               aria-modal="true"
               aria-label="Edit note"
               data-note-appearance={draftAppearance}
               style={
                 {
-                  "--note-soft": NOTE_APPEARANCES[draftAppearance].soft,
-                  "--note-border": NOTE_APPEARANCES[draftAppearance].border,
-                  "--note-surface": NOTE_APPEARANCES[draftAppearance].surface,
+                  "--note-soft": noteAppearanceStyle(
+                    draftAppearance,
+                    draftCustomColor,
+                  ).soft,
+                  "--note-border": noteAppearanceStyle(
+                    draftAppearance,
+                    draftCustomColor,
+                  ).border,
+                  "--note-surface": noteAppearanceStyle(
+                    draftAppearance,
+                    draftCustomColor,
+                  ).surface,
+                  pointerEvents:
+                    cropUrl || coverSaving ? "none" : undefined,
                 } as CSSProperties
               }
               initial={
@@ -866,14 +987,19 @@ export default function NotesPage() {
               animate={{ opacity: 1, scale: 1 }}
               exit={
                 reduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, scale: 0.97 }
+                  ? { opacity: 0, transition: { duration: 0.08 } }
+                  : {
+                      opacity: 0,
+                      scale: 0.98,
+                      transition: { duration: 0.14, ease: "easeIn" },
+                    }
               }
               transition={
                 reduceMotion
                   ? { duration: 0.01 }
-                  : { type: "spring", stiffness: 380, damping: 34 }
+                  : { type: "spring", stiffness: 320, damping: 32 }
               }
+              onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
             >
               {openNote.cover_object_key ? (
@@ -974,14 +1100,19 @@ export default function NotesPage() {
                   type="button"
                   className="btn btn-ghost keep-note-close"
                   aria-label="Close"
-                  onClick={() => void closeEditor(true)}
+                  onClick={() => closeEditor(true)}
                 >
                   <X size={18} />
                 </button>
               </div>
 
               {appearanceMenuOpen ? (
-                <div className="keep-note-menu" role="listbox" aria-label="Appearance">
+                <div
+                  className="keep-note-menu"
+                  role="listbox"
+                  aria-label="Appearance"
+                  data-note-chrome="appearance"
+                >
                   {NOTE_APPEARANCE_ORDER.map((id) => (
                     <button
                       key={id}
@@ -994,18 +1125,72 @@ export default function NotesPage() {
                       data-note-appearance={id}
                       onClick={() => {
                         setDraftAppearance(id);
-                        void persistOpen({ appearance: id });
-                        setAppearanceMenuOpen(false);
+                        if (id !== "custom") {
+                          void persistOpen({
+                            appearance: id,
+                            appearance_custom_color: null,
+                          });
+                          setAppearanceMenuOpen(false);
+                        }
                       }}
                     >
                       <span
                         className="keep-note-appearance-swatch"
+                        style={
+                          id === "custom"
+                            ? { background: draftCustomColor }
+                            : undefined
+                        }
                         aria-hidden="true"
                       />
                       <span>{NOTE_APPEARANCES[id].label}</span>
                       {draftAppearance === id ? <Check size={14} /> : null}
                     </button>
                   ))}
+                  {draftAppearance === "custom" ? (
+                    <div className="keep-note-custom-color">
+                      <label>
+                        <span className="sr-only">Custom color</span>
+                        <input
+                          type="color"
+                          value={
+                            isValidNoteHex(draftCustomColor)
+                              ? draftCustomColor
+                              : "#34d399"
+                          }
+                          onChange={(e) => {
+                            const hex = normalizeNoteHex(e.target.value);
+                            if (!hex) return;
+                            setDraftCustomColor(hex);
+                            void persistOpen({
+                              appearance: "custom",
+                              appearance_custom_color: hex,
+                            });
+                          }}
+                        />
+                      </label>
+                      <input
+                        type="text"
+                        value={draftCustomColor}
+                        maxLength={7}
+                        aria-label="Custom hex"
+                        placeholder="#34d399"
+                        onChange={(e) => setDraftCustomColor(e.target.value)}
+                        onBlur={() => {
+                          const hex = normalizeNoteHex(draftCustomColor);
+                          if (!hex) {
+                            setError("Custom color must be #RRGGBB");
+                            return;
+                          }
+                          setDraftCustomColor(hex);
+                          void persistOpen({
+                            appearance: "custom",
+                            appearance_custom_color: hex,
+                          });
+                        }}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -1037,7 +1222,28 @@ export default function NotesPage() {
               ) : null}
 
               {moreMenuOpen ? (
-                <div className="keep-note-menu" role="menu">
+                <div className="keep-note-menu" role="menu" data-note-chrome="more">
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    role="menuitem"
+                    disabled={busy}
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setAssistOpen(true);
+                    }}
+                  >
+                    <Sparkles size={14} aria-hidden="true" /> AI Assist
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    role="menuitem"
+                    disabled={busy || view === "archived"}
+                    onClick={() => void duplicateOpen()}
+                  >
+                    <Copy size={14} aria-hidden="true" /> Duplicate
+                  </button>
                   {openNote.cover_object_key ? (
                     <button
                       type="button"
@@ -1053,34 +1259,6 @@ export default function NotesPage() {
                     </button>
                   ) : null}
                   {view === "archived" ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        role="menuitem"
-                        disabled={busy}
-                        onClick={() => {
-                          setMoreMenuOpen(false);
-                          void restoreNote(openNote);
-                          setOpenNoteId(null);
-                        }}
-                      >
-                        Restore
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        role="menuitem"
-                        disabled={busy}
-                        onClick={() => {
-                          setMoreMenuOpen(false);
-                          void removeNote(openNote);
-                        }}
-                      >
-                        Delete permanently
-                      </button>
-                    </>
-                  ) : (
                     <button
                       type="button"
                       className="btn btn-ghost"
@@ -1088,13 +1266,25 @@ export default function NotesPage() {
                       disabled={busy}
                       onClick={() => {
                         setMoreMenuOpen(false);
-                        void archiveNote(openNote);
+                        void restoreNote(openNote);
                         setOpenNoteId(null);
                       }}
                     >
-                      Archive
+                      Restore from archive
                     </button>
-                  )}
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    role="menuitem"
+                    disabled={busy}
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      void removeNote(openNote);
+                    }}
+                  >
+                    <Trash2 size={14} aria-hidden="true" /> Delete
+                  </button>
                 </div>
               ) : null}
 
@@ -1153,8 +1343,9 @@ export default function NotesPage() {
           imageUrl={cropUrl}
           mode="cover"
           aspect={16 / 9}
-          confirmLabel="Save cover"
+          confirmLabel={coverSaving ? "Saving…" : "Save cover"}
           onCancel={() => {
+            if (coverSaving) return;
             if (pendingCropRef.current) {
               URL.revokeObjectURL(pendingCropRef.current);
               pendingCropRef.current = null;
@@ -1166,6 +1357,30 @@ export default function NotesPage() {
           }}
         />
       ) : null}
+
+      <NoteAssistModal
+        open={assistOpen && Boolean(openNote)}
+        title={draftTitle}
+        body={draftBody}
+        onClose={() => setAssistOpen(false)}
+        onApplyTitle={(t) => {
+          setDraftTitle(t);
+          void persistOpen({ title: t });
+        }}
+        onReplaceBody={(b) => {
+          setDraftBody(b);
+          void persistOpen({ body: b });
+        }}
+        onInsertBody={(chunk) => {
+          const next = draftBody
+            ? `${draftBody.trimEnd()}
+
+${chunk}`
+            : chunk;
+          setDraftBody(next);
+          void persistOpen({ body: next });
+        }}
+      />
     </div>
   );
 }

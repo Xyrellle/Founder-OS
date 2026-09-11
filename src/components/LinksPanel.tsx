@@ -11,6 +11,11 @@ import {
   updateLink,
 } from "../lib/api";
 import type { ProjectLinkDTO } from "../lib/validation";
+import { isHttpUrl } from "../lib/domain";
+import {
+  detectLinkKindFromUrl,
+  linkServiceGlyph,
+} from "../lib/linkIcons";
 import Badge from "./Badge";
 
 type LinksPanelProps = {
@@ -49,12 +54,32 @@ export default function LinksPanel({ projectId }: LinksPanelProps) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    const trimmed = url.trim();
+    if (!isHttpUrl(trimmed)) {
+      setError("URL must be http or https (javascript:/data: rejected)");
+      return;
+    }
+    const lower = trimmed.toLowerCase();
+    if (lower.startsWith("javascript:") || lower.startsWith("data:")) {
+      setError("URL scheme not allowed");
+      return;
+    }
+    const detected = detectLinkKindFromUrl(trimmed);
+    const nextKind = detected ?? kind;
     setSaving(true);
     try {
       if (editingId) {
-        await updateLink(projectId, editingId, { kind, label, url });
+        await updateLink(projectId, editingId, {
+          kind: nextKind,
+          label,
+          url: trimmed,
+        });
       } else {
-        await createLink(projectId, { kind, label, url });
+        await createLink(projectId, {
+          kind: nextKind,
+          label,
+          url: trimmed,
+        });
       }
       setKind("OTHER");
       setLabel("");
@@ -88,8 +113,8 @@ export default function LinksPanel({ projectId }: LinksPanelProps) {
   return (
     <div className="panel-stack">
       {error ? <div className="error-banner">{error}</div> : null}
-      <form className="card form-grid" onSubmit={handleSubmit}>
-        <h3>{editingId ? "Edit link" : "Add link"}</h3>
+      <form className="card form-grid resources-panel" onSubmit={handleSubmit}>
+        <h3>{editingId ? "Edit resource" : "Add resource"}</h3>
         <div className="form-row two-col">
           <div className="form-row">
             <label htmlFor="link-kind">Kind</label>
@@ -148,13 +173,18 @@ export default function LinksPanel({ projectId }: LinksPanelProps) {
       {links === null ? (
         <div className="loading">Loading links…</div>
       ) : links.length === 0 ? (
-        <div className="empty-state">No links yet.</div>
+        <div className="empty-state">No resources yet.</div>
       ) : (
         <ul className="item-list">
           {links.map((link) => (
             <li key={link.id} className="card item-card item-card-compact">
               <div className="item-card-head">
-                <strong>{link.label || LINK_KIND_LABELS[link.kind]}</strong>
+                <strong>
+                  <span className="resource-glyph" aria-hidden="true">
+                    {linkServiceGlyph(link.kind)}
+                  </span>{" "}
+                  {link.label || LINK_KIND_LABELS[link.kind]}
+                </strong>
                 <Badge>{LINK_KIND_LABELS[link.kind]}</Badge>
               </div>
               <a

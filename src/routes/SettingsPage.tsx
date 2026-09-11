@@ -192,7 +192,22 @@ export default function SettingsPage() {
               ) : null}
             </div>
           </div>
-        </section>
+        
+          <div className="settings-row settings-row--stack" style={{ marginTop: "1rem" }}>
+            <div className="settings-row-copy">
+              <div className="settings-row-title">Trash</div>
+              <p className="settings-row-desc muted">
+                Soft-deleted notes, tasks, and projects. Archive is separate.
+                Also via Command Palette.
+              </p>
+            </div>
+            <div className="settings-row-control settings-row-control--start">
+              <Link to="/trash" className="btn">
+                Open Trash
+              </Link>
+            </div>
+          </div>
+</section>
 
         <section className="card settings-card glass-panel panel-card settings-card--account accent-neon-surface">
           <SettingsHeading icon={<LogOut size={18} strokeWidth={2} />}>
