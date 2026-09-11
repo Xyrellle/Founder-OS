@@ -6,10 +6,11 @@ import {
   IconCheckCircle,
   IconClock,
   IconFolder,
+  IconNotes,
   IconPlus,
 } from "../components/NavIcons";
-import { fetchDashboard, updateProject } from "../lib/api";
-import type { ProjectDTO } from "../lib/validation";
+import { fetchDashboard, fetchGlobalNotes, updateProject } from "../lib/api";
+import type { GlobalNoteDTO, ProjectDTO } from "../lib/validation";
 import type { DashboardPayload } from "../lib/dashboard";
 import {
   HOME_ACTIVITY_LIMIT,
@@ -21,6 +22,17 @@ import {
   formatShortDay,
 } from "../lib/relativeTime";
 import type { ActivityEventDTO } from "../lib/activity";
+import {
+  HOME_WIDGET_LABELS,
+  moveHomeWidget,
+  persistHomeWidgets,
+  readHomeWidgets,
+  type HomeWidgetConfig,
+  type HomeWidgetId,
+} from "../lib/homeWidgets";
+import { noteAppearanceStyle, parseNoteAppearance } from "../lib/noteAppearance";
+import { globalNoteCoverUrl } from "../lib/mediaUpload";
+import type { CSSProperties } from "react";
 
 function GlassSection({
   id,
@@ -162,13 +174,24 @@ function RecentUpdateRow({ event }: { event: ActivityEventDTO }) {
 
 export default function HomePage() {
   const [dash, setDash] = useState<DashboardPayload | null>(null);
+  const [recentNotes, setRecentNotes] = useState<GlobalNoteDTO[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [widgets, setWidgets] = useState<HomeWidgetConfig[]>(() =>
+    typeof window === "undefined" ? [] : readHomeWidgets(),
+  );
+  const [customizeOpen, setCustomizeOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    fetchDashboard({ activityLimit: HOME_ACTIVITY_LIMIT })
-      .then((data) => {
-        if (!cancelled) setDash(data);
+    Promise.all([
+      fetchDashboard({ activityLimit: HOME_ACTIVITY_LIMIT }),
+      fetchGlobalNotes({ limit: 6 }),
+    ])
+      .then(([data, notes]) => {
+        if (!cancelled) {
+          setDash(data);
+          setRecentNotes(notes);
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -187,6 +210,15 @@ export default function HomePage() {
 
   const pinnedProjects = useMemo(() => dash?.pinned ?? [], [dash]);
 
+  function saveWidgets(next: HomeWidgetConfig[]) {
+    setWidgets(next);
+    persistHomeWidgets(next);
+  }
+
+  function isVisible(id: HomeWidgetId): boolean {
+    return widgets.find((w) => w.id === id)?.visible !== false;
+  }
+
   async function togglePin(p: ProjectDTO) {
     try {
       const next = await updateProject(p.id, { pinned: !p.pinned });
@@ -204,7 +236,6 @@ export default function HomePage() {
         ];
         const byId = new Map(all.map((x) => [x.id, x.id === next.id ? next : x]));
         const projects = [...byId.values()];
-        // Soft local update — pinned list recomputed simply
         const pinned = projects.filter((x) => x.pinned && x.lifecycle_state !== "CLOSED");
         return {
           ...prev,
@@ -217,7 +248,7 @@ export default function HomePage() {
         };
       });
     } catch {
-      /* ignore — card stays */
+      /* ignore */
     }
   }
 
@@ -245,7 +276,6 @@ export default function HomePage() {
     return dash.paused;
   }, [dash]);
 
-  /* Resume later: only paused projects (never invent placeholder cards) */
   const resumeItems = useMemo(() => {
     if (!dash || pausedProjects.length === 0) return [];
     const pausedIds = new Set(pausedProjects.map((p) => p.id));
@@ -264,6 +294,175 @@ export default function HomePage() {
 
   const nextActions = dash?.nextActions ?? [];
   const recentActivity = dash?.recentActivity ?? [];
+
+  const widgetBlocks: Record<HomeWidgetId, ReactNode> = {
+    pinnedProjects:
+      pinnedProjects.length > 0 ? (
+        <GlassSection
+          id="home-pinned"
+          title="Pinned Projects"
+          className="home-section-pinned"
+        >
+          <div className="project-card-grid">
+            {pinnedProjects.map((proj) => (
+              <ProjectCard
+                key={proj.id}
+                project={proj}
+                onTogglePin={(p) => void togglePin(p)}
+              />
+            ))}
+          </div>
+        </GlassSection>
+      ) : null,
+    activeProjects:
+      spotlightProjects.length > 0 ? (
+        <GlassSection
+          id="home-projects"
+          title="Active Projects"
+          icon={<IconFolder />}
+          viewAllTo="/projects"
+          className="home-section-projects"
+        >
+          <div className="project-card-grid">
+            {spotlightProjects.map((proj) => (
+              <ProjectCard
+                key={proj.id}
+                project={proj}
+                onTogglePin={(p) => void togglePin(p)}
+              />
+            ))}
+          </div>
+        </GlassSection>
+      ) : null,
+    whatToDoNext:
+      nextActions.length > 0 ? (
+        <GlassSection
+          id="home-next"
+          title="What to Do Next"
+          icon={<IconCheckCircle />}
+          viewAllTo="/projects"
+          className="home-section-next"
+        >
+          <ul className="home-next-list">
+            {nextActions.slice(0, 8).map((item) => (
+              <li key={item.projectId} className="home-next-row">
+                <Link
+                  to={`/projects/${encodeURIComponent(item.projectId)}`}
+                  className="home-next-link"
+                >
+                  <span className="home-next-check" aria-hidden="true" />
+                  <span className="home-next-body">
+                    <span className="home-next-title">{item.next_action}</span>
+                    <span className="home-next-project muted">
+                      {item.projectName}
+                    </span>
+                  </span>
+                  <span className="home-next-when muted">
+                    {formatShortDay(item.updated_at)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </GlassSection>
+      ) : null,
+    resumeLater:
+      resumeItems.length > 0 ? (
+        <GlassSection
+          id="home-resume"
+          title="Resume Later"
+          icon={<IconClock />}
+          viewAllTo="/resume"
+          className="home-section-resume"
+        >
+          <div className="resume-card-grid">
+            {resumeItems.map((item) => (
+              <ProjectCard
+                key={item.project.id}
+                project={item.project}
+                variant="resume"
+                meta={
+                  item.checkpoint_at || item.project.paused_at
+                    ? `Picked up ${formatRelativeTime(
+                        item.checkpoint_at ||
+                          item.project.paused_at ||
+                          item.project.updated_at,
+                      )}`
+                    : undefined
+                }
+              />
+            ))}
+          </div>
+        </GlassSection>
+      ) : null,
+    recentUpdates:
+      recentActivity.length > 0 ? (
+        <GlassSection
+          id="home-updates"
+          title="Recent Updates"
+          icon={<IconClock />}
+          viewAllTo="/search"
+          className="home-section-updates"
+        >
+          <ul className="home-update-list">
+            {recentActivity.map((e) => (
+              <RecentUpdateRow key={e.id} event={e} />
+            ))}
+          </ul>
+        </GlassSection>
+      ) : null,
+    recentNotes:
+      recentNotes.length > 0 ? (
+        <GlassSection
+          id="home-notes"
+          title="Recent Notes"
+          icon={<IconNotes />}
+          viewAllTo="/notes"
+          className="home-section-notes"
+        >
+          <ul className="home-notes-list">
+            {recentNotes.map((n) => {
+              const appearance = parseNoteAppearance(n.appearance);
+              const tones = noteAppearanceStyle(
+                appearance,
+                n.appearance_custom_color,
+              );
+              return (
+                <li key={n.id}>
+                  <Link
+                    to="/notes"
+                    className="home-note-row glass-panel accent-neon-surface"
+                    style={
+                      {
+                        "--note-soft": tones.soft,
+                        "--note-border": tones.border,
+                        "--note-surface": tones.surface,
+                      } as CSSProperties
+                    }
+                  >
+                    {n.cover_object_key ? (
+                      <img
+                        className="home-note-thumb"
+                        src={globalNoteCoverUrl(n.id, n.updated_at)}
+                        alt=""
+                      />
+                    ) : null}
+                    <span className="home-note-copy">
+                      <span className="home-note-title">
+                        {n.title.trim() || "(untitled)"}
+                      </span>
+                      <span className="home-note-body muted">
+                        {n.body.slice(0, 120)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </GlassSection>
+      ) : null,
+  };
 
   return (
     <>
@@ -286,6 +485,13 @@ export default function HomePage() {
               </p>
             </div>
             <div className="home-hero-aside">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setCustomizeOpen((v) => !v)}
+              >
+                Customize
+              </button>
               <Link to="/projects/new" className="btn btn-primary btn-glow home-new-project">
                 <IconPlus /> New Project
               </Link>
@@ -298,120 +504,71 @@ export default function HomePage() {
             </div>
           </header>
 
-          {pinnedProjects.length > 0 ? (
-            <GlassSection
-              id="home-pinned"
-              title="Pinned"
-              className="home-section-pinned"
-            >
-              <div className="project-card-grid">
-                {pinnedProjects.map((proj) => (
-                  <ProjectCard
-                    key={proj.id}
-                    project={proj}
-                    onTogglePin={(p) => void togglePin(p)}
-                  />
-                ))}
-              </div>
-            </GlassSection>
-          ) : null}
-
-          {spotlightProjects.length > 0 ? (
-            <GlassSection
-              id="home-projects"
-              title="Projects"
-              icon={<IconFolder />}
-              viewAllTo="/projects"
-              className="home-section-projects"
-            >
-              <div className="project-card-grid">
-                {spotlightProjects.map((proj) => (
-                  <ProjectCard key={proj.id} project={proj} onTogglePin={(p) => void togglePin(p)} />
-                ))}
-              </div>
-            </GlassSection>
-          ) : null}
-
-          <div className="home-split">
-            {nextActions.length > 0 ? (
-              <GlassSection
-                id="home-next"
-                title="What to do next"
-                icon={<IconCheckCircle />}
-                viewAllTo="/projects"
-                className="home-section-next"
-              >
-                <ul className="home-next-list">
-                  {nextActions.slice(0, 8).map((item) => (
-                    <li key={item.projectId} className="home-next-row">
-                      <Link
-                        to={`/projects/${encodeURIComponent(item.projectId)}`}
-                        className="home-next-link"
+          {customizeOpen ? (
+            <div className="home-customize glass-panel accent-neon-surface">
+              <h2 className="home-customize-title">Home widgets</h2>
+              <p className="muted" style={{ marginTop: 0 }}>
+                Show / hide and reorder. Saved on this device. No marketplace or
+                resize.
+              </p>
+              <ul className="home-customize-list">
+                {widgets.map((w, idx) => (
+                  <li key={w.id} className="home-customize-row">
+                    <label className="home-customize-label">
+                      <input
+                        type="checkbox"
+                        checked={w.visible}
+                        onChange={(e) => {
+                          const next = widgets.map((x) =>
+                            x.id === w.id
+                              ? { ...x, visible: e.target.checked }
+                              : x,
+                          );
+                          saveWidgets(next);
+                        }}
+                      />
+                      {HOME_WIDGET_LABELS[w.id]}
+                    </label>
+                    <div className="home-customize-move">
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        disabled={idx === 0}
+                        aria-label={`Move ${HOME_WIDGET_LABELS[w.id]} up`}
+                        onClick={() =>
+                          saveWidgets(moveHomeWidget(widgets, w.id, -1))
+                        }
                       >
-                        <span className="home-next-check" aria-hidden="true" />
-                        <span className="home-next-body">
-                          <span className="home-next-title">
-                            {item.next_action}
-                          </span>
-                          <span className="home-next-project muted">
-                            {item.projectName}
-                          </span>
-                        </span>
-                        <span className="home-next-when muted">
-                          {formatShortDay(item.updated_at)}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </GlassSection>
-            ) : null}
-
-            {recentActivity.length > 0 ? (
-              <GlassSection
-                id="home-updates"
-                title="Recent updates"
-                icon={<IconClock />}
-                viewAllTo="/search"
-                className="home-section-updates"
-              >
-                <ul className="home-update-list">
-                  {recentActivity.map((e) => (
-                    <RecentUpdateRow key={e.id} event={e} />
-                  ))}
-                </ul>
-              </GlassSection>
-            ) : null}
-          </div>
-
-          {resumeItems.length > 0 ? (
-            <GlassSection
-              id="home-resume"
-              title="Resume later"
-              icon={<IconClock />}
-              viewAllTo="/resume"
-              className="home-section-resume"
-            >
-              <div className="resume-card-grid">
-                {resumeItems.map((item) => (
-                  <ProjectCard
-                    key={item.project.id}
-                    project={item.project}
-                    variant="resume"
-                    meta={
-                      item.checkpoint_at || item.project.paused_at
-                        ? `Picked up ${formatRelativeTime(
-                            item.checkpoint_at ||
-                              item.project.paused_at ||
-                              item.project.updated_at,
-                          )}`
-                        : undefined
-                    }
-                  />
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        disabled={idx === widgets.length - 1}
+                        aria-label={`Move ${HOME_WIDGET_LABELS[w.id]} down`}
+                        onClick={() =>
+                          saveWidgets(moveHomeWidget(widgets, w.id, 1))
+                        }
+                      >
+                        ↓
+                      </button>
+                    </div>
+                  </li>
                 ))}
-              </div>
-            </GlassSection>
+              </ul>
+            </div>
           ) : null}
+
+          {widgets.map((w) =>
+            w.visible ? (
+              <div key={w.id} className="home-widget-slot">
+                {widgetBlocks[w.id]}
+              </div>
+            ) : null,
+          )}
+
+          {/* Keep split layout cue for next+updates when both visible consecutive */}
+          {!isVisible("whatToDoNext") && !isVisible("recentUpdates") ? null : null}
         </div>
       ) : null}
     </>

@@ -13,7 +13,7 @@ import type {
 } from "./validation";
 import { serializeProjectExchange } from "./projectExchange";
 
-export const BACKUP_SCHEMA_VERSION = "1.3.0";
+export const BACKUP_SCHEMA_VERSION = "1.4.0";
 
 export type BackupPayload = {
   schemaVersion: string;

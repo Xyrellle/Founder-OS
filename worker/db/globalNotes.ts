@@ -1,4 +1,8 @@
-import { parseNoteAppearance } from "../../src/lib/noteAppearance";
+import {
+  normalizeNoteHex,
+  parseNoteAppearance,
+} from "../../src/lib/noteAppearance";
+import { trashExpiresFromDeletedAt } from "../../src/lib/trash";
 import type {
   CreateGlobalNoteParsed,
   GlobalNoteDTO,
@@ -19,8 +23,11 @@ export type GlobalNoteRow = {
   project_id: string | null;
   cover_object_key: string | null;
   appearance: string | null;
+  appearance_custom_color: string | null;
   created_at: string;
   updated_at: string;
+  deleted_at: string | null;
+  trash_expires_at: string | null;
 };
 
 export function rowToGlobalNote(
@@ -38,9 +45,12 @@ export function rowToGlobalNote(
     project_id: row.project_id ?? null,
     cover_object_key: row.cover_object_key ?? null,
     appearance: parseNoteAppearance(row.appearance),
+    appearance_custom_color: row.appearance_custom_color ?? null,
     labels,
     created_at: row.created_at,
     updated_at: row.updated_at,
+    deleted_at: row.deleted_at ?? null,
+    trash_expires_at: row.trash_expires_at ?? null,
   };
 }
 
@@ -49,19 +59,30 @@ export async function listGlobalNotes(
   opts?: {
     includeArchived?: boolean;
     archivedOnly?: boolean;
+    includeDeleted?: boolean;
+    deletedOnly?: boolean;
     limit?: number;
     labelId?: string | null;
   },
 ): Promise<GlobalNoteDTO[]> {
   const archivedOnly = opts?.archivedOnly ?? false;
   const includeArchived = opts?.includeArchived ?? false;
+  const deletedOnly = opts?.deletedOnly ?? false;
+  const includeDeleted = opts?.includeDeleted ?? false;
   const limit = Math.min(Math.max(opts?.limit ?? 200, 1), 500);
   const labelId = opts?.labelId ?? null;
 
   const whereParts: string[] = [];
   const binds: unknown[] = [];
-  if (archivedOnly) whereParts.push("n.archived = 1");
-  else if (!includeArchived) whereParts.push("n.archived = 0");
+  if (deletedOnly) {
+    whereParts.push("n.deleted_at IS NOT NULL");
+  } else if (!includeDeleted) {
+    whereParts.push("n.deleted_at IS NULL");
+  }
+  if (!deletedOnly) {
+    if (archivedOnly) whereParts.push("n.archived = 1");
+    else if (!includeArchived) whereParts.push("n.archived = 0");
+  }
   if (labelId) {
     whereParts.push(
       `EXISTS (
@@ -72,9 +93,11 @@ export async function listGlobalNotes(
     binds.push(labelId);
   }
   const where = whereParts.length ? ` WHERE ${whereParts.join(" AND ")}` : "";
-  const order = archivedOnly
-    ? "ORDER BY n.updated_at DESC"
-    : "ORDER BY n.pinned DESC, n.updated_at DESC";
+  const order = deletedOnly
+    ? "ORDER BY n.deleted_at DESC"
+    : archivedOnly
+      ? "ORDER BY n.updated_at DESC"
+      : "ORDER BY n.pinned DESC, n.updated_at DESC";
 
   const { results } = await db
     .prepare(
@@ -113,12 +136,17 @@ export async function createGlobalNote(
   const id = generateId();
   const ts = nowIso();
   const appearance = parseNoteAppearance(input.appearance);
+  const custom =
+    appearance === "custom"
+      ? normalizeNoteHex(input.appearance_custom_color ?? null)
+      : null;
   await db
     .prepare(
       `INSERT INTO global_notes (
         id, title, body, tag, kind, pinned, archived, project_id,
-        cover_object_key, appearance, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, NULL, ?, ?, ?)`,
+        cover_object_key, appearance, appearance_custom_color,
+        created_at, updated_at, deleted_at, trash_expires_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, NULL, ?, ?, ?, ?, NULL, NULL)`,
     )
     .bind(
       id,
@@ -129,6 +157,7 @@ export async function createGlobalNote(
       input.pinned ? 1 : 0,
       input.project_id,
       appearance,
+      custom,
       ts,
       ts,
     )
@@ -170,6 +199,13 @@ export async function updateGlobalNote(
     input.appearance !== undefined
       ? parseNoteAppearance(input.appearance)
       : parseNoteAppearance(existing.appearance);
+  let appearance_custom_color = existing.appearance_custom_color;
+  if (input.appearance_custom_color !== undefined) {
+    appearance_custom_color = normalizeNoteHex(input.appearance_custom_color);
+  }
+  if (appearance !== "custom") {
+    appearance_custom_color = null;
+  }
   const cover_object_key =
     input.cover_object_key !== undefined
       ? input.cover_object_key
@@ -179,7 +215,8 @@ export async function updateGlobalNote(
     .prepare(
       `UPDATE global_notes SET
         title = ?, body = ?, tag = ?, kind = ?, pinned = ?, archived = ?,
-        project_id = ?, cover_object_key = ?, appearance = ?, updated_at = ?
+        project_id = ?, cover_object_key = ?, appearance = ?,
+        appearance_custom_color = ?, updated_at = ?
        WHERE id = ?`,
     )
     .bind(
@@ -192,6 +229,7 @@ export async function updateGlobalNote(
       project_id,
       cover_object_key,
       appearance,
+      appearance_custom_color,
       ts,
       id,
     )
@@ -203,6 +241,44 @@ export async function updateGlobalNote(
   return getGlobalNote(db, id);
 }
 
+/** Soft-delete — does not remove R2 cover. */
+export async function softDeleteGlobalNote(
+  db: D1Database,
+  id: string,
+): Promise<GlobalNoteDTO | null> {
+  const existing = await getGlobalNote(db, id);
+  if (!existing) return null;
+  if (existing.deleted_at) return existing;
+  const ts = nowIso();
+  const expires = trashExpiresFromDeletedAt(ts);
+  await db
+    .prepare(
+      `UPDATE global_notes SET deleted_at = ?, trash_expires_at = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .bind(ts, expires, ts, id)
+    .run();
+  return getGlobalNote(db, id);
+}
+
+export async function restoreGlobalNote(
+  db: D1Database,
+  id: string,
+): Promise<GlobalNoteDTO | null> {
+  const existing = await getGlobalNote(db, id);
+  if (!existing) return null;
+  const ts = nowIso();
+  await db
+    .prepare(
+      `UPDATE global_notes SET deleted_at = NULL, trash_expires_at = NULL, updated_at = ?
+       WHERE id = ?`,
+    )
+    .bind(ts, id)
+    .run();
+  return getGlobalNote(db, id);
+}
+
+/** Hard delete — caller may delete R2 separately. */
 export async function deleteGlobalNote(
   db: D1Database,
   id: string,
@@ -233,4 +309,22 @@ export async function setGlobalNoteCoverKey(
     .bind(key, ts, id)
     .run();
   return getGlobalNote(db, id);
+}
+
+/** Lazy purge of expired soft-deleted notes (R2 left to caller). */
+export async function listExpiredDeletedNotes(
+  db: D1Database,
+  nowIsoTs = nowIso(),
+): Promise<GlobalNoteDTO[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM global_notes
+       WHERE deleted_at IS NOT NULL
+         AND trash_expires_at IS NOT NULL
+         AND trash_expires_at <= ?
+       LIMIT 50`,
+    )
+    .bind(nowIsoTs)
+    .all<GlobalNoteRow>();
+  return (results ?? []).map((r) => rowToGlobalNote(r));
 }

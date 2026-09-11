@@ -7,6 +7,7 @@ import type {
 } from "../../src/lib/validation";
 import type { TaskStatus } from "../../src/lib/constants";
 import { getProject } from "./projects";
+import { trashExpiresFromDeletedAt } from "../../src/lib/trash";
 import { generateId, nowIso } from "./ids";
 
 export type TaskRow = {
@@ -17,6 +18,8 @@ export type TaskRow = {
   position: number;
   created_at: string;
   completed_at: string | null;
+  deleted_at: string | null;
+  trash_expires_at: string | null;
 };
 
 export function rowToTask(row: TaskRow): TaskDTO {
@@ -28,6 +31,8 @@ export function rowToTask(row: TaskRow): TaskDTO {
     position: row.position,
     created_at: row.created_at,
     completed_at: row.completed_at,
+    deleted_at: row.deleted_at ?? null,
+    trash_expires_at: row.trash_expires_at ?? null,
   };
 }
 
@@ -38,7 +43,7 @@ export async function listTasks(
   const { results } = await db
     .prepare(
       `SELECT * FROM tasks
-       WHERE project_id = ?
+       WHERE project_id = ? AND deleted_at IS NULL
        ORDER BY
          CASE status WHEN 'OPEN' THEN 0 ELSE 1 END,
          position ASC,
@@ -192,11 +197,11 @@ export async function countOpenTasks(
     ? ""
     : ` AND EXISTS (
          SELECT 1 FROM projects p
-         WHERE p.id = tasks.project_id AND ${sqlExcludeArchivedProjects("p")}
+         WHERE p.id = tasks.project_id AND p.deleted_at IS NULL AND ${sqlExcludeArchivedProjects("p")}
        )`;
   const row = await db
     .prepare(
-      `SELECT COUNT(*) AS n FROM tasks WHERE status = 'OPEN'${archiveClause}`,
+      `SELECT COUNT(*) AS n FROM tasks WHERE status = 'OPEN' AND deleted_at IS NULL${archiveClause}`,
     )
     .first<{ n: number }>();
   return Number(row?.n ?? 0);
@@ -212,13 +217,13 @@ export async function countOpenTasksByProject(
     ? ""
     : ` AND EXISTS (
          SELECT 1 FROM projects p
-         WHERE p.id = tasks.project_id AND ${sqlExcludeArchivedProjects("p")}
+         WHERE p.id = tasks.project_id AND p.deleted_at IS NULL AND ${sqlExcludeArchivedProjects("p")}
        )`;
   const { results } = await db
     .prepare(
       `SELECT project_id, COUNT(*) AS n
        FROM tasks
-       WHERE status = 'OPEN'${archiveClause}
+       WHERE status = 'OPEN' AND deleted_at IS NULL${archiveClause}
        GROUP BY project_id`,
     )
     .all<{ project_id: string; n: number }>();
@@ -248,7 +253,7 @@ export async function listOpenTasksAcrossProjects(
       `SELECT t.*, p.name AS project_name
        FROM tasks t
        JOIN projects p ON p.id = t.project_id
-       WHERE t.status = 'OPEN'${archiveClause}
+       WHERE t.status = 'OPEN' AND t.deleted_at IS NULL AND p.deleted_at IS NULL${archiveClause}
        ORDER BY t.created_at DESC
        LIMIT ?`,
     )
@@ -277,7 +282,7 @@ export async function listTasksAcrossProjects(
         `SELECT t.*, p.name AS project_name
          FROM tasks t
          JOIN projects p ON p.id = t.project_id
-         WHERE t.status = ?${archiveClause}
+         WHERE t.status = ? AND t.deleted_at IS NULL AND p.deleted_at IS NULL${archiveClause}
          ORDER BY
            CASE t.status WHEN 'OPEN' THEN 0 ELSE 1 END,
            t.created_at DESC
@@ -291,8 +296,8 @@ export async function listTasksAcrossProjects(
     }));
   }
   const where = includeArchive
-    ? ""
-    : ` WHERE ${sqlExcludeArchivedProjects("p")}`;
+    ? ` WHERE t.deleted_at IS NULL AND p.deleted_at IS NULL`
+    : ` WHERE t.deleted_at IS NULL AND p.deleted_at IS NULL AND ${sqlExcludeArchivedProjects("p")}`;
   const { results } = await db
     .prepare(
       `SELECT t.*, p.name AS project_name
@@ -311,4 +316,68 @@ export async function listTasksAcrossProjects(
     ...rowToTask(row),
     project_name: row.project_name,
   }));
+}
+
+export async function softDeleteTask(
+  db: D1Database,
+  projectId: string,
+  id: string,
+): Promise<TaskDTO | null> {
+  const existing = await db
+    .prepare(`SELECT * FROM tasks WHERE id = ? AND project_id = ?`)
+    .bind(id, projectId)
+    .first<TaskRow>();
+  if (!existing) return null;
+  const ts = nowIso();
+  const expires = trashExpiresFromDeletedAt(ts);
+  await db
+    .prepare(
+      `UPDATE tasks SET deleted_at = ?, trash_expires_at = ? WHERE id = ? AND project_id = ?`,
+    )
+    .bind(ts, expires, id, projectId)
+    .run();
+  const row = await db
+    .prepare(`SELECT * FROM tasks WHERE id = ? AND project_id = ?`)
+    .bind(id, projectId)
+    .first<TaskRow>();
+  return row ? rowToTask(row) : null;
+}
+
+export async function restoreTask(
+  db: D1Database,
+  projectId: string,
+  id: string,
+): Promise<TaskDTO | null> {
+  await db
+    .prepare(
+      `UPDATE tasks SET deleted_at = NULL, trash_expires_at = NULL WHERE id = ? AND project_id = ?`,
+    )
+    .bind(id, projectId)
+    .run();
+  const row = await db
+    .prepare(`SELECT * FROM tasks WHERE id = ? AND project_id = ?`)
+    .bind(id, projectId)
+    .first<TaskRow>();
+  return row ? rowToTask(row) : null;
+}
+
+export async function hardDeleteTask(
+  db: D1Database,
+  projectId: string,
+  id: string,
+): Promise<boolean> {
+  const res = await db
+    .prepare(`DELETE FROM tasks WHERE id = ? AND project_id = ?`)
+    .bind(id, projectId)
+    .run();
+  return (res.meta?.changes ?? 0) > 0;
+}
+
+export async function listDeletedTasks(db: D1Database): Promise<TaskDTO[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM tasks WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT 200`,
+    )
+    .all<TaskRow>();
+  return (results ?? []).map(rowToTask);
 }

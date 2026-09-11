@@ -28,6 +28,7 @@ describe("note appearance metadata", () => {
       "cyan",
       "green",
       "stone",
+      "custom",
     ]);
     expect(NOTE_APPEARANCES.default.label).toBe("Default");
     expect(Object.values(NOTE_APPEARANCES).map((a) => a.label).join("|")).not.toMatch(
@@ -105,5 +106,41 @@ describe("neon edge preference", () => {
     expect(parseNeonEdgePreference("off")).toBe("off");
     expect(parseNeonEdgePreference("weird")).toBe("on");
     expect(NEON_EDGE_STORAGE_KEY).toBe("founder-os-neon-edge");
+  });
+});
+
+
+describe("note custom hex + trash helpers", () => {
+  it("validates and normalizes hex", async () => {
+    const { isValidNoteHex, normalizeNoteHex, customNoteTones } = await import(
+      "../src/lib/noteAppearance"
+    );
+    expect(isValidNoteHex("#aabbcc")).toBe(true);
+    expect(isValidNoteHex("#gg0000")).toBe(false);
+    expect(normalizeNoteHex("#AABBCC")).toBe("#aabbcc");
+    expect(customNoteTones("#ff0000").border).toContain("255");
+  });
+
+  it("computes trash expiry", async () => {
+    const { trashExpiresFromDeletedAt, isTrashExpired, TRASH_RETENTION_DAYS } =
+      await import("../src/lib/trash");
+    expect(TRASH_RETENTION_DAYS).toBe(30);
+    const deleted = "2026-01-01T00:00:00.000Z";
+    const exp = trashExpiresFromDeletedAt(deleted);
+    expect(exp.startsWith("2026-01-31")).toBe(true);
+    expect(isTrashExpired(deleted, exp, new Date("2026-02-01T00:00:00.000Z"))).toBe(
+      true,
+    );
+  });
+
+  it("parses home widgets", async () => {
+    const { parseHomeWidgets, HOME_WIDGET_IDS } = await import(
+      "../src/lib/homeWidgets"
+    );
+    const parsed = parseHomeWidgets(
+      JSON.stringify([{ id: "recentNotes", visible: false }]),
+    );
+    expect(parsed).toHaveLength(HOME_WIDGET_IDS.length);
+    expect(parsed.find((w) => w.id === "recentNotes")?.visible).toBe(false);
   });
 });

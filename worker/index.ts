@@ -27,6 +27,7 @@ import {
   handleInbox,
   handleNoteLabels,
 } from "./routes/productivity";
+import { handleTrash } from "./routes/trash";
 import type { TaskStatus } from "../src/lib/constants";
 import { updateFounderProfileSchema } from "../src/lib/validation";
 import { methodNotAllowed, readJson, validationError } from "./routes/http";
@@ -79,6 +80,10 @@ export default {
 
     if (parts[0] === "inbox") {
       return handleInbox(request, env, parts);
+    }
+
+    if (parts[0] === "trash") {
+      return handleTrash(request, env, parts);
     }
 
     if (

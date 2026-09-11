@@ -1280,7 +1280,7 @@ textarea {
   align-items: flex-start;
   justify-content: center;
   padding: var(--space-6) var(--space-4);
-  z-index: 50;
+  z-index: var(--z-modal, 50);
   overflow: auto;
 }
 
@@ -6969,7 +6969,7 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 9998;
+  z-index: var(--z-trail, 9998);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7856,7 +7856,7 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
 .keep-note-editor-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1100;
+  z-index: var(--z-note-editor, 1100);
   background: rgba(4, 8, 6, 0.62);
   display: grid;
   place-items: center;
@@ -8011,5 +8011,189 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
     padding: 0;
     justify-content: center;
     border-radius: 999px;
+  }
+}
+
+
+/* Cropper above note editor */
+.media-crop-backdrop {
+  z-index: var(--z-cropper, 1200) !important;
+}
+
+.keep-note-editor-backdrop.is-cropper-open .keep-note-editor.is-inert {
+  pointer-events: none;
+  user-select: none;
+}
+
+.keep-note-custom-color {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.45rem;
+}
+
+.keep-note-custom-color input[type="color"] {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.keep-note-custom-color input[type="text"] {
+  flex: 1;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text);
+}
+
+.keep-note-appearance-opt[data-note-appearance="custom"] .keep-note-appearance-swatch {
+  background: conic-gradient(from 90deg, #f87171, #fbbf24, #34d399, #60a5fa, #c084fc, #f87171);
+}
+
+.note-assist-backdrop,
+.shortcut-center-backdrop {
+  z-index: var(--z-command, 1300);
+}
+
+.note-assist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.note-assist-preview-body {
+  white-space: pre-wrap;
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  max-height: 240px;
+  overflow: auto;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.shortcut-center-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.shortcut-center-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.shortcut-kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.home-customize {
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+  border-radius: 16px;
+}
+
+.home-customize-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.home-customize-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.home-customize-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.home-customize-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.home-notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.home-note-row {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid var(--note-border, var(--border));
+  background: var(--note-surface, var(--surface-1));
+}
+
+.home-note-thumb {
+  width: 56px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.home-note-title {
+  display: block;
+  font-weight: 600;
+}
+
+.home-note-body {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.resource-glyph {
+  margin-right: 0.15rem;
+}
+
+.command-palette-backdrop {
+  z-index: var(--z-command, 1300);
+}
+
+.notes-toast,
+.exchange-toast {
+  z-index: var(--z-toast, 1400);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keep-note-editor-backdrop,
+  .keep-note-editor {
+    transition: opacity 0.08s linear !important;
   }
 }

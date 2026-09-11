@@ -90,6 +90,8 @@ export type ProjectDTO = {
   icon_object_key: string | null;
   pinned: boolean;
   cover_object_key: string | null;
+  deleted_at: string | null;
+  trash_expires_at: string | null;
 };
 
 export const createDecisionSchema = z.object({
@@ -267,6 +269,8 @@ export type TaskDTO = {
   position: number;
   created_at: string;
   completed_at: string | null;
+  deleted_at: string | null;
+  trash_expires_at: string | null;
 };
 
 /* —— Founder profile (single private row) —— */
@@ -337,7 +341,17 @@ const noteAppearanceSchema = z.enum([
   "cyan",
   "green",
   "stone",
+  "custom",
 ]);
+
+const noteCustomHexSchema = z
+  .union([z.string().trim().regex(/^#[0-9a-fA-F]{6}$/), z.literal(""), z.null()])
+  .optional()
+  .transform((v) => {
+    if (v === undefined) return undefined;
+    if (v === "" || v === null) return null;
+    return `#${v.slice(1).toLowerCase()}`;
+  });
 
 export const createGlobalNoteSchema = z.object({
   title: z.string().trim().max(300).optional().default(""),
@@ -347,6 +361,7 @@ export const createGlobalNoteSchema = z.object({
   pinned: z.boolean().optional().default(false),
   project_id: optionalProjectId,
   appearance: noteAppearanceSchema.optional().default("default"),
+  appearance_custom_color: noteCustomHexSchema,
   label_ids: z.array(z.string().uuid()).max(40).optional().default([]),
 });
 
@@ -370,6 +385,7 @@ export const updateGlobalNoteSchema = z
         v === undefined ? undefined : v === "" || v === null ? null : v,
       ),
     appearance: noteAppearanceSchema.optional(),
+    appearance_custom_color: noteCustomHexSchema,
     label_ids: z.array(z.string().uuid()).max(40).optional(),
     cover_object_key: z
       .union([z.string().min(1).max(500), z.literal(""), z.null()])
@@ -402,9 +418,12 @@ export type GlobalNoteDTO = {
   project_id: string | null;
   cover_object_key: string | null;
   appearance: string;
+  appearance_custom_color: string | null;
   labels: NoteLabelDTO[];
   created_at: string;
   updated_at: string;
+  deleted_at: string | null;
+  trash_expires_at: string | null;
 };
 
 export const createNoteLabelSchema = z.object({

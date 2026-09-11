@@ -3,6 +3,7 @@ import {
   filterOutArchived,
   sqlExcludeArchivedProjects,
 } from "../../src/lib/archive";
+import { trashExpiresFromDeletedAt } from "../../src/lib/trash";
 import type {
   CreateProjectInput,
   ProjectDTO,
@@ -28,6 +29,8 @@ export type ProjectRow = {
   icon_object_key: string | null;
   pinned: number;
   cover_object_key: string | null;
+  deleted_at: string | null;
+  trash_expires_at: string | null;
 };
 
 export function rowToProject(row: ProjectRow): ProjectDTO {
@@ -50,6 +53,8 @@ export function rowToProject(row: ProjectRow): ProjectDTO {
     icon_object_key: row.icon_object_key ?? null,
     pinned: (row.pinned ?? 0) === 1,
     cover_object_key: row.cover_object_key ?? null,
+    deleted_at: row.deleted_at ?? null,
+    trash_expires_at: row.trash_expires_at ?? null,
   };
 }
 
@@ -92,9 +97,13 @@ export async function listProjects(
   opts?: { includeArchive?: boolean },
 ): Promise<ProjectDTO[]> {
   const includeArchive = opts?.includeArchive ?? false;
-  const where = includeArchive
+  const archiveClause = includeArchive
     ? ""
-    : ` WHERE ${sqlExcludeArchivedProjects("projects")}`;
+    : sqlExcludeArchivedProjects("projects");
+  const softClause = "(projects.deleted_at IS NULL)";
+  const where = archiveClause
+    ? ` WHERE ${softClause} AND ${archiveClause}`
+    : ` WHERE ${softClause}`;
   const { results } = await db
     .prepare(
       `SELECT * FROM projects${where}
@@ -320,3 +329,66 @@ export async function reopenProject(
   return project;
 }
 
+
+/** Soft-delete project — Archive (CLOSED) ≠ Trash. Does not delete R2. */
+export async function softDeleteProject(
+  db: D1Database,
+  id: string,
+): Promise<ProjectDTO | null> {
+  const existing = await getProject(db, id);
+  if (!existing) {
+    const row = await db
+      .prepare(`SELECT * FROM projects WHERE id = ?`)
+      .bind(id)
+      .first<ProjectRow>();
+    if (!row) return null;
+  }
+  const ts = nowIso();
+  const expires = trashExpiresFromDeletedAt(ts);
+  await db
+    .prepare(
+      `UPDATE projects SET deleted_at = ?, trash_expires_at = ?, updated_at = ? WHERE id = ?`,
+    )
+    .bind(ts, expires, ts, id)
+    .run();
+  const row = await db
+    .prepare(`SELECT * FROM projects WHERE id = ?`)
+    .bind(id)
+    .first<ProjectRow>();
+  return row ? rowToProject(row) : null;
+}
+
+export async function restoreProject(
+  db: D1Database,
+  id: string,
+): Promise<ProjectDTO | null> {
+  const ts = nowIso();
+  await db
+    .prepare(
+      `UPDATE projects SET deleted_at = NULL, trash_expires_at = NULL, updated_at = ? WHERE id = ?`,
+    )
+    .bind(ts, id)
+    .run();
+  const row = await db
+    .prepare(`SELECT * FROM projects WHERE id = ?`)
+    .bind(id)
+    .first<ProjectRow>();
+  return row ? rowToProject(row) : null;
+}
+
+export async function hardDeleteProject(
+  db: D1Database,
+  id: string,
+): Promise<boolean> {
+  const res = await db.prepare(`DELETE FROM projects WHERE id = ?`).bind(id).run();
+  return (res.meta?.changes ?? 0) > 0;
+}
+
+export async function listDeletedProjects(db: D1Database): Promise<ProjectDTO[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM projects WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT 200`,
+    )
+    .all<ProjectRow>();
+  return (results ?? []).map(rowToProject);
+}
