@@ -135,7 +135,7 @@ describe("backup includes founderProfile", () => {
       activityEvents: [],
     });
     expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
-    expect(backup.schemaVersion).toBe("1.2.0");
+    expect(backup.schemaVersion).toBe("1.3.0");
     expect(backup.founderProfile.display_name).toBe("Glyn Ramirez");
     expect(backup.founderProfile.id).toBe("founder");
     expect(Object.keys(backup).sort()).toEqual(
@@ -147,6 +147,7 @@ describe("backup includes founderProfile", () => {
         "founderProfile",
         "globalNotes",
         "inboxItems",
+        "noteLabels",
         "notes",
         "projectLinks",
         "projects",
