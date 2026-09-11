@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import CloseModal from "../components/CloseModal";
+import ImportProjectModal from "../components/ImportProjectModal";
 import LinksPanel from "../components/LinksPanel";
 import NotesPanel from "../components/NotesPanel";
 import PauseModal from "../components/PauseModal";
@@ -16,7 +17,9 @@ import ProjectIcon from "../components/ProjectIcon";
 import {
   IconArrowLeft,
   IconCheckCircle,
+  IconCopy,
   IconDownload,
+  IconImport,
   IconMore,
   IconPause,
   IconPencil,
@@ -30,6 +33,8 @@ import {
   fetchCheckpoints,
   fetchLinks,
   fetchNotes,
+  fetchProjectMarkdown,
+  fetchTasks,
   pauseProject,
   fetchProject,
   reopenProject,
@@ -55,6 +60,7 @@ import type {
   ProjectLinkDTO,
   ReopenProjectInput,
   ResumeProjectInput,
+  TaskDTO,
 } from "../lib/validation";
 
 const TABS = ["Overview", "Tasks", "Updates"] as const;
@@ -98,6 +104,9 @@ export default function ProjectPage() {
   const [closeOpen, setCloseOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
+  const [copyToast, setCopyToast] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [tasks, setTasks] = useState<TaskDTO[]>([]);
   const [postCloseBanner, setPostCloseBanner] = useState(false);
   const [tasksRefreshKey, setTasksRefreshKey] = useState(0);
   const { aiPref, openAssist } = useAiAssist();
@@ -136,6 +145,7 @@ export default function ProjectPage() {
     setLatestCheckpoint(null);
     setLinks([]);
     setNotes([]);
+    setTasks([]);
     setEditing(false);
     setShowDetails(false);
     setShowAllNotes(false);
@@ -145,12 +155,13 @@ export default function ProjectPage() {
       .then(async (data) => {
         if (cancelled) return;
         setProject(data);
-        const [activityResult, checkpointResult, linksResult, notesResult] =
+        const [activityResult, checkpointResult, linksResult, notesResult, tasksResult] =
           await Promise.allSettled([
             fetchActivity({ projectId: id, limit: UPDATES_ACTIVITY_LIMIT }),
             fetchCheckpoints(id),
             fetchLinks(id),
             fetchNotes(id),
+            fetchTasks(id),
           ]);
         if (cancelled) return;
         if (activityResult.status === "fulfilled") {
@@ -164,6 +175,9 @@ export default function ProjectPage() {
         }
         if (notesResult.status === "fulfilled") {
           setNotes(notesResult.value);
+        }
+        if (tasksResult.status === "fulfilled") {
+          setTasks(tasksResult.value);
         }
       })
       .catch((err: unknown) => {
@@ -271,6 +285,39 @@ export default function ProjectPage() {
     } finally {
       setExportBusy(false);
     }
+  }
+
+  async function handleCopyForAi() {
+    if (!id) return;
+    setExportBusy(true);
+    try {
+      const { markdown } = await fetchProjectMarkdown(id);
+      await navigator.clipboard.writeText(markdown);
+      setCopyToast(true);
+      window.setTimeout(() => setCopyToast(false), 2200);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Copy failed");
+    } finally {
+      setExportBusy(false);
+    }
+  }
+
+  async function refreshExchangeData() {
+    if (!id) return;
+    const [proj, t, n, l, a] = await Promise.all([
+      fetchProject(id),
+      fetchTasks(id),
+      fetchNotes(id),
+      fetchLinks(id),
+      fetchActivity({ projectId: id, limit: UPDATES_ACTIVITY_LIMIT }),
+    ]);
+    setProject(proj);
+    setTasks(t);
+    setNotes(n);
+    setLinks(l);
+    setActivity(a);
+    setTasksRefreshKey((k) => k + 1);
+    setSavedAt(new Date().toLocaleTimeString());
   }
 
   if (error && !project) {
@@ -420,10 +467,21 @@ export default function ProjectPage() {
           </div>
           <div className="project-actions-secondary">
             <IconActionButton
-              label="Export as Markdown"
+              label="Copy for AI"
+              icon={<IconCopy />}
+              disabled={exportBusy}
+              onClick={() => void handleCopyForAi()}
+            />
+            <IconActionButton
+              label="Download Markdown"
               icon={<IconDownload />}
               disabled={exportBusy}
               onClick={() => void handleMarkdownExport()}
+            />
+            <IconActionButton
+              label="Import Project Update"
+              icon={<IconImport />}
+              onClick={() => setImportOpen(true)}
             />
             <IconActionButton
               label="Back to Projects"
@@ -459,9 +517,24 @@ export default function ProjectPage() {
                 type="button"
                 className="btn"
                 disabled={exportBusy}
+                onClick={() => void handleCopyForAi()}
+              >
+                Copy for AI
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={exportBusy}
                 onClick={() => void handleMarkdownExport()}
               >
-                {exportBusy ? "Exporting…" : "Export as Markdown"}
+                {exportBusy ? "Exporting…" : "Download Markdown"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setImportOpen(true)}
+              >
+                Import Project Update
               </button>
               <button
                 type="button"
@@ -756,6 +829,22 @@ export default function ProjectPage() {
         ) : null}
         {tab === "Updates" ? <ProjectUpdatesPanel events={activity} /> : null}
       </div>
+
+      {copyToast ? (
+        <div className="exchange-toast" role="status">
+          Project copied
+        </div>
+      ) : null}
+
+      <ImportProjectModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        currentProject={project}
+        tasks={tasks}
+        notes={notes}
+        links={links}
+        onApplied={() => refreshExchangeData()}
+      />
 
       <PauseModal
         open={pauseOpen}

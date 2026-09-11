@@ -301,6 +301,8 @@ export type FounderProfileDTO = {
   role_title: string;
   short_bio: string;
   avatar_object_key: string | null;
+  /** Private R2 key for custom app background (null = official theme bg). */
+  background_object_key: string | null;
   created_at: string;
   updated_at: string;
 };

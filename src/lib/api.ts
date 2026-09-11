@@ -422,23 +422,32 @@ export async function downloadBackup(): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
+export async function fetchProjectMarkdown(projectId: string): Promise<{
+  markdown: string;
+  filename: string;
+}> {
+  const res = await fetch(projectPath(projectId, "export.md"));
+  if (!res.ok) {
+    await parseJson(res);
+    return { markdown: "", filename: "project-founder-os.md" };
+  }
+  const markdown = await res.text();
+  const disposition = res.headers.get("Content-Disposition") ?? "";
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename = match?.[1] ?? "project-founder-os.md";
+  return { markdown, filename };
+}
+
 export async function downloadProjectMarkdown(
   projectId: string,
   fallbackName = "project",
 ): Promise<void> {
-  const res = await fetch(projectPath(projectId, "export.md"));
-  if (!res.ok) {
-    await parseJson(res);
-    return;
-  }
-  const blob = await res.blob();
-  const disposition = res.headers.get("Content-Disposition") ?? "";
-  const match = /filename="([^"]+)"/.exec(disposition);
-  const filename = match?.[1] ?? `${fallbackName}.md`;
+  const { markdown, filename } = await fetchProjectMarkdown(projectId);
+  const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename;
+  a.download = filename || `${fallbackName}-founder-os.md`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -509,4 +518,24 @@ export async function deleteProjectIcon(projectId: string): Promise<ProjectDTO> 
   );
   const data = await parseJson<{ project: ProjectDTO }>(res);
   return data.project;
+}
+
+export async function uploadProfileBackground(blob: Blob): Promise<FounderProfileDTO> {
+  const form = new FormData();
+  const type = blob.type || "image/webp";
+  const ext =
+    type === "image/png" ? "png" : type === "image/jpeg" ? "jpg" : "webp";
+  form.append("file", blob, `background.${ext}`);
+  const res = await fetch("/api/media/profile-background", {
+    method: "PUT",
+    body: form,
+  });
+  const data = await parseJson<{ profile: FounderProfileDTO }>(res);
+  return data.profile;
+}
+
+export async function deleteProfileBackground(): Promise<FounderProfileDTO> {
+  const res = await fetch("/api/media/profile-background", { method: "DELETE" });
+  const data = await parseJson<{ profile: FounderProfileDTO }>(res);
+  return data.profile;
 }

@@ -7,6 +7,7 @@ import { getProject } from "../db/projects";
 import {
   deleteObjectGraceful,
   newAvatarKey,
+  newBackgroundKey,
   newProjectIconKey,
   parseImageUpload,
   requireMediaBucket,
@@ -195,5 +196,92 @@ export async function handleProjectIcon(
   if (request.method === "GET") return getProjectIcon(env, projectId);
   if (request.method === "PUT") return putProjectIcon(request, env, projectId);
   if (request.method === "DELETE") return deleteProjectIcon(env, projectId);
+  return methodNotAllowed();
+}
+
+async function putProfileBackground(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  const bucket = requireMediaBucket(env);
+  if (bucket instanceof Response) return bucket;
+
+  const parsed = await parseImageUpload(request);
+  if (parsed instanceof Response) return parsed;
+
+  const profile = await getFounderProfile(env.DB);
+  const oldKey = profile.background_object_key;
+  const key = newBackgroundKey(parsed.ext);
+  const ts = nowIso();
+
+  await bucket.put(key, parsed.bytes, {
+    httpMetadata: { contentType: parsed.contentType },
+  });
+
+  try {
+    await env.DB.prepare(
+      `UPDATE founder_profile
+       SET background_object_key = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+      .bind(key, ts, FOUNDER_PROFILE_ID)
+      .run();
+  } catch (err) {
+    await deleteObjectGraceful(bucket, key);
+    throw err;
+  }
+
+  if (oldKey && oldKey !== key) {
+    await deleteObjectGraceful(bucket, oldKey);
+  }
+
+  const next = await getFounderProfile(env.DB);
+  return Response.json({ profile: next, object_key: key });
+}
+
+async function getProfileBackground(env: Env): Promise<Response> {
+  const bucket = requireMediaBucket(env);
+  if (bucket instanceof Response) return bucket;
+
+  const row = await env.DB.prepare(
+    `SELECT background_object_key FROM founder_profile WHERE id = ?`,
+  )
+    .bind(FOUNDER_PROFILE_ID)
+    .first<{ background_object_key: string | null }>();
+
+  const key = row?.background_object_key;
+  if (!key) return notFound("Background");
+  return streamR2Object(bucket, key);
+}
+
+async function deleteProfileBackground(env: Env): Promise<Response> {
+  const bucket = requireMediaBucket(env);
+  if (bucket instanceof Response) return bucket;
+
+  const profile = await getFounderProfile(env.DB);
+  const oldKey = profile.background_object_key;
+  const ts = nowIso();
+
+  await env.DB.prepare(
+    `UPDATE founder_profile
+     SET background_object_key = NULL, updated_at = ?
+     WHERE id = ?`,
+  )
+    .bind(ts, FOUNDER_PROFILE_ID)
+    .run();
+
+  await deleteObjectGraceful(bucket, oldKey);
+  const next = await getFounderProfile(env.DB);
+  return Response.json({ profile: next });
+}
+
+/** /api/media/profile-background */
+export async function handleProfileBackground(
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  if (request.method === "GET") return getProfileBackground(env);
+  if (request.method === "PUT") return putProfileBackground(request, env);
+  if (request.method === "DELETE") return deleteProfileBackground(env);
   return methodNotAllowed();
 }

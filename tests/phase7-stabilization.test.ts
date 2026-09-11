@@ -109,6 +109,7 @@ describe("backup export safety", () => {
         role_title: "Founder",
         short_bio: "",
         avatar_object_key: null,
+        background_object_key: null,
         created_at: nowIso(),
         updated_at: nowIso(),
       },

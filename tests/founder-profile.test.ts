@@ -18,6 +18,7 @@ const profile: FounderProfileDTO = {
   role_title: "Founder",
   short_bio: "Building in private.",
   avatar_object_key: null,
+  background_object_key: null,
   created_at: "2026-09-10T00:00:00.000Z",
   updated_at: "2026-09-10T00:00:00.000Z",
 };

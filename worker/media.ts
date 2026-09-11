@@ -253,3 +253,7 @@ export function newProjectIconKey(
 ): string {
   return `projects/${projectId}/icon/${crypto.randomUUID()}.${ext}`;
 }
+
+export function newBackgroundKey(ext: ParsedImageBody["ext"]): string {
+  return `profile/founder/background/${crypto.randomUUID()}.${ext}`;
+}
