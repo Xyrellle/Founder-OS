@@ -265,3 +265,10 @@ export function newProjectCoverKey(
   return `projects/${projectId}/cover/${crypto.randomUUID()}.${ext}`;
 }
 
+
+export function newGlobalNoteCoverKey(
+  noteId: string,
+  ext: ParsedImageBody["ext"],
+): string {
+  return `global-notes/${noteId}/cover/${crypto.randomUUID()}.${ext}`;
+}

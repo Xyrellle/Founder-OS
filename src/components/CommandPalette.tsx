@@ -152,16 +152,28 @@ export function useCommandItems(
         run: () => navigate("/search"),
       },
       {
+        id: "tasks",
+        label: "Tasks",
+        group: "Go",
+        run: () => navigate("/tasks"),
+      },
+      {
+        id: "new-note",
+        label: "Create Note",
+        group: "Create",
+        run: () => navigate("/notes?new=1"),
+      },
+      {
+        id: "new-task",
+        label: "Create Task",
+        group: "Create",
+        run: () => navigate("/tasks?new=1"),
+      },
+      {
         id: "new-project",
         label: "New project",
         group: "Create",
         run: () => navigate("/projects/new"),
-      },
-      {
-        id: "profile",
-        label: "Profile",
-        group: "Go",
-        run: () => navigate("/profile"),
       },
       {
         id: "appearance",

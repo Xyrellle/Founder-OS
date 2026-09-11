@@ -31,6 +31,13 @@ import {
   type FocalPoint,
 } from "../lib/imageCrop";
 import { profileBackgroundUrl } from "../lib/mediaUpload";
+import {
+  applyNeonEdgePreference,
+  parseNeonEdgePreference,
+  persistNeonEdgePreference,
+  readStoredNeonEdgePreference,
+  type NeonEdgePreference,
+} from "../lib/neonEdge";
 import { useFounderProfile } from "./FounderProfileProvider";
 import { useTheme } from "./ThemeProvider";
 
@@ -45,6 +52,8 @@ type AppearanceContextValue = {
   setAccentMode: (mode: AccentMode) => void;
   setAccentColor: (hex: string) => void;
   resetAccent: () => void;
+  neonEdge: NeonEdgePreference;
+  setNeonEdge: (pref: NeonEdgePreference) => void;
 };
 
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
@@ -61,6 +70,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   );
   const [accentColor, setAccentColorState] = useState<string>(() =>
     typeof window === "undefined" ? "#34d399" : readStoredAccentColor(),
+  );
+  const [neonEdge, setNeonEdgeState] = useState<NeonEdgePreference>(() =>
+    typeof window === "undefined" ? "on" : readStoredNeonEdgePreference(),
   );
 
   const hasServerBackground = Boolean(profile?.background_object_key);
@@ -82,6 +94,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     persistAccentMode(accentMode);
     persistAccentColor(accentColor);
   }, [accentMode, accentColor]);
+
+  useEffect(() => {
+    persistNeonEdgePreference(neonEdge);
+    applyNeonEdgePreference(neonEdge);
+  }, [neonEdge]);
 
   // Apply custom background + focal CSS vars (one R2 original).
   // Cover baseline + zoom scale — never percentage size that leaves gaps.
@@ -175,6 +192,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     clearAccentCssVars();
   }, []);
 
+  const setNeonEdge = useCallback((pref: NeonEdgePreference) => {
+    setNeonEdgeState(parseNeonEdgePreference(pref));
+  }, []);
+
   const value = useMemo(
     () => ({
       backgroundMode,
@@ -187,6 +208,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       setAccentMode,
       setAccentColor,
       resetAccent,
+      neonEdge,
+      setNeonEdge,
     }),
     [
       backgroundMode,
@@ -199,6 +222,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       setAccentMode,
       setAccentColor,
       resetAccent,
+      neonEdge,
+      setNeonEdge,
     ],
   );
 

@@ -14,6 +14,7 @@ import { nowIso } from "./ids";
 import { getFounderProfile } from "./profile";
 import { listGlobalNotes } from "./globalNotes";
 import { listInboxItems } from "./inbox";
+import { listNoteLabels } from "./noteLabels";
 import type {
   CheckpointDTO,
   DecisionDTO,
@@ -70,6 +71,7 @@ export async function buildFullBackup(db: D1Database): Promise<BackupPayload> {
     activityEvents,
     globalNotes,
     inboxItems,
+    noteLabels,
   ] = await Promise.all([
     getFounderProfile(db),
     listProjects(db, { includeArchive: true }),
@@ -81,6 +83,7 @@ export async function buildFullBackup(db: D1Database): Promise<BackupPayload> {
     listAllActivityEvents(db),
     listGlobalNotes(db, { includeArchived: true, limit: 500 }),
     listInboxItems(db, { limit: 500 }),
+    listNoteLabels(db),
   ]);
 
   return buildBackupPayload({
@@ -95,6 +98,7 @@ export async function buildFullBackup(db: D1Database): Promise<BackupPayload> {
     activityEvents,
     globalNotes,
     inboxItems,
+    noteLabels,
   });
 }
 

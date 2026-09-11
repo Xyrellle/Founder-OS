@@ -25,6 +25,8 @@ export type FounderSelectOption = {
   subtitle?: string;
   /** Optional leading icon/node. */
   icon?: ReactNode;
+  /** Optional color swatch (generic — used by Trail Color and similar). */
+  swatchColor?: string;
   disabled?: boolean;
 };
 
@@ -294,7 +296,13 @@ function FounderSelect({
 
   const triggerLabel: ReactNode = selected ? (
     <span className="founder-select-value">
-      {selected.icon ? (
+      {selected.swatchColor ? (
+        <span
+          className="founder-select-swatch"
+          style={{ background: selected.swatchColor }}
+          aria-hidden="true"
+        />
+      ) : selected.icon ? (
         <span className="founder-select-value-icon" aria-hidden="true">
           {selected.icon}
         </span>
@@ -413,7 +421,13 @@ function FounderSelect({
                     />
                   ) : null}
                   <span className="founder-select-option-copy">
-                    {opt.icon ? (
+                    {opt.swatchColor ? (
+                      <span
+                        className="founder-select-swatch"
+                        style={{ background: opt.swatchColor }}
+                        aria-hidden="true"
+                      />
+                    ) : opt.icon ? (
                       <span
                         className="founder-select-option-icon"
                         aria-hidden="true"

@@ -1,3 +1,4 @@
+import { Palette } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import {
   deleteProfileBackground,
@@ -109,6 +110,8 @@ export default function AppearanceSettings({
     setAccentMode,
     setAccentColor,
     resetAccent,
+    neonEdge,
+    setNeonEdge,
   } = useAppearance();
   const { profile, setProfile } = useFounderProfile();
 
@@ -122,6 +125,8 @@ export default function AppearanceSettings({
   const trailDescId = useId();
   const trailColorLabelId = useId();
   const trailEffectLabelId = useId();
+  const neonLabelId = useId();
+  const neonDescId = useId();
 
   const trailOn = trailPref === "on";
   const trailDisabled = !trailEnvOk;
@@ -208,7 +213,8 @@ export default function AppearanceSettings({
           return {
             value: "default",
             label: "Default",
-            subtitle: "Follows theme trail tokens",
+            subtitle: "Official emerald-mint",
+            swatchColor: "#34d399",
           };
         }
         if (id === "custom") {
@@ -216,15 +222,17 @@ export default function AppearanceSettings({
             value: "custom",
             label: "Custom",
             subtitle: "Picker or hex",
+            swatchColor: trailCustom,
           };
         }
         return {
           value: id,
           label: MOUSE_TRAIL_PRESETS[id].label,
           subtitle: MOUSE_TRAIL_PRESETS[id].hex,
+          swatchColor: MOUSE_TRAIL_PRESETS[id].hex,
         };
       }),
-    [],
+    [trailCustom],
   );
 
   const accentOptions = useMemo(
@@ -521,6 +529,36 @@ export default function AppearanceSettings({
               </button>
             </div>
           </div>
+          <div className="appearance-subcontrol appearance-neon-edge">
+            <div className="appearance-section-title-row">
+              <div id={neonLabelId} className="appearance-sublabel">
+                Neon Edge Animation
+              </div>
+              <div className="appearance-section-switch">
+                <PremiumSwitch
+                  variant="plain"
+                  checked={neonEdge === "on"}
+                  onChange={(next) => setNeonEdge(next ? "on" : "off")}
+                  aria-labelledby={neonLabelId}
+                  aria-describedby={neonDescId}
+                  aria-label={
+                    neonEdge === "on"
+                      ? "Turn off neon edge animation"
+                      : "Turn on neon edge animation"
+                  }
+                  title={
+                    neonEdge === "on"
+                      ? "Neon edge animation on"
+                      : "Neon edge animation off"
+                  }
+                />
+              </div>
+            </div>
+            <p id={neonDescId} className="appearance-section-desc muted">
+              Animated accent border on major surfaces. Off keeps a static
+              accent edge. Reduced motion always uses static.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -624,14 +662,19 @@ export default function AppearanceSettings({
     <>
       {showHeading ? (
         <section
-          className={`card settings-card glass-panel panel-card appearance-settings appearance-settings--surface ${className}`.trim()}
+          className={`card settings-card glass-panel panel-card appearance-settings appearance-settings--surface accent-neon-surface ${className}`.trim()}
         >
-          <h2>Appearance</h2>
+          <h2 className="settings-heading">
+            <span className="settings-heading-icon" aria-hidden="true">
+              <Palette size={18} strokeWidth={2} />
+            </span>
+            <span>Appearance</span>
+          </h2>
           {body}
         </section>
       ) : (
         <div
-          className={`appearance-settings appearance-settings--surface ${className}`.trim()}
+          className={`appearance-settings appearance-settings--surface accent-neon-surface ${className}`.trim()}
         >
           {body}
         </div>

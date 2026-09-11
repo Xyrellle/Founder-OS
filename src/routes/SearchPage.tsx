@@ -79,6 +79,12 @@ export default function SearchPage() {
   );
 
   useEffect(() => {
+    setQ(activeQuery.q);
+    setType(activeQuery.type);
+    setProjectId(activeQuery.projectId);
+  }, [activeQuery.q, activeQuery.type, activeQuery.projectId]);
+
+  useEffect(() => {
     if (!activeQuery.q.trim()) {
       setResults([]);
       setError(null);
@@ -138,7 +144,7 @@ export default function SearchPage() {
         </div>
       </div>
 
-      <form className="card search-form elevated" onSubmit={onSubmit}>
+      <form className="card search-form elevated accent-neon-surface search-panel" onSubmit={onSubmit}>
         <div className="form-row">
           <label htmlFor="search-q">Query</label>
           <div className="search-input-wrap">

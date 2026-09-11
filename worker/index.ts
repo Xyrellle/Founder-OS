@@ -16,11 +16,16 @@ import { buildDashboardPayload } from "../src/lib/dashboard";
 import { parseSearchParams } from "../src/lib/search";
 import { handleAssist } from "./ai/projectAssist";
 import { handleProjects } from "./routes/projects";
-import { handleProfileAvatar, handleProfileBackground } from "./routes/media";
+import {
+  handleGlobalNoteCover,
+  handleProfileAvatar,
+  handleProfileBackground,
+} from "./routes/media";
 import {
   handleBackgroundFocal,
   handleGlobalNotes,
   handleInbox,
+  handleNoteLabels,
 } from "./routes/productivity";
 import type { TaskStatus } from "../src/lib/constants";
 import { updateFounderProfileSchema } from "../src/lib/validation";
@@ -56,8 +61,20 @@ export default {
       return handleProfileBackground(request, env);
     }
 
+    if (
+      parts[0] === "global-notes" &&
+      parts.length === 3 &&
+      parts[2] === "cover"
+    ) {
+      return handleGlobalNoteCover(request, env, parts[1]!);
+    }
+
     if (parts[0] === "global-notes") {
       return handleGlobalNotes(request, env, parts);
+    }
+
+    if (parts[0] === "note-labels") {
+      return handleNoteLabels(request, env, parts);
     }
 
     if (parts[0] === "inbox") {

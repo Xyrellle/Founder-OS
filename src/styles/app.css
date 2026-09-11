@@ -7445,3 +7445,571 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* —— FounderSelect color swatch —— */
+.founder-select-swatch {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.founder-select-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+/* —— Settings section heading icons —— */
+.settings-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.85rem;
+}
+
+.settings-heading-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-icon, var(--accent));
+  opacity: 0.92;
+  flex-shrink: 0;
+}
+
+/* —— Shared accent neon edge (major surfaces) —— */
+@property --accent-neon-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.accent-neon-surface {
+  position: relative;
+  isolation: isolate;
+}
+
+.accent-neon-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.35px;
+  pointer-events: none;
+  z-index: 3;
+  background: conic-gradient(
+    from var(--accent-neon-angle, 0deg),
+    var(--sidebar-neon-base, transparent) 0%,
+    var(--sidebar-neon-bright, var(--accent)) 4%,
+    var(--sidebar-neon-soft, var(--accent-soft)) 12%,
+    var(--sidebar-neon-mid, var(--accent-strong)) 18%,
+    transparent 26%,
+    var(--sidebar-neon-base, transparent) 34%,
+    var(--sidebar-neon-base, transparent) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.85;
+  animation: accent-neon-spin 12s linear infinite;
+  box-shadow: 0 0 10px var(--sidebar-neon-glow, var(--accent-glow));
+}
+
+@keyframes accent-neon-spin {
+  to {
+    --accent-neon-angle: 360deg;
+  }
+}
+
+/* Off preference → static accent border */
+html[data-neon-edge="off"] .accent-neon-surface::after {
+  animation: none;
+  background: linear-gradient(
+    135deg,
+    var(--accent-border-hover, var(--accent-border)),
+    var(--accent-border, var(--border))
+  );
+  box-shadow: 0 0 8px var(--accent-glow);
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accent-neon-surface::after {
+    animation: none;
+    background: linear-gradient(
+      135deg,
+      var(--accent-border-hover, var(--accent-border)),
+      var(--accent-border, var(--border))
+    );
+    box-shadow: 0 0 8px var(--accent-glow);
+    opacity: 0.7;
+  }
+}
+
+/* Apply neon class to major existing surfaces without per-card RAF */
+.home-section.glass-panel,
+.project-card,
+.library-controls.glass-panel,
+.first-run-card.glass-panel,
+.command-palette,
+.search-panel,
+.search-results,
+.panel-card.glass-panel,
+.settings-card.glass-panel,
+.appearance-studio-panel,
+.modal.card,
+.ai-assist-drawer,
+.project-detail-panel {
+  /* hook via class where needed; utility also added in JSX */
+}
+
+.home-section.glass-panel,
+.project-card,
+.command-palette,
+.modal.card {
+  position: relative;
+}
+
+.home-section.glass-panel::after,
+.project-card::after,
+.command-palette::after,
+.modal.card:not(.quick-capture-dialog)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.35px;
+  pointer-events: none;
+  z-index: 3;
+  background: conic-gradient(
+    from var(--accent-neon-angle, 0deg),
+    var(--sidebar-neon-base, transparent) 0%,
+    var(--sidebar-neon-bright, var(--accent)) 4%,
+    var(--sidebar-neon-soft, var(--accent-soft)) 12%,
+    var(--sidebar-neon-mid, var(--accent-strong)) 18%,
+    transparent 26%,
+    var(--sidebar-neon-base, transparent) 34%,
+    var(--sidebar-neon-base, transparent) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.75;
+  animation: accent-neon-spin 12s linear infinite;
+  box-shadow: 0 0 8px var(--sidebar-neon-glow, var(--accent-glow));
+}
+
+html[data-neon-edge="off"] .home-section.glass-panel::after,
+html[data-neon-edge="off"] .project-card::after,
+html[data-neon-edge="off"] .command-palette::after,
+html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
+  animation: none;
+  background: linear-gradient(
+    135deg,
+    var(--accent-border-hover, var(--accent-border)),
+    var(--accent-border, var(--border))
+  );
+  box-shadow: 0 0 6px var(--accent-glow);
+  opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-section.glass-panel::after,
+  .project-card::after,
+  .command-palette::after,
+  .modal.card:not(.quick-capture-dialog)::after {
+    animation: none;
+    background: linear-gradient(
+      135deg,
+      var(--accent-border-hover, var(--accent-border)),
+      var(--accent-border, var(--border))
+    );
+  }
+}
+
+/* Topbar search as input field */
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: text;
+}
+
+.topbar-search-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.topbar-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Hide Quick Capture FAB styles (product UI removed; keep harmless) */
+.quick-capture-fab {
+  display: none !important;
+}
+
+/* —— Notes Keep-style layout —— */
+.notes-page-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.notes-page-main {
+  min-width: 0;
+}
+
+.notes-labels-aside {
+  position: sticky;
+  top: 0.75rem;
+}
+
+.notes-labels-panel {
+  border-radius: 14px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--accent-border, var(--border));
+}
+
+.notes-labels-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+
+.notes-labels-chevron {
+  transition: transform 0.18s ease;
+}
+
+.notes-labels-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.notes-labels-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.55rem;
+}
+
+.notes-label-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.notes-label-item:hover,
+.notes-label-item.is-active {
+  background: var(--accent-surface);
+  color: var(--accent-icon);
+}
+
+.notes-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.notes-label-row .notes-label-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.notes-label-edit {
+  padding: 0.2rem !important;
+  min-width: 0;
+}
+
+.notes-label-create,
+.notes-label-rename {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.notes-label-create input,
+.notes-label-rename input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.notes-new-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.85rem;
+}
+
+.notes-mobile-labels-btn {
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.notes-labels-mobile {
+  display: none;
+  margin-bottom: 0.85rem;
+}
+
+.keep-note-card {
+  cursor: pointer;
+  overflow: hidden;
+  background: var(--note-surface, var(--surface-2));
+  border-color: var(--note-border, var(--accent-border)) !important;
+  box-shadow: inset 0 0 0 1px var(--note-soft, transparent);
+}
+
+.keep-note-card:hover {
+  border-color: var(--note-border, var(--accent-border-hover)) !important;
+}
+
+.keep-note-cover {
+  position: relative;
+  margin: -0.85rem -0.85rem 0.65rem;
+  height: 110px;
+  overflow: hidden;
+}
+
+.keep-note-cover img,
+.keep-note-editor-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.keep-note-cover-fade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 42%;
+  background: linear-gradient(transparent, rgba(6, 10, 8, 0.72));
+  pointer-events: none;
+}
+
+.keep-note-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.45rem 0 0.2rem;
+}
+
+.keep-note-label-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.72rem;
+  background: var(--accent-surface);
+  color: var(--accent-icon);
+  border: 1px solid var(--accent-border);
+}
+
+.keep-note-label-chip--more {
+  opacity: 0.8;
+}
+
+.keep-note-editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(4, 8, 6, 0.62);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.keep-note-editor {
+  width: min(640px, 100%);
+  max-height: min(88vh, 860px);
+  overflow: auto;
+  border-radius: 16px;
+  padding: 0.85rem 1rem 1rem;
+  background: var(--note-surface, var(--surface-2));
+  border: 1px solid var(--note-border, var(--accent-border));
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px var(--note-soft, transparent);
+}
+
+.keep-note-editor-cover {
+  position: relative;
+  margin: -0.85rem -1rem 0.75rem;
+  height: 160px;
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+}
+
+.keep-note-editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.55rem;
+}
+
+.keep-note-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: auto;
+}
+
+.keep-note-close {
+  margin-left: 0.25rem;
+}
+
+.keep-note-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0 0 0.65rem;
+  padding: 0.4rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+}
+
+.keep-note-appearance-opt,
+.keep-note-label-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.4rem 0.45rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.keep-note-appearance-opt:hover,
+.keep-note-label-opt:hover,
+.keep-note-appearance-opt.is-selected,
+.keep-note-label-opt.is-selected {
+  background: var(--accent-surface);
+}
+
+.keep-note-appearance-swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: var(--note-soft, var(--accent));
+}
+
+.keep-note-appearance-opt[data-note-appearance="default"] .keep-note-appearance-swatch {
+  background: #34d399;
+}
+.keep-note-appearance-opt[data-note-appearance="amber"] .keep-note-appearance-swatch {
+  background: #fbbf24;
+}
+.keep-note-appearance-opt[data-note-appearance="orange"] .keep-note-appearance-swatch {
+  background: #fb923c;
+}
+.keep-note-appearance-opt[data-note-appearance="rose"] .keep-note-appearance-swatch {
+  background: #fb7185;
+}
+.keep-note-appearance-opt[data-note-appearance="purple"] .keep-note-appearance-swatch {
+  background: #c084fc;
+}
+.keep-note-appearance-opt[data-note-appearance="blue"] .keep-note-appearance-swatch {
+  background: #60a5fa;
+}
+.keep-note-appearance-opt[data-note-appearance="cyan"] .keep-note-appearance-swatch {
+  background: #22d3ee;
+}
+.keep-note-appearance-opt[data-note-appearance="green"] .keep-note-appearance-swatch {
+  background: #4ade80;
+}
+.keep-note-appearance-opt[data-note-appearance="stone"] .keep-note-appearance-swatch {
+  background: #a8a29e;
+}
+
+.btn.btn-ghost.is-active {
+  color: var(--accent-icon);
+  background: var(--accent-surface);
+}
+
+@media (max-width: 1023px) {
+  .notes-page-layout {
+    grid-template-columns: 1fr;
+  }
+  .notes-labels-aside {
+    display: none;
+  }
+  .notes-mobile-labels-btn {
+    display: inline-flex;
+  }
+  .notes-labels-mobile {
+    display: block;
+  }
+}
+
+@media (max-width: 520px) {
+  .notes-new-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .notes-new-btn {
+    position: relative;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    justify-content: center;
+    border-radius: 999px;
+  }
+}
