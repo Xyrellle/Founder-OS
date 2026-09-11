@@ -16,7 +16,7 @@ import { buildDashboardPayload } from "../src/lib/dashboard";
 import { parseSearchParams } from "../src/lib/search";
 import { handleAssist } from "./ai/projectAssist";
 import { handleProjects } from "./routes/projects";
-import { handleProfileAvatar } from "./routes/media";
+import { handleProfileAvatar, handleProfileBackground } from "./routes/media";
 import type { TaskStatus } from "../src/lib/constants";
 import { updateFounderProfileSchema } from "../src/lib/validation";
 import { methodNotAllowed, readJson, validationError } from "./routes/http";
@@ -45,6 +45,10 @@ export default {
 
     if (parts[0] === "media" && parts[1] === "profile-avatar" && parts.length === 2) {
       return handleProfileAvatar(request, env);
+    }
+
+    if (parts[0] === "media" && parts[1] === "profile-background" && parts.length === 2) {
+      return handleProfileBackground(request, env);
     }
 
     if (

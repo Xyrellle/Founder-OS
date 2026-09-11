@@ -35,6 +35,7 @@ const FALLBACK: FounderProfileDTO = {
   role_title: "Founder",
   short_bio: "",
   avatar_object_key: null,
+  background_object_key: null,
   created_at: "",
   updated_at: "",
 };
