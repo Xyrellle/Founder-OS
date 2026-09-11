@@ -8,7 +8,8 @@ import {
   IconFolder,
   IconPlus,
 } from "../components/NavIcons";
-import { fetchDashboard } from "../lib/api";
+import { fetchDashboard, updateProject } from "../lib/api";
+import type { ProjectDTO } from "../lib/validation";
 import type { DashboardPayload } from "../lib/dashboard";
 import {
   HOME_ACTIVITY_LIMIT,
@@ -184,6 +185,42 @@ export default function HomePage() {
     [dash],
   );
 
+  const pinnedProjects = useMemo(() => dash?.pinned ?? [], [dash]);
+
+  async function togglePin(p: ProjectDTO) {
+    try {
+      const next = await updateProject(p.id, { pinned: !p.pinned });
+      setDash((prev) => {
+        if (!prev) return prev;
+        const map = (list: ProjectDTO[]) =>
+          list.map((x) => (x.id === next.id ? next : x));
+        const all = [
+          ...prev.needsAttention,
+          ...prev.inMotion,
+          ...prev.planning,
+          ...prev.waiting,
+          ...prev.paused,
+          ...prev.pinned,
+        ];
+        const byId = new Map(all.map((x) => [x.id, x.id === next.id ? next : x]));
+        const projects = [...byId.values()];
+        // Soft local update — pinned list recomputed simply
+        const pinned = projects.filter((x) => x.pinned && x.lifecycle_state !== "CLOSED");
+        return {
+          ...prev,
+          needsAttention: map(prev.needsAttention),
+          inMotion: map(prev.inMotion),
+          planning: map(prev.planning),
+          waiting: map(prev.waiting),
+          paused: map(prev.paused),
+          pinned,
+        };
+      });
+    } catch {
+      /* ignore — card stays */
+    }
+  }
+
   const spotlightProjects = useMemo(() => {
     if (!dash) return [];
     const attentionIds = new Set(dash.needsAttention.map((p) => p.id));
@@ -261,6 +298,24 @@ export default function HomePage() {
             </div>
           </header>
 
+          {pinnedProjects.length > 0 ? (
+            <GlassSection
+              id="home-pinned"
+              title="Pinned"
+              className="home-section-pinned"
+            >
+              <div className="project-card-grid">
+                {pinnedProjects.map((proj) => (
+                  <ProjectCard
+                    key={proj.id}
+                    project={proj}
+                    onTogglePin={(p) => void togglePin(p)}
+                  />
+                ))}
+              </div>
+            </GlassSection>
+          ) : null}
+
           {spotlightProjects.length > 0 ? (
             <GlassSection
               id="home-projects"
@@ -271,7 +326,7 @@ export default function HomePage() {
             >
               <div className="project-card-grid">
                 {spotlightProjects.map((proj) => (
-                  <ProjectCard key={proj.id} project={proj} />
+                  <ProjectCard key={proj.id} project={proj} onTogglePin={(p) => void togglePin(p)} />
                 ))}
               </div>
             </GlassSection>

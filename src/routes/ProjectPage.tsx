@@ -389,6 +389,26 @@ export default function ProjectPage() {
                 {formatPriorityLabel(project.priority)}
               </span>
             ) : null}
+            <button
+              type="button"
+              className={`settings-chip project-pin-chip${project.pinned ? " is-active" : ""}`}
+              aria-pressed={project.pinned}
+              title={project.pinned ? "Unpin from Home" : "Pin to Home"}
+              onClick={() => {
+                void (async () => {
+                  try {
+                    const updated = await updateProject(project.id, {
+                      pinned: !project.pinned,
+                    });
+                    setProject(updated);
+                  } catch {
+                    /* ignore */
+                  }
+                })();
+              }}
+            >
+              {project.pinned ? "★ Pinned" : "☆ Pin"}
+            </button>
           </div>
           <p className="project-header-meta muted">
             {formatUpdatedLabel(project.updated_at)}

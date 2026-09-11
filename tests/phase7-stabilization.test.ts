@@ -99,8 +99,8 @@ describe("search / activity limit caps", () => {
 });
 
 describe("backup export safety", () => {
-  it("uses schemaVersion 1.1.0 and rejects secret-looking keys", () => {
-    expect(BACKUP_SCHEMA_VERSION).toBe("1.1.0");
+  it("uses schemaVersion 1.2.0 and rejects secret-looking keys", () => {
+    expect(BACKUP_SCHEMA_VERSION).toBe("1.2.0");
     const payload = buildBackupPayload({
       exportedAt: nowIso(),
       founderProfile: {
@@ -110,6 +110,8 @@ describe("backup export safety", () => {
         short_bio: "",
         avatar_object_key: null,
         background_object_key: null,
+        background_main_focal: null,
+        background_sidebar_focal: null,
         created_at: nowIso(),
         updated_at: nowIso(),
       },
@@ -121,7 +123,7 @@ describe("backup export safety", () => {
       projectLinks: [],
       activityEvents: [],
     });
-    expect(payload.schemaVersion).toBe("1.1.0");
+    expect(payload.schemaVersion).toBe("1.2.0");
     expect(payload.founderProfile.id).toBe("founder");
     expect(backupContainsSecrets(payload)).toBe(false);
     expect(

@@ -17,6 +17,11 @@ import { parseSearchParams } from "../src/lib/search";
 import { handleAssist } from "./ai/projectAssist";
 import { handleProjects } from "./routes/projects";
 import { handleProfileAvatar, handleProfileBackground } from "./routes/media";
+import {
+  handleBackgroundFocal,
+  handleGlobalNotes,
+  handleInbox,
+} from "./routes/productivity";
 import type { TaskStatus } from "../src/lib/constants";
 import { updateFounderProfileSchema } from "../src/lib/validation";
 import { methodNotAllowed, readJson, validationError } from "./routes/http";
@@ -49,6 +54,14 @@ export default {
 
     if (parts[0] === "media" && parts[1] === "profile-background" && parts.length === 2) {
       return handleProfileBackground(request, env);
+    }
+
+    if (parts[0] === "global-notes") {
+      return handleGlobalNotes(request, env, parts);
+    }
+
+    if (parts[0] === "inbox") {
+      return handleInbox(request, env, parts);
     }
 
     if (
@@ -209,6 +222,14 @@ export default {
         includeArchive,
       });
       return Response.json({ events });
+    }
+
+    if (
+      parts[0] === "profile" &&
+      parts[1] === "background-focal" &&
+      parts.length === 2
+    ) {
+      return handleBackgroundFocal(request, env);
     }
 
     if (parts[0] === "profile" && parts.length === 1) {

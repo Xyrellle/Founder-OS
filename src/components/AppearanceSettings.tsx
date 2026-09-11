@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState } from "react";
 import {
   deleteProfileBackground,
+  updateBackgroundFocal,
   uploadProfileBackground,
 } from "../lib/api";
 import {
@@ -8,12 +9,17 @@ import {
   ACCENT_PRESETS,
   normalizeHex,
 } from "../lib/appearance";
+import { DEFAULT_FOCAL, type FocalPoint } from "../lib/imageCrop";
 import { prepareBackgroundImageForUpload } from "../lib/mediaUpload";
 import {
+  MOUSE_TRAIL_EFFECT_ORDER,
+  MOUSE_TRAIL_EFFECTS,
   MOUSE_TRAIL_PRESETS,
+  type MouseTrailEffectStyle,
   type MouseTrailPreset,
 } from "../lib/mouseTrail";
 import ColorSwatchGroup from "./ColorSwatchGroup";
+import MediaCropModal from "./MediaCropModal";
 import PremiumSwitch from "./PremiumSwitch";
 import { useAppearance } from "./AppearanceProvider";
 import { useFounderProfile } from "./FounderProfileProvider";
@@ -21,7 +27,6 @@ import { useMouseTrail } from "./MouseTrailProvider";
 import { useTheme } from "./ThemeProvider";
 
 type AppearanceSettingsProps = {
-  /** When true, wrap in a settings card with heading (default). */
   showHeading?: boolean;
   className?: string;
 };
@@ -38,9 +43,10 @@ function matchingPresetId(
   return null;
 }
 
+type CropTarget = "upload" | "main" | "sidebar" | null;
+
 /**
- * Shared Appearance panel: Theme, Background, Accent, Mouse Trail.
- * Used by `/appearance` and `/settings` — single source of logic.
+ * Shared Appearance panel: Theme, Background (+ focal), Accent, Mouse Trail (+ effect).
  */
 export default function AppearanceSettings({
   showHeading = true,
@@ -49,6 +55,9 @@ export default function AppearanceSettings({
   const [bgBusy, setBgBusy] = useState(false);
   const [bgError, setBgError] = useState<string | null>(null);
   const bgInputRef = useRef<HTMLInputElement | null>(null);
+  const [cropTarget, setCropTarget] = useState<CropTarget>(null);
+  const [cropUrl, setCropUrl] = useState<string | null>(null);
+  const pendingUploadRef = useRef<string | null>(null);
 
   const { theme, toggleTheme } = useTheme();
   const {
@@ -62,11 +71,15 @@ export default function AppearanceSettings({
     setPreset: setTrailPreset,
     setCustomColor: setTrailCustom,
     resetColor: resetTrailColor,
+    effectStyle,
+    setEffectStyle,
   } = useMouseTrail();
   const {
     backgroundMode,
     setBackgroundMode,
     backgroundSrc,
+    mainFocal,
+    sidebarFocal,
     accentMode,
     accentColor,
     setAccentMode,
@@ -82,6 +95,7 @@ export default function AppearanceSettings({
   const trailLabelId = useId();
   const trailDescId = useId();
   const trailColorLabelId = useId();
+  const trailEffectLabelId = useId();
 
   const isLight = theme === "light";
   const trailOn = trailPref === "on";
@@ -109,10 +123,8 @@ export default function AppearanceSettings({
   );
 
   const accentMatch = matchingPresetId(accentColor, ACCENT_PRESETS);
-  const accentSelectedId =
-    accentMode === "custom" ? accentMatch : null;
-  const accentCustomActive =
-    accentMode === "custom" && !accentMatch;
+  const accentSelectedId = accentMode === "custom" ? accentMatch : null;
+  const accentCustomActive = accentMode === "custom" && !accentMatch;
 
   const trailMatch = matchingPresetId(trailCustom, MOUSE_TRAIL_PRESETS);
   const trailSelectedId =
@@ -121,22 +133,28 @@ export default function AppearanceSettings({
       : trailColorMode === "custom"
         ? trailMatch
         : null;
-  const trailCustomActive =
-    trailColorMode === "custom" && !trailMatch;
+  const trailCustomActive = trailColorMode === "custom" && !trailMatch;
+
+  function revokePending() {
+    if (pendingUploadRef.current) {
+      URL.revokeObjectURL(pendingUploadRef.current);
+      pendingUploadRef.current = null;
+    }
+  }
 
   async function onBackgroundFile(file: File | null) {
     if (!file) return;
-    setBgBusy(true);
     setBgError(null);
     try {
       const blob = await prepareBackgroundImageForUpload(file);
-      const next = await uploadProfileBackground(blob);
-      setProfile(next);
-      setBackgroundMode("custom");
+      revokePending();
+      const url = URL.createObjectURL(blob);
+      pendingUploadRef.current = url;
+      setCropUrl(url);
+      setCropTarget("upload");
     } catch (err: unknown) {
       setBgError(err instanceof Error ? err.message : "Upload failed");
     } finally {
-      setBgBusy(false);
       if (bgInputRef.current) bgInputRef.current.value = "";
     }
   }
@@ -156,6 +174,61 @@ export default function AppearanceSettings({
       setBgBusy(false);
     }
   }
+
+  function openFocalEditor(which: "main" | "sidebar") {
+    if (!backgroundSrc) return;
+    setCropUrl(backgroundSrc);
+    setCropTarget(which);
+  }
+
+  async function onCropConfirm(result: { focal: FocalPoint; blob?: Blob }) {
+    setBgBusy(true);
+    setBgError(null);
+    try {
+      if (cropTarget === "upload") {
+        const src = pendingUploadRef.current;
+        if (!src) throw new Error("Missing image");
+        const blob = await (await fetch(src)).blob();
+        const next = await uploadProfileBackground(blob);
+        const withFocal = await updateBackgroundFocal({
+          background_main_focal: result.focal,
+          background_sidebar_focal: result.focal,
+        });
+        setProfile({ ...next, ...withFocal, updated_at: withFocal.updated_at });
+        setBackgroundMode("custom");
+      } else if (cropTarget === "main") {
+        const next = await updateBackgroundFocal({
+          background_main_focal: result.focal,
+        });
+        setProfile(next);
+      } else if (cropTarget === "sidebar") {
+        const next = await updateBackgroundFocal({
+          background_sidebar_focal: result.focal,
+        });
+        setProfile(next);
+      }
+      setCropTarget(null);
+      setCropUrl(null);
+      revokePending();
+    } catch (err: unknown) {
+      setBgError(err instanceof Error ? err.message : "Save failed");
+    } finally {
+      setBgBusy(false);
+    }
+  }
+
+  function onCropCancel() {
+    setCropTarget(null);
+    setCropUrl(null);
+    revokePending();
+  }
+
+  const cropInitial: FocalPoint =
+    cropTarget === "sidebar"
+      ? sidebarFocal
+      : cropTarget === "main"
+        ? mainFocal
+        : DEFAULT_FOCAL;
 
   const body = (
     <ul className="settings-rows appearance-settings-rows">
@@ -189,7 +262,8 @@ export default function AppearanceSettings({
             Background
           </div>
           <p className="settings-row-desc muted">
-            Default theme art or a private custom image (JPEG/PNG/WebP).
+            One private original image. Main (landscape) and sidebar (portrait)
+            framing use focal metadata. Default keeps official sidebar art.
           </p>
         </div>
         <div
@@ -221,6 +295,22 @@ export default function AppearanceSettings({
             onClick={() => bgInputRef.current?.click()}
           >
             {hasCustomBg ? "Replace" : "Upload"}
+          </button>
+          <button
+            type="button"
+            className="settings-chip"
+            disabled={bgBusy || !hasCustomBg || backgroundMode !== "custom"}
+            onClick={() => openFocalEditor("main")}
+          >
+            Frame main
+          </button>
+          <button
+            type="button"
+            className="settings-chip"
+            disabled={bgBusy || !hasCustomBg || backgroundMode !== "custom"}
+            onClick={() => openFocalEditor("sidebar")}
+          >
+            Frame sidebar
           </button>
           <button
             type="button"
@@ -356,11 +446,41 @@ export default function AppearanceSettings({
 
       <li className="settings-row settings-row--stack settings-row--compact-controls">
         <div className="settings-row-copy">
+          <div id={trailEffectLabelId} className="settings-row-title">
+            Trail effect
+          </div>
+          <p className="settings-row-desc muted">
+            Lightweight styles (independent of accent). Reduced-motion disables
+            the trail.
+          </p>
+        </div>
+        <div
+          className="settings-appearance-sub"
+          role="group"
+          aria-labelledby={trailEffectLabelId}
+        >
+          {MOUSE_TRAIL_EFFECT_ORDER.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={`settings-chip${effectStyle === id ? " is-active" : ""}`}
+              aria-pressed={effectStyle === id}
+              title={MOUSE_TRAIL_EFFECTS[id].description}
+              onClick={() => setEffectStyle(id as MouseTrailEffectStyle)}
+            >
+              {MOUSE_TRAIL_EFFECTS[id].label}
+            </button>
+          ))}
+        </div>
+      </li>
+
+      <li className="settings-row settings-row--stack settings-row--compact-controls">
+        <div className="settings-row-copy">
           <div id={trailColorLabelId} className="settings-row-title">
             Trail color
           </div>
           <p className="settings-row-desc muted">
-            Independent from accent. Default follows theme emerald / sage.
+            Independent from accent. Default follows theme.
           </p>
         </div>
         <div
@@ -412,16 +532,37 @@ export default function AppearanceSettings({
     </ul>
   );
 
-  if (!showHeading) {
-    return <div className={className || undefined}>{body}</div>;
-  }
-
   return (
-    <section
-      className={`card settings-card glass-panel panel-card appearance-settings ${className}`.trim()}
-    >
-      <h2>Appearance</h2>
-      {body}
-    </section>
+    <>
+      {showHeading ? (
+        <section
+          className={`card settings-card glass-panel panel-card appearance-settings ${className}`.trim()}
+        >
+          <h2>Appearance</h2>
+          {body}
+        </section>
+      ) : (
+        <div className={className || undefined}>{body}</div>
+      )}
+      {cropUrl && cropTarget ? (
+        <MediaCropModal
+          open
+          title={
+            cropTarget === "sidebar"
+              ? "Frame sidebar"
+              : cropTarget === "main"
+                ? "Frame main background"
+                : "Upload background"
+          }
+          imageUrl={cropUrl}
+          mode="focal"
+          aspect={cropTarget === "sidebar" ? 9 / 16 : 16 / 9}
+          initialFocal={cropInitial}
+          confirmLabel="Save"
+          onCancel={onCropCancel}
+          onConfirm={onCropConfirm}
+        />
+      ) : null}
+    </>
   );
 }

@@ -12,6 +12,8 @@ export type FounderProfileRow = {
   short_bio: string;
   avatar_object_key: string | null;
   background_object_key: string | null;
+  background_main_focal: string | null;
+  background_sidebar_focal: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -24,6 +26,8 @@ export function rowToFounderProfile(row: FounderProfileRow): FounderProfileDTO {
     short_bio: row.short_bio,
     avatar_object_key: row.avatar_object_key ?? null,
     background_object_key: row.background_object_key ?? null,
+    background_main_focal: row.background_main_focal ?? null,
+    background_sidebar_focal: row.background_sidebar_focal ?? null,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -36,6 +40,8 @@ const DEFAULT_PROFILE: FounderProfileDTO = {
   short_bio: "",
   avatar_object_key: null,
   background_object_key: null,
+  background_main_focal: null,
+  background_sidebar_focal: null,
   created_at: "2026-09-10T00:00:00.000Z",
   updated_at: "2026-09-10T00:00:00.000Z",
 };
@@ -96,6 +102,35 @@ export async function updateFounderProfile(
       ts,
       FOUNDER_PROFILE_ID,
     )
+    .run();
+  return getFounderProfile(db);
+}
+
+export async function updateBackgroundFocal(
+  db: D1Database,
+  input: {
+    background_main_focal?: string | null;
+    background_sidebar_focal?: string | null;
+  },
+): Promise<FounderProfileDTO> {
+  await ensureFounderProfile(db);
+  const existing = await getFounderProfile(db);
+  const ts = nowIso();
+  const main =
+    input.background_main_focal !== undefined
+      ? input.background_main_focal
+      : existing.background_main_focal;
+  const sidebar =
+    input.background_sidebar_focal !== undefined
+      ? input.background_sidebar_focal
+      : existing.background_sidebar_focal;
+  await db
+    .prepare(
+      `UPDATE founder_profile
+       SET background_main_focal = ?, background_sidebar_focal = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .bind(main, sidebar, ts, FOUNDER_PROFILE_ID)
     .run();
   return getFounderProfile(db);
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   parseMouseTrailColorMode,
+  parseMouseTrailEffect,
   parseMouseTrailPreference,
   parseMouseTrailPreset,
   resolveMouseTrailHex,
@@ -23,18 +24,25 @@ describe("parseMouseTrailPreference", () => {
 });
 
 describe("mouse trail color prefs", () => {
-  it("parses color mode and preset", () => {
+  it("parses color mode and preset (emerald migrates to cyan)", () => {
     expect(parseMouseTrailColorMode("preset")).toBe("preset");
     expect(parseMouseTrailColorMode("nope")).toBe("default");
     expect(parseMouseTrailPreset("cyan")).toBe("cyan");
-    expect(parseMouseTrailPreset("nope")).toBe("emerald");
+    expect(parseMouseTrailPreset("emerald")).toBe("cyan");
+    expect(parseMouseTrailPreset("nope")).toBe("cyan");
+  });
+
+  it("parses effect styles", () => {
+    expect(parseMouseTrailEffect("glow")).toBe("glow");
+    expect(parseMouseTrailEffect("ribbon")).toBe("ribbon");
+    expect(parseMouseTrailEffect("nope")).toBe("soft");
   });
 
   it("resolves hex; default returns null for theme CSS", () => {
     expect(
       resolveMouseTrailHex({
         mode: "default",
-        preset: "emerald",
+        preset: "cyan",
         custom: "#ffffff",
       }),
     ).toBeNull();
@@ -48,7 +56,7 @@ describe("mouse trail color prefs", () => {
     expect(
       resolveMouseTrailHex({
         mode: "custom",
-        preset: "emerald",
+        preset: "cyan",
         custom: "#abcdef",
       }),
     ).toBe("#abcdef");

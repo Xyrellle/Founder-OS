@@ -29,7 +29,7 @@ type TrailPoint = {
  * environment allows (fine pointer, not reduced-motion). Pauses when tab hidden.
  */
 export default function MouseTrail() {
-  const { enabled } = useMouseTrail();
+  const { enabled, effectStyle } = useMouseTrail();
   const layerRef = useRef<HTMLDivElement | null>(null);
   const pointsRef = useRef<TrailPoint[]>([]);
   const haloRef = useRef<HTMLSpanElement | null>(null);
@@ -282,7 +282,8 @@ export default function MouseTrail() {
   return (
     <div
       ref={layerRef}
-      className="mouse-trail-layer"
+      className={`mouse-trail-layer mouse-trail-layer--${effectStyle}`}
+      data-trail-effect={effectStyle}
       aria-hidden="true"
     />
   );

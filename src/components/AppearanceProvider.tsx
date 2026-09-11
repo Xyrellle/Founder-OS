@@ -23,6 +23,13 @@ import {
   type AccentMode,
   type BackgroundMode,
 } from "../lib/appearance";
+import {
+  DEFAULT_FOCAL,
+  focalToCssPosition,
+  focalToCssSize,
+  parseFocalJson,
+  type FocalPoint,
+} from "../lib/imageCrop";
 import { profileBackgroundUrl } from "../lib/mediaUpload";
 import { useFounderProfile } from "./FounderProfileProvider";
 import { useTheme } from "./ThemeProvider";
@@ -31,6 +38,8 @@ type AppearanceContextValue = {
   backgroundMode: BackgroundMode;
   setBackgroundMode: (mode: BackgroundMode) => void;
   backgroundSrc: string | null;
+  mainFocal: FocalPoint;
+  sidebarFocal: FocalPoint;
   accentMode: AccentMode;
   accentColor: string;
   setAccentMode: (mode: AccentMode) => void;
@@ -60,14 +69,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       ? profileBackgroundUrl(profile?.updated_at)
       : null;
 
-  // If profile has a background key and mode was never set, prefer custom.
-  useEffect(() => {
-    if (hasServerBackground && backgroundMode === "default") {
-      const stored = readStoredBackgroundMode();
-      if (stored === "custom") return;
-      // Keep default until user chooses custom; key alone doesn't force mode.
-    }
-  }, [hasServerBackground, backgroundMode]);
+  const mainFocal =
+    parseFocalJson(profile?.background_main_focal) ?? DEFAULT_FOCAL;
+  const sidebarFocal =
+    parseFocalJson(profile?.background_sidebar_focal) ?? DEFAULT_FOCAL;
 
   useEffect(() => {
     persistBackgroundMode(backgroundMode);
@@ -78,7 +83,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     persistAccentColor(accentColor);
   }, [accentMode, accentColor]);
 
-  // Apply custom background via CSS var on .app-shell
+  // Apply custom background + focal CSS vars (one R2 original)
   useEffect(() => {
     const root = document.documentElement;
     if (backgroundSrc) {
@@ -86,14 +91,33 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         "--founder-custom-bg",
         `url("${backgroundSrc}")`,
       );
+      root.style.setProperty(
+        "--founder-bg-main-position",
+        focalToCssPosition(mainFocal),
+      );
+      root.style.setProperty(
+        "--founder-bg-main-size",
+        focalToCssSize(mainFocal),
+      );
+      root.style.setProperty(
+        "--founder-bg-sidebar-position",
+        focalToCssPosition(sidebarFocal),
+      );
+      root.style.setProperty(
+        "--founder-bg-sidebar-size",
+        focalToCssSize(sidebarFocal),
+      );
       root.setAttribute("data-bg-mode", "custom");
     } else {
       root.style.removeProperty("--founder-custom-bg");
+      root.style.removeProperty("--founder-bg-main-position");
+      root.style.removeProperty("--founder-bg-main-size");
+      root.style.removeProperty("--founder-bg-sidebar-position");
+      root.style.removeProperty("--founder-bg-sidebar-size");
       root.setAttribute("data-bg-mode", "default");
     }
-  }, [backgroundSrc, theme]);
+  }, [backgroundSrc, theme, mainFocal, sidebarFocal]);
 
-  // Accent CSS vars (decorative only)
   useEffect(() => {
     let cancelled = false;
 
@@ -106,7 +130,6 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
         applyAccentCssVars(accentVarsFromHex(accentColor));
         return;
       }
-      // auto
       const source =
         backgroundSrc ||
         (theme === "light" ? "/founder-light-bg.webp" : "/founder-main-bg.webp");
@@ -151,6 +174,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       backgroundMode,
       setBackgroundMode,
       backgroundSrc,
+      mainFocal,
+      sidebarFocal,
       accentMode,
       accentColor,
       setAccentMode,
@@ -161,6 +186,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       backgroundMode,
       setBackgroundMode,
       backgroundSrc,
+      mainFocal,
+      sidebarFocal,
       accentMode,
       accentColor,
       setAccentMode,

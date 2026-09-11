@@ -34,7 +34,7 @@ import {
   readJson,
   validationError,
 } from "./http";
-import { handleProjectIcon } from "./media";
+import { handleProjectCover, handleProjectIcon } from "./media";
 
 async function ensureProject(
   env: Env,
@@ -82,6 +82,10 @@ export async function handleProjects(
 
   if (resource === "icon" && !resourceId) {
     return handleProjectIcon(request, env, id);
+  }
+
+  if (resource === "cover" && !resourceId) {
+    return handleProjectCover(request, env, id);
   }
 
   if (!resource) {

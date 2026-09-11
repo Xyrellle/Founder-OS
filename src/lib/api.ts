@@ -10,7 +10,11 @@ import type {
   CreateProjectInput,
   CreateTaskInput,
   DecisionDTO,
+  CreateGlobalNoteInput,
+  CreateInboxItemParsed,
   FounderProfileDTO,
+  GlobalNoteDTO,
+  InboxItemDTO,
   NoteDTO,
   PauseProjectInput,
   ProjectDTO,
@@ -19,11 +23,14 @@ import type {
   ResumeProjectInput,
   TaskDTO,
   UpdateFounderProfileInput,
+  UpdateGlobalNoteParsed,
+  UpdateInboxItemParsed,
   UpdateLinkInput,
   UpdateNoteInput,
   UpdateProjectInput,
   UpdateTaskInput,
 } from "./validation";
+import type { FocalPoint } from "./imageCrop";
 
 async function parseJson<T>(res: Response): Promise<T> {
   if (res.status === 204) {
@@ -538,4 +545,147 @@ export async function deleteProfileBackground(): Promise<FounderProfileDTO> {
   const res = await fetch("/api/media/profile-background", { method: "DELETE" });
   const data = await parseJson<{ profile: FounderProfileDTO }>(res);
   return data.profile;
+}
+
+export async function updateBackgroundFocal(input: {
+  background_main_focal?: FocalPoint | null;
+  background_sidebar_focal?: FocalPoint | null;
+}): Promise<FounderProfileDTO> {
+  const res = await fetch("/api/profile/background-focal", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ profile: FounderProfileDTO }>(res);
+  return data.profile;
+}
+
+export async function uploadProjectCover(
+  projectId: string,
+  blob: Blob,
+): Promise<ProjectDTO> {
+  const form = new FormData();
+  const type = blob.type || "image/webp";
+  const ext =
+    type === "image/png" ? "png" : type === "image/jpeg" ? "jpg" : "webp";
+  form.append("file", blob, `cover.${ext}`);
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/cover`,
+    { method: "PUT", body: form },
+  );
+  const data = await parseJson<{ project: ProjectDTO }>(res);
+  return data.project;
+}
+
+export async function deleteProjectCover(projectId: string): Promise<ProjectDTO> {
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/cover`,
+    { method: "DELETE" },
+  );
+  const data = await parseJson<{ project: ProjectDTO }>(res);
+  return data.project;
+}
+
+export async function fetchGlobalNotes(args?: {
+  includeArchived?: boolean;
+  limit?: number;
+}): Promise<GlobalNoteDTO[]> {
+  const params = new URLSearchParams();
+  if (args?.includeArchived) params.set("includeArchived", "1");
+  if (args?.limit) params.set("limit", String(args.limit));
+  const q = params.toString();
+  const res = await fetch(`/api/global-notes${q ? `?${q}` : ""}`);
+  const data = await parseJson<{ notes: GlobalNoteDTO[] }>(res);
+  return data.notes;
+}
+
+export async function createGlobalNote(
+  input: CreateGlobalNoteInput,
+): Promise<GlobalNoteDTO> {
+  const res = await fetch("/api/global-notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ note: GlobalNoteDTO }>(res);
+  return data.note;
+}
+
+export async function updateGlobalNote(
+  id: string,
+  input: UpdateGlobalNoteParsed,
+): Promise<GlobalNoteDTO> {
+  const res = await fetch(`/api/global-notes/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ note: GlobalNoteDTO }>(res);
+  return data.note;
+}
+
+export async function deleteGlobalNote(id: string): Promise<void> {
+  const res = await fetch(`/api/global-notes/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  await parseJson<undefined>(res);
+}
+
+export async function fetchInboxItems(args?: {
+  status?: "OPEN" | "DONE";
+}): Promise<InboxItemDTO[]> {
+  const params = new URLSearchParams();
+  if (args?.status) params.set("status", args.status);
+  const q = params.toString();
+  const res = await fetch(`/api/inbox${q ? `?${q}` : ""}`);
+  const data = await parseJson<{ items: InboxItemDTO[] }>(res);
+  return data.items;
+}
+
+export async function createInboxItem(
+  input: CreateInboxItemParsed,
+): Promise<InboxItemDTO> {
+  const res = await fetch("/api/inbox", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ item: InboxItemDTO }>(res);
+  return data.item;
+}
+
+export async function updateInboxItem(
+  id: string,
+  input: UpdateInboxItemParsed,
+): Promise<InboxItemDTO> {
+  const res = await fetch(`/api/inbox/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ item: InboxItemDTO }>(res);
+  return data.item;
+}
+
+export async function deleteInboxItem(id: string): Promise<void> {
+  const res = await fetch(`/api/inbox/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  await parseJson<undefined>(res);
+}
+
+export async function createProjectTask(
+  projectId: string,
+  title: string,
+): Promise<TaskDTO> {
+  const res = await fetch(
+    `/api/projects/${encodeURIComponent(projectId)}/tasks`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    },
+  );
+  const data = await parseJson<{ task: TaskDTO }>(res);
+  return data.task;
 }

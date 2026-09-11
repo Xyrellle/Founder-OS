@@ -145,6 +145,8 @@ export type DashboardGrouping = {
   inMotion: ProjectDTO[];
   nextActions: NextActionItem[];
   paused: ProjectDTO[];
+  /** Pinned projects for Home (any non-CLOSED). */
+  pinned: ProjectDTO[];
 };
 
 export type RecentOpenTaskItem = {
@@ -268,6 +270,10 @@ export function groupProjectsForDashboard(
     .filter((p) => p.lifecycle_state === "PAUSED")
     .sort(compareProjects);
 
+  const pinned = projects
+    .filter((p) => p.pinned && p.lifecycle_state !== "CLOSED")
+    .sort(compareProjects);
+
   const nextActions = aggregateNextActions(projects);
 
   return {
@@ -279,6 +285,7 @@ export function groupProjectsForDashboard(
     inMotion,
     nextActions,
     paused,
+    pinned,
   };
 }
 

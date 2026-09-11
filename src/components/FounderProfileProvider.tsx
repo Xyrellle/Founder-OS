@@ -36,6 +36,8 @@ const FALLBACK: FounderProfileDTO = {
   short_bio: "",
   avatar_object_key: null,
   background_object_key: null,
+  background_main_focal: null,
+  background_sidebar_focal: null,
   created_at: "",
   updated_at: "",
 };

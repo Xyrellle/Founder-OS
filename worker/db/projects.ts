@@ -26,6 +26,8 @@ export type ProjectRow = {
   paused_at: string | null;
   closed_at: string | null;
   icon_object_key: string | null;
+  pinned: number;
+  cover_object_key: string | null;
 };
 
 export function rowToProject(row: ProjectRow): ProjectDTO {
@@ -46,6 +48,8 @@ export function rowToProject(row: ProjectRow): ProjectDTO {
     paused_at: row.paused_at,
     closed_at: row.closed_at,
     icon_object_key: row.icon_object_key ?? null,
+    pinned: (row.pinned ?? 0) === 1,
+    cover_object_key: row.cover_object_key ?? null,
   };
 }
 
@@ -95,6 +99,7 @@ export async function listProjects(
     .prepare(
       `SELECT * FROM projects${where}
        ORDER BY
+         pinned DESC,
          CASE priority WHEN 'HIGH' THEN 0 WHEN 'NORMAL' THEN 1 ELSE 2 END,
          needs_attention DESC,
          updated_at DESC`,
@@ -199,13 +204,19 @@ export async function updateProject(
   const next_action = input.next_action ?? existing.next_action;
   const category =
     input.category !== undefined ? input.category : existing.category;
+  const pinned =
+    input.pinned !== undefined
+      ? input.pinned
+        ? 1
+        : 0
+      : (existing.pinned ?? 0);
 
   await db
     .prepare(
       `UPDATE projects SET
         name = ?, objective = ?, short_description = ?, lifecycle_state = ?,
         priority = ?, current_state = ?, blocker = ?, needs_attention = ?,
-        next_action = ?, category = ?, updated_at = ?, paused_at = ?, closed_at = ?
+        next_action = ?, category = ?, pinned = ?, updated_at = ?, paused_at = ?, closed_at = ?
        WHERE id = ?`,
     )
     .bind(
@@ -219,6 +230,7 @@ export async function updateProject(
       needs_attention,
       next_action,
       category,
+      pinned,
       now,
       paused_at,
       closed_at,

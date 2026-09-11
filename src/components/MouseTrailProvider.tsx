@@ -11,19 +11,23 @@ import {
   applyMouseTrailColorVars,
   mouseTrailEnvironmentOk,
   parseMouseTrailColorMode,
+  parseMouseTrailEffect,
   parseMouseTrailPreference,
   parseMouseTrailPreset,
   persistMouseTrailColorMode,
   persistMouseTrailCustom,
+  persistMouseTrailEffect,
   persistMouseTrailPreference,
   persistMouseTrailPreset,
   readStoredMouseTrailColorMode,
   readStoredMouseTrailCustom,
+  readStoredMouseTrailEffect,
   readStoredMouseTrailPreference,
   readStoredMouseTrailPreset,
   resetMouseTrailColorPrefs,
   resolveMouseTrailHex,
   type MouseTrailColorMode,
+  type MouseTrailEffectStyle,
   type MouseTrailPreference,
   type MouseTrailPreset,
 } from "../lib/mouseTrail";
@@ -31,7 +35,6 @@ import {
 type MouseTrailContextValue = {
   preference: MouseTrailPreference;
   enabled: boolean;
-  /** Fine pointer + no reduced-motion — trail can run when preference is on. */
   environmentOk: boolean;
   setPreference: (next: MouseTrailPreference) => void;
   togglePreference: () => void;
@@ -42,6 +45,8 @@ type MouseTrailContextValue = {
   setPreset: (preset: MouseTrailPreset) => void;
   setCustomColor: (hex: string) => void;
   resetColor: () => void;
+  effectStyle: MouseTrailEffectStyle;
+  setEffectStyle: (style: MouseTrailEffectStyle) => void;
 };
 
 const MouseTrailContext = createContext<MouseTrailContextValue | null>(null);
@@ -55,10 +60,14 @@ export function MouseTrailProvider({ children }: { children: ReactNode }) {
     typeof window === "undefined" ? "default" : readStoredMouseTrailColorMode(),
   );
   const [preset, setPresetState] = useState<MouseTrailPreset>(() =>
-    typeof window === "undefined" ? "emerald" : readStoredMouseTrailPreset(),
+    typeof window === "undefined" ? "cyan" : readStoredMouseTrailPreset(),
   );
   const [customColor, setCustomColorState] = useState<string>(() =>
-    typeof window === "undefined" ? "#34d399" : readStoredMouseTrailCustom(),
+    typeof window === "undefined" ? "#22d3ee" : readStoredMouseTrailCustom(),
+  );
+  const [effectStyle, setEffectStyleState] = useState<MouseTrailEffectStyle>(
+    () =>
+      typeof window === "undefined" ? "soft" : readStoredMouseTrailEffect(),
   );
 
   useEffect(() => {
@@ -87,13 +96,15 @@ export function MouseTrailProvider({ children }: { children: ReactNode }) {
     persistMouseTrailColorMode(colorMode);
     persistMouseTrailPreset(preset);
     persistMouseTrailCustom(customColor);
+    persistMouseTrailEffect(effectStyle);
     const hex = resolveMouseTrailHex({
       mode: colorMode,
       preset,
       custom: customColor,
     });
     applyMouseTrailColorVars(hex);
-  }, [colorMode, preset, customColor]);
+    document.documentElement.setAttribute("data-trail-effect", effectStyle);
+  }, [colorMode, preset, customColor, effectStyle]);
 
   const setPreference = useCallback((next: MouseTrailPreference) => {
     setPreferenceState(parseMouseTrailPreference(next));
@@ -120,8 +131,12 @@ export function MouseTrailProvider({ children }: { children: ReactNode }) {
   const resetColor = useCallback(() => {
     resetMouseTrailColorPrefs();
     setColorModeState("default");
-    setPresetState("emerald");
-    setCustomColorState("#34d399");
+    setPresetState("cyan");
+    setCustomColorState("#22d3ee");
+  }, []);
+
+  const setEffectStyle = useCallback((style: MouseTrailEffectStyle) => {
+    setEffectStyleState(parseMouseTrailEffect(style));
   }, []);
 
   const enabled = preference === "on" && environmentOk;
@@ -140,6 +155,8 @@ export function MouseTrailProvider({ children }: { children: ReactNode }) {
       setPreset,
       setCustomColor,
       resetColor,
+      effectStyle,
+      setEffectStyle,
     }),
     [
       preference,
@@ -154,6 +171,8 @@ export function MouseTrailProvider({ children }: { children: ReactNode }) {
       setPreset,
       setCustomColor,
       resetColor,
+      effectStyle,
+      setEffectStyle,
     ],
   );
 
