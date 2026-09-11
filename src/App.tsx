@@ -1,4 +1,10 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   NavLink,
   Route,
@@ -9,9 +15,14 @@ import {
 import {
   BrandMark,
   IconHome,
+  IconNotes,
   IconProjects,
   IconSearch,
 } from "./components/NavIcons";
+import CommandPalette, {
+  type CommandItem,
+} from "./components/CommandPalette";
+import QuickCapture, { QuickCaptureFab } from "./components/QuickCapture";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
 import NotesPage from "./routes/NotesPage";
@@ -26,6 +37,8 @@ import ThemeToggle from "./components/ThemeToggle";
 import IdentityMenu from "./components/IdentityMenu";
 import AiAssistProvider, { useAiAssist } from "./components/AiAssistProvider";
 import ProfilePage from "./routes/ProfilePage";
+
+const SIDEBAR_COLLAPSE_KEY = "founder-os-sidebar-collapsed";
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -43,32 +56,6 @@ function focusSearchInput() {
     input?.focus();
     input?.select();
   }, 0);
-}
-
-function SearchShortcut() {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.defaultPrevented || e.altKey) return;
-
-      const metaK =
-        (e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey);
-      const slash =
-        e.key === "/" && !e.metaKey && !e.ctrlKey && !isEditableTarget(e.target);
-
-      if (!metaK && !slash) return;
-
-      e.preventDefault();
-      navigate("/search");
-      focusSearchInput();
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigate]);
-
-  return null;
 }
 
 function shortcutHint(): string {
@@ -91,6 +78,14 @@ function formatTopbarDate(d = new Date()): string {
   });
 }
 
+function readSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 type NavItem = {
   to: string;
   label: string;
@@ -100,7 +95,13 @@ type NavItem = {
   match?: (pathname: string) => boolean;
 };
 
-function AppSidebar() {
+function AppSidebar({
+  collapsed,
+  onToggle,
+}: {
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
   const { pathname } = useLocation();
 
   const items: NavItem[] = useMemo(
@@ -122,6 +123,13 @@ function AppSidebar() {
         match: (p) => p === "/projects" || p.startsWith("/projects/"),
       },
       {
+        to: "/notes",
+        label: "Notes",
+        icon: <IconNotes />,
+        title: "Notes and ideas",
+        match: (p) => p === "/notes" || p.startsWith("/notes/"),
+      },
+      {
         to: "/search",
         label: "Search",
         icon: <IconSearch />,
@@ -133,12 +141,27 @@ function AppSidebar() {
   );
 
   return (
-    <aside className="app-sidebar" aria-label="Primary">
+    <aside
+      className={`app-sidebar${collapsed ? " is-collapsed" : ""}`}
+      aria-label="Primary"
+      data-collapsed={collapsed ? "true" : "false"}
+    >
       <div className="sidebar-panel">
-        <NavLink to="/" className="sidebar-brand" end>
-          <BrandMark className="sidebar-brand-mark" />
-          <span className="sidebar-brand-text">Founder OS</span>
-        </NavLink>
+        <div className="sidebar-brand-row">
+          <NavLink to="/" className="sidebar-brand" end>
+            <BrandMark className="sidebar-brand-mark" />
+            <span className="sidebar-brand-text">Founder OS</span>
+          </NavLink>
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={onToggle}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand" : "Collapse"}
+          >
+            {collapsed ? "›" : "‹"}
+          </button>
+        </div>
 
         <nav className="sidebar-nav">
           <ul className="sidebar-nav-list">
@@ -181,6 +204,27 @@ function AppSidebar() {
   );
 }
 
+function SidebarRevealChip({
+  visible,
+  onClick,
+}: {
+  visible: boolean;
+  onClick: () => void;
+}) {
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      className="sidebar-reveal-chip"
+      onClick={onClick}
+      aria-label="Show sidebar"
+      title="Show sidebar"
+    >
+      ›
+    </button>
+  );
+}
+
 function TopbarAiButton() {
   const { aiPref, openAssist } = useAiAssist();
   if (aiPref !== "on") return null;
@@ -200,7 +244,7 @@ function TopbarAiButton() {
   );
 }
 
-function TopUtilityBar() {
+function TopUtilityBar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const navigate = useNavigate();
   const hint = shortcutHint();
   const dateLabel = useMemo(() => formatTopbarDate(), []);
@@ -223,10 +267,21 @@ function TopUtilityBar() {
         <span className="topbar-search-placeholder">
           Search projects, tasks, notes…
         </span>
-        <kbd className="topbar-kbd">{hint}</kbd>
+        <kbd className="topbar-kbd" title="Command palette">
+          {hint}
+        </kbd>
       </button>
 
       <div className="topbar-trailing">
+        <button
+          type="button"
+          className="topbar-palette-btn"
+          onClick={onOpenPalette}
+          aria-label="Open command palette"
+          title={`Command palette (${hint})`}
+        >
+          ⌘
+        </button>
         <time className="topbar-date" dateTime={new Date().toISOString()}>
           {dateLabel}
         </time>
@@ -245,6 +300,7 @@ function MobileTopNav() {
     pathname === "/projects" || pathname.startsWith("/projects/");
   const homeActive = pathname === "/";
   const searchActive = pathname === "/search" || pathname.startsWith("/search/");
+  const notesActive = pathname === "/notes" || pathname.startsWith("/notes/");
 
   return (
     <header className="mobile-top-nav">
@@ -275,6 +331,15 @@ function MobileTopNav() {
           </li>
           <li>
             <NavLink
+              to="/notes"
+              className={notesActive ? "active" : undefined}
+              aria-current={notesActive ? "page" : undefined}
+            >
+              Notes
+            </NavLink>
+          </li>
+          <li>
+            <NavLink
               to="/search"
               className={searchActive ? "active" : undefined}
               aria-current={searchActive ? "page" : undefined}
@@ -288,16 +353,144 @@ function MobileTopNav() {
   );
 }
 
-export default function App() {
+function ShellChrome() {
+  const navigate = useNavigate();
+  const [collapsed, setCollapsed] = useState(() =>
+    typeof window === "undefined" ? false : readSidebarCollapsed(),
+  );
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
+
+  const persistCollapsed = useCallback((next: boolean) => {
+    setCollapsed(next);
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const commandItems: CommandItem[] = useMemo(
+    () => [
+      {
+        id: "home",
+        label: "Home",
+        group: "Go",
+        run: () => navigate("/"),
+      },
+      {
+        id: "projects",
+        label: "Projects",
+        group: "Go",
+        run: () => navigate("/projects"),
+      },
+      {
+        id: "notes",
+        label: "Notes",
+        group: "Go",
+        run: () => navigate("/notes"),
+      },
+      {
+        id: "search",
+        label: "Search",
+        hint: "/",
+        group: "Go",
+        run: () => {
+          navigate("/search");
+          focusSearchInput();
+        },
+      },
+      {
+        id: "new-project",
+        label: "New project",
+        group: "Create",
+        run: () => navigate("/projects/new"),
+      },
+      {
+        id: "quick-capture",
+        label: "Quick Capture",
+        hint: "⌘⇧Space",
+        group: "Create",
+        run: () => setCaptureOpen(true),
+      },
+      {
+        id: "profile",
+        label: "Profile",
+        group: "Go",
+        run: () => navigate("/profile"),
+      },
+      {
+        id: "appearance",
+        label: "Appearance",
+        group: "Go",
+        run: () => navigate("/appearance"),
+      },
+      {
+        id: "settings",
+        label: "Settings",
+        group: "Go",
+        run: () => navigate("/settings"),
+      },
+    ],
+    [navigate],
+  );
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.altKey) return;
+
+      const metaK =
+        (e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey) && !e.shiftKey;
+      const slash =
+        e.key === "/" && !e.metaKey && !e.ctrlKey && !isEditableTarget(e.target);
+      const capture =
+        e.code === "Space" &&
+        e.shiftKey &&
+        (e.metaKey || e.ctrlKey) &&
+        !isEditableTarget(e.target);
+
+      if (metaK) {
+        e.preventDefault();
+        setPaletteOpen(true);
+        return;
+      }
+      if (slash) {
+        e.preventDefault();
+        navigate("/search");
+        focusSearchInput();
+        return;
+      }
+      if (capture) {
+        e.preventDefault();
+        setCaptureOpen(true);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navigate]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute(
+      "data-sidebar-collapsed",
+      collapsed ? "true" : "false",
+    );
+  }, [collapsed]);
+
   return (
-    <div className="app-shell">
-      {/* Main landscape atmosphere: .app-shell::before/::after (Reference C) */}
-      <AppSidebar />
+    <div className={`app-shell${collapsed ? " sidebar-collapsed" : ""}`}>
+      <AppSidebar
+        collapsed={collapsed}
+        onToggle={() => persistCollapsed(!collapsed)}
+      />
+      <SidebarRevealChip
+        visible={collapsed}
+        onClick={() => persistCollapsed(false)}
+      />
       <div className="app-frame">
         <AiAssistProvider>
           <MobileTopNav />
-          <TopUtilityBar />
-          <SearchShortcut />
+          <TopUtilityBar onOpenPalette={() => setPaletteOpen(true)} />
           <main className="main">
             <div className="main-inner">
               <Routes>
@@ -305,7 +498,6 @@ export default function App() {
                 <Route path="/projects" element={<ProjectsPage />} />
                 <Route path="/projects/new" element={<NewProjectPage />} />
                 <Route path="/projects/:id" element={<ProjectPage />} />
-                {/* Compatibility routes — not in primary nav */}
                 <Route path="/tasks" element={<TasksPage />} />
                 <Route path="/notes" element={<NotesPage />} />
                 <Route path="/resume" element={<ResumeCenterPage />} />
@@ -316,8 +508,22 @@ export default function App() {
               </Routes>
             </div>
           </main>
+          <QuickCaptureFab onOpen={() => setCaptureOpen(true)} />
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            items={commandItems}
+          />
+          <QuickCapture
+            open={captureOpen}
+            onClose={() => setCaptureOpen(false)}
+          />
         </AiAssistProvider>
       </div>
     </div>
   );
+}
+
+export default function App() {
+  return <ShellChrome />;
 }

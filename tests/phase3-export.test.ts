@@ -24,6 +24,8 @@ const project: ProjectDTO = {
   paused_at: null,
   closed_at: null,
   icon_object_key: null,
+  pinned: false,
+  cover_object_key: null,
 };
 
 describe("buildBackupPayload", () => {
@@ -37,6 +39,8 @@ describe("buildBackupPayload", () => {
         short_bio: "",
         avatar_object_key: null,
         background_object_key: null,
+        background_main_focal: null,
+        background_sidebar_focal: null,
         created_at: "2026-09-10T00:00:00.000Z",
         updated_at: "2026-09-10T00:00:00.000Z",
       },
@@ -49,7 +53,7 @@ describe("buildBackupPayload", () => {
       activityEvents: [],
     });
     expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
-    expect(backup.schemaVersion).toBe("1.1.0");
+    expect(backup.schemaVersion).toBe("1.2.0");
     expect(Object.keys(backup).sort()).toEqual(
       [
         "activityEvents",
@@ -57,6 +61,8 @@ describe("buildBackupPayload", () => {
         "decisions",
         "exportedAt",
         "founderProfile",
+        "globalNotes",
+        "inboxItems",
         "notes",
         "projectLinks",
         "projects",

@@ -31,6 +31,8 @@ const baseProject: ProjectDTO = {
   paused_at: null,
   closed_at: null,
   icon_object_key: null,
+  pinned: false,
+  cover_object_key: null,
 };
 
 describe("AI Assist preference + model", () => {
@@ -309,6 +311,8 @@ describe("handleProjectAssist — project not found + approval-only", () => {
       paused_at: null,
       closed_at: null,
       icon_object_key: null,
+      pinned: false,
+      cover_object_key: null,
     };
 
     const env = {

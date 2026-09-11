@@ -28,6 +28,8 @@ const project: ProjectDTO = {
   paused_at: null,
   closed_at: null,
   icon_object_key: null,
+  pinned: false,
+  cover_object_key: null,
 };
 
 const tasks = [

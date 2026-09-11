@@ -20,6 +20,8 @@ describe("rowToProject", () => {
       paused_at: null,
       closed_at: null,
       icon_object_key: null,
+      pinned: false,
+      cover_object_key: null,
     };
     expect(rowToProject(base).needs_attention).toBe(true);
     expect(rowToProject({ ...base, needs_attention: 0 }).needs_attention).toBe(

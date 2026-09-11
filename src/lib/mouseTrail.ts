@@ -4,8 +4,8 @@ export type MouseTrailPreference = "on" | "off";
 
 export type MouseTrailColorMode = "default" | "preset" | "custom";
 
+/** Color presets — Emerald removed (effect styles replace that role). */
 export type MouseTrailPreset =
-  | "emerald"
   | "cyan"
   | "blue"
   | "purple"
@@ -14,16 +14,24 @@ export type MouseTrailPreset =
   | "orange"
   | "white";
 
+export type MouseTrailEffectStyle =
+  | "soft"
+  | "glow"
+  | "comet"
+  | "spark"
+  | "dots"
+  | "ribbon";
+
 export const MOUSE_TRAIL_STORAGE_KEY = "founder-os-mouse-trail";
 export const MOUSE_TRAIL_COLOR_MODE_KEY = "founder-os-mouse-trail-color-mode";
 export const MOUSE_TRAIL_PRESET_KEY = "founder-os-mouse-trail-preset";
 export const MOUSE_TRAIL_CUSTOM_KEY = "founder-os-mouse-trail-custom";
+export const MOUSE_TRAIL_EFFECT_KEY = "founder-os-mouse-trail-effect";
 
 export const MOUSE_TRAIL_PRESETS: Record<
   MouseTrailPreset,
   { label: string; hex: string }
 > = {
-  emerald: { label: "Emerald", hex: "#34d399" },
   cyan: { label: "Cyan", hex: "#22d3ee" },
   blue: { label: "Blue", hex: "#60a5fa" },
   purple: { label: "Purple", hex: "#c084fc" },
@@ -32,6 +40,27 @@ export const MOUSE_TRAIL_PRESETS: Record<
   orange: { label: "Orange", hex: "#fb923c" },
   white: { label: "White", hex: "#f8fafc" },
 };
+
+export const MOUSE_TRAIL_EFFECTS: Record<
+  MouseTrailEffectStyle,
+  { label: string; description: string }
+> = {
+  soft: { label: "Soft", description: "Gentle fading dots" },
+  glow: { label: "Glow", description: "Wider luminous halo" },
+  comet: { label: "Comet", description: "Stretched motion streak" },
+  spark: { label: "Spark", description: "Bright brief sparks" },
+  dots: { label: "Dots", description: "Discrete point trail" },
+  ribbon: { label: "Ribbon", description: "Smooth connected ribbon" },
+};
+
+export const MOUSE_TRAIL_EFFECT_ORDER: MouseTrailEffectStyle[] = [
+  "soft",
+  "glow",
+  "comet",
+  "spark",
+  "dots",
+  "ribbon",
+];
 
 /** Parse stored value; only exact "on" enables. Default off. */
 export function parseMouseTrailPreference(
@@ -73,7 +102,18 @@ export function parseMouseTrailPreset(
   value: string | null | undefined,
 ): MouseTrailPreset {
   if (value && value in MOUSE_TRAIL_PRESETS) return value as MouseTrailPreset;
-  return "emerald";
+  // Migrate legacy "emerald" → cyan
+  if (value === "emerald") return "cyan";
+  return "cyan";
+}
+
+export function parseMouseTrailEffect(
+  value: string | null | undefined,
+): MouseTrailEffectStyle {
+  if (value && value in MOUSE_TRAIL_EFFECTS) {
+    return value as MouseTrailEffectStyle;
+  }
+  return "soft";
 }
 
 export function readStoredMouseTrailColorMode(): MouseTrailColorMode {
@@ -98,7 +138,7 @@ export function readStoredMouseTrailPreset(): MouseTrailPreset {
   try {
     return parseMouseTrailPreset(localStorage.getItem(MOUSE_TRAIL_PRESET_KEY));
   } catch {
-    return "emerald";
+    return "cyan";
   }
 }
 
@@ -117,7 +157,7 @@ export function readStoredMouseTrailCustom(): string {
   } catch {
     /* ignore */
   }
-  return "#34d399";
+  return "#22d3ee";
 }
 
 export function persistMouseTrailCustom(color: string): void {
@@ -128,13 +168,29 @@ export function persistMouseTrailCustom(color: string): void {
   }
 }
 
-export function resetMouseTrailColorPrefs(): void {
-  persistMouseTrailColorMode("default");
-  persistMouseTrailPreset("emerald");
-  persistMouseTrailCustom("#34d399");
+export function readStoredMouseTrailEffect(): MouseTrailEffectStyle {
+  try {
+    return parseMouseTrailEffect(localStorage.getItem(MOUSE_TRAIL_EFFECT_KEY));
+  } catch {
+    return "soft";
+  }
 }
 
-/** Resolve effective trail hex; null means use theme CSS defaults (Dark emerald / Soft Light sage). */
+export function persistMouseTrailEffect(effect: MouseTrailEffectStyle): void {
+  try {
+    localStorage.setItem(MOUSE_TRAIL_EFFECT_KEY, effect);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function resetMouseTrailColorPrefs(): void {
+  persistMouseTrailColorMode("default");
+  persistMouseTrailPreset("cyan");
+  persistMouseTrailCustom("#22d3ee");
+}
+
+/** Resolve effective trail hex; null means use theme CSS defaults. */
 export function resolveMouseTrailHex(args: {
   mode: MouseTrailColorMode;
   preset: MouseTrailPreset;

@@ -64,6 +64,7 @@ export const updateProjectSchema = z
     needs_attention: z.boolean().optional(),
     next_action: z.string().max(2000).optional(),
     category: categoryInput.transform((v) => normalizeCategory(v)),
+    pinned: z.boolean().optional(),
   })
   .strict();
 
@@ -87,6 +88,8 @@ export type ProjectDTO = {
   paused_at: string | null;
   closed_at: string | null;
   icon_object_key: string | null;
+  pinned: boolean;
+  cover_object_key: string | null;
 };
 
 export const createDecisionSchema = z.object({
@@ -303,6 +306,120 @@ export type FounderProfileDTO = {
   avatar_object_key: string | null;
   /** Private R2 key for custom app background (null = official theme bg). */
   background_object_key: string | null;
+  /** JSON focal `{x,y,zoom}` for main landscape framing. */
+  background_main_focal: string | null;
+  /** JSON focal `{x,y,zoom}` for sidebar portrait framing. */
+  background_sidebar_focal: string | null;
   created_at: string;
   updated_at: string;
 };
+
+
+export const globalNoteKindSchema = z.enum(["NOTE", "IDEA"]);
+
+const optionalTag = z
+  .union([z.string().trim().max(40), z.literal(""), z.null()])
+  .optional()
+  .transform((v) => (v === "" || v == null ? null : v));
+
+const optionalProjectId = z
+  .union([z.string().uuid(), z.literal(""), z.null()])
+  .optional()
+  .transform((v) => (v === "" || v == null ? null : v));
+
+export const createGlobalNoteSchema = z.object({
+  title: z.string().trim().max(300).optional().default(""),
+  body: z.string().trim().max(20000).optional().default(""),
+  tag: optionalTag,
+  kind: globalNoteKindSchema.optional().default("NOTE"),
+  pinned: z.boolean().optional().default(false),
+  project_id: optionalProjectId,
+});
+
+export const updateGlobalNoteSchema = z
+  .object({
+    title: z.string().trim().max(300).optional(),
+    body: z.string().trim().max(20000).optional(),
+    tag: z
+      .union([z.string().trim().max(40), z.literal(""), z.null()])
+      .optional()
+      .transform((v) =>
+        v === undefined ? undefined : v === "" || v === null ? null : v,
+      ),
+    kind: globalNoteKindSchema.optional(),
+    pinned: z.boolean().optional(),
+    archived: z.boolean().optional(),
+    project_id: z
+      .union([z.string().uuid(), z.literal(""), z.null()])
+      .optional()
+      .transform((v) =>
+        v === undefined ? undefined : v === "" || v === null ? null : v,
+      ),
+  })
+  .strict();
+
+export type CreateGlobalNoteInput = z.input<typeof createGlobalNoteSchema>;
+export type CreateGlobalNoteParsed = z.infer<typeof createGlobalNoteSchema>;
+export type UpdateGlobalNoteParsed = z.infer<typeof updateGlobalNoteSchema>;
+
+export type GlobalNoteDTO = {
+  id: string;
+  title: string;
+  body: string;
+  tag: string | null;
+  kind: "NOTE" | "IDEA";
+  pinned: boolean;
+  archived: boolean;
+  project_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export const createInboxItemSchema = z.object({
+  title: z.string().trim().min(1).max(500),
+  project_id: optionalProjectId,
+});
+
+export const updateInboxItemSchema = z
+  .object({
+    title: z.string().trim().min(1).max(500).optional(),
+    status: taskStatusSchema.optional(),
+    project_id: z
+      .union([z.string().uuid(), z.literal(""), z.null()])
+      .optional()
+      .transform((v) =>
+        v === undefined ? undefined : v === "" || v === null ? null : v,
+      ),
+  })
+  .strict();
+
+export type CreateInboxItemParsed = z.infer<typeof createInboxItemSchema>;
+export type UpdateInboxItemParsed = z.infer<typeof updateInboxItemSchema>;
+
+export type InboxItemDTO = {
+  id: string;
+  title: string;
+  status: z.infer<typeof taskStatusSchema>;
+  project_id: string | null;
+  created_at: string;
+  completed_at: string | null;
+};
+
+export const focalPointSchema = z
+  .object({
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    zoom: z.number().min(1).max(3),
+  })
+  .strict();
+
+export const updateBackgroundFocalSchema = z
+  .object({
+    background_main_focal: focalPointSchema.nullable().optional(),
+    background_sidebar_focal: focalPointSchema.nullable().optional(),
+  })
+  .strict();
+
+export type UpdateBackgroundFocalParsed = z.infer<
+  typeof updateBackgroundFocalSchema
+>;

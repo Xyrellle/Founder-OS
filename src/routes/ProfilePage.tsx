@@ -5,7 +5,7 @@ import {
   deleteProfileAvatar,
   uploadProfileAvatar,
 } from "../lib/api";
-import { prepareImageForUpload } from "../lib/mediaUpload";
+import MediaCropModal from "../components/MediaCropModal";
 
 export default function ProfilePage() {
   const { profile, loading, error, save, setProfile, avatarSrc } =
@@ -18,6 +18,7 @@ export default function ProfilePage() {
   const [mediaBusy, setMediaBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
+  const [cropUrl, setCropUrl] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const formId = useId();
 
@@ -72,21 +73,12 @@ export default function ProfilePage() {
     }
   }
 
-  async function onPickPhoto(file: File | null) {
+  function onPickPhoto(file: File | null) {
     if (!file) return;
-    setMediaBusy(true);
     setFormError(null);
-    try {
-      const blob = await prepareImageForUpload(file);
-      const next = await uploadProfileAvatar(blob);
-      setProfile(next);
-      setSavedFlash(true);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Upload failed");
-    } finally {
-      setMediaBusy(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
+    const url = URL.createObjectURL(file);
+    setCropUrl(url);
+    if (fileRef.current) fileRef.current.value = "";
   }
 
   async function onRemovePhoto() {
@@ -256,6 +248,37 @@ export default function ProfilePage() {
           </form>
         </section>
       )}
+      {cropUrl ? (
+        <MediaCropModal
+          open
+          title="Crop profile photo"
+          imageUrl={cropUrl}
+          mode="square"
+          confirmLabel="Save photo"
+          onCancel={() => {
+            URL.revokeObjectURL(cropUrl);
+            setCropUrl(null);
+          }}
+          onConfirm={async ({ blob }) => {
+            if (!blob) return;
+            setMediaBusy(true);
+            setFormError(null);
+            try {
+              const next = await uploadProfileAvatar(blob);
+              setProfile(next);
+              setSavedFlash(true);
+              URL.revokeObjectURL(cropUrl);
+              setCropUrl(null);
+            } catch (err) {
+              setFormError(
+                err instanceof Error ? err.message : "Upload failed",
+              );
+            } finally {
+              setMediaBusy(false);
+            }
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   newAvatarKey,
   newBackgroundKey,
   newProjectIconKey,
+  newProjectCoverKey,
   parseImageUpload,
   requireMediaBucket,
   streamR2Object,
@@ -283,5 +284,102 @@ export async function handleProfileBackground(
   if (request.method === "GET") return getProfileBackground(env);
   if (request.method === "PUT") return putProfileBackground(request, env);
   if (request.method === "DELETE") return deleteProfileBackground(env);
+  return methodNotAllowed();
+}
+
+async function putProjectCover(
+  request: Request,
+  env: Env,
+  projectId: string,
+): Promise<Response> {
+  const bucket = requireMediaBucket(env);
+  if (bucket instanceof Response) return bucket;
+
+  const existing = await getProject(env.DB, projectId);
+  if (!existing) return notFound("Project");
+
+  const parsed = await parseImageUpload(request);
+  if (parsed instanceof Response) return parsed;
+
+  const oldKey = existing.cover_object_key;
+  const key = newProjectCoverKey(projectId, parsed.ext);
+  const ts = nowIso();
+
+  await bucket.put(key, parsed.bytes, {
+    httpMetadata: { contentType: parsed.contentType },
+  });
+
+  try {
+    await env.DB.prepare(
+      `UPDATE projects
+       SET cover_object_key = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+      .bind(key, ts, projectId)
+      .run();
+  } catch (err) {
+    await deleteObjectGraceful(bucket, key);
+    throw err;
+  }
+
+  if (oldKey && oldKey !== key) {
+    await deleteObjectGraceful(bucket, oldKey);
+  }
+
+  const project = await getProject(env.DB, projectId);
+  return Response.json({ project, object_key: key });
+}
+
+async function getProjectCover(env: Env, projectId: string): Promise<Response> {
+  const bucket = requireMediaBucket(env);
+  if (bucket instanceof Response) return bucket;
+
+  const row = await env.DB.prepare(
+    `SELECT cover_object_key FROM projects WHERE id = ?`,
+  )
+    .bind(projectId)
+    .first<{ cover_object_key: string | null }>();
+
+  if (!row) return notFound("Project");
+  const key = row.cover_object_key;
+  if (!key) return notFound("Cover");
+  return streamR2Object(bucket, key);
+}
+
+async function deleteProjectCover(
+  env: Env,
+  projectId: string,
+): Promise<Response> {
+  const bucket = requireMediaBucket(env);
+  if (bucket instanceof Response) return bucket;
+
+  const existing = await getProject(env.DB, projectId);
+  if (!existing) return notFound("Project");
+
+  const oldKey = existing.cover_object_key;
+  const ts = nowIso();
+
+  await env.DB.prepare(
+    `UPDATE projects
+     SET cover_object_key = NULL, updated_at = ?
+     WHERE id = ?`,
+  )
+    .bind(ts, projectId)
+    .run();
+
+  await deleteObjectGraceful(bucket, oldKey);
+  const project = await getProject(env.DB, projectId);
+  return Response.json({ project });
+}
+
+/** /api/projects/:id/cover */
+export async function handleProjectCover(
+  request: Request,
+  env: Env,
+  projectId: string,
+): Promise<Response> {
+  if (request.method === "GET") return getProjectCover(env, projectId);
+  if (request.method === "PUT") return putProjectCover(request, env, projectId);
+  if (request.method === "DELETE") return deleteProjectCover(env, projectId);
   return methodNotAllowed();
 }

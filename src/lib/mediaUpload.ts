@@ -122,3 +122,12 @@ export function profileBackgroundUrl(updatedAt?: string | null): string {
   const v = updatedAt ? encodeURIComponent(updatedAt) : String(Date.now());
   return `/api/media/profile-background?v=${v}`;
 }
+
+export function projectCoverUrl(
+  projectId: string,
+  updatedAt?: string | null,
+): string {
+  const v = updatedAt ? encodeURIComponent(updatedAt) : String(Date.now());
+  return `/api/projects/${encodeURIComponent(projectId)}/cover?v=${v}`;
+}
+

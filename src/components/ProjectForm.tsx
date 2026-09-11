@@ -9,8 +9,15 @@ import {
 } from "../lib/constants";
 import { CREATE_PROJECT_DEFAULTS } from "../lib/projectLibrary";
 import type { ProjectDTO } from "../lib/validation";
-import { deleteProjectIcon, uploadProjectIcon } from "../lib/api";
+import {
+  deleteProjectCover,
+  deleteProjectIcon,
+  uploadProjectCover,
+  uploadProjectIcon,
+} from "../lib/api";
 import { prepareImageForUpload } from "../lib/mediaUpload";
+import { projectCoverUrl } from "../lib/mediaUpload";
+import MediaCropModal from "./MediaCropModal";
 import ProjectIcon from "./ProjectIcon";
 
 export type ProjectFormValues = {
@@ -91,12 +98,15 @@ export default function ProjectForm({
   >({});
   const [saving, setSaving] = useState(false);
   const [iconBusy, setIconBusy] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [coverCropUrl, setCoverCropUrl] = useState<string | null>(null);
   const [iconProject, setIconProject] = useState<ProjectDTO | null>(() =>
     initial && "id" in initial && typeof initial.id === "string"
       ? (initial as ProjectDTO)
       : null,
   );
   const iconInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
   const iconFieldId = useId();
   const isCreate = mode === "create";
 
@@ -456,6 +466,110 @@ export default function ProjectForm({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {!isCreate && projectId && iconProject ? (
+        <div className="form-row project-cover-field">
+          <span className="field-label">Project cover</span>
+          <div className="project-cover-editor">
+            {iconProject.cover_object_key ? (
+              <div
+                className="project-cover-preview"
+                style={{
+                  backgroundImage: `url("${projectCoverUrl(projectId, iconProject.updated_at)}")`,
+                }}
+                aria-hidden="true"
+              />
+            ) : (
+              <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
+                Optional landscape cover for cards and detail.
+              </p>
+            )}
+            <div className="project-icon-editor-actions">
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                id={`${iconFieldId}-cover`}
+                disabled={saving || coverBusy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const url = URL.createObjectURL(file);
+                  setCoverCropUrl(url);
+                  if (coverInputRef.current) coverInputRef.current.value = "";
+                }}
+              />
+              <label htmlFor={`${iconFieldId}-cover`} className="btn btn-sm">
+                {coverBusy
+                  ? "Working…"
+                  : iconProject.cover_object_key
+                    ? "Change"
+                    : "Upload"}
+              </label>
+              {iconProject.cover_object_key ? (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={saving || coverBusy}
+                  onClick={async () => {
+                    setCoverBusy(true);
+                    setError(null);
+                    try {
+                      const next = await deleteProjectCover(projectId);
+                      setIconProject(next);
+                      onProjectMediaChange?.(next);
+                    } catch (err) {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : "Cover remove failed",
+                      );
+                    } finally {
+                      setCoverBusy(false);
+                    }
+                  }}
+                >
+                  Remove
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {coverCropUrl ? (
+        <MediaCropModal
+          open
+          title="Crop project cover"
+          imageUrl={coverCropUrl}
+          mode="cover"
+          aspect={16 / 9}
+          confirmLabel="Upload cover"
+          onCancel={() => {
+            URL.revokeObjectURL(coverCropUrl);
+            setCoverCropUrl(null);
+          }}
+          onConfirm={async ({ blob }) => {
+            if (!blob || !projectId) return;
+            setCoverBusy(true);
+            setError(null);
+            try {
+              const next = await uploadProjectCover(projectId, blob);
+              setIconProject(next);
+              onProjectMediaChange?.(next);
+              URL.revokeObjectURL(coverCropUrl);
+              setCoverCropUrl(null);
+            } catch (err) {
+              setError(
+                err instanceof Error ? err.message : "Cover upload failed",
+              );
+            } finally {
+              setCoverBusy(false);
+            }
+          }}
+        />
       ) : null}
 
       <div className="form-actions">
