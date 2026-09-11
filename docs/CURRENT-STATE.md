@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-10** (Asia/Manila) by FOUNDER OS BUILDER against `main` + live Worker secrets/bindings.
+Last verified: **2026-09-11** (Asia/Manila) by FOUNDER OS BUILDER against `main` + live Worker secrets/bindings (pandak hostname + Worker-level Access AUD repair).
 
 ---
 
@@ -65,9 +65,11 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Field | Value |
 | --- | --- |
 | Worker name | `founder-os` |
-| URL | https://founder-os.ayanramirez123.workers.dev |
-| Version (at handoff) | `f1ef4ab6-3d27-43fc-bbb1-0d2315d26100` |
+| Account `workers.dev` subdomain | `pandak` |
+| Canonical URL | https://founder-os.pandak.workers.dev |
+| Version (at handoff) | `5e4d2b8a-219e-4c1e-ac67-6e86927b6963` (secret update #51) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
+| Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
 ---
 
@@ -86,7 +88,7 @@ Names and bindings only — **never commit secret values**.
 | Name | Role | Status (verified 2026-09-10) |
 | --- | --- | --- |
 | `TEAM_DOMAIN` | Access team domain | configured |
-| `POLICY_AUD` | Access application AUD | configured |
+| `POLICY_AUD` | Access application AUD | **refreshed 2026-09-11** for current Worker-level Access app (value never in git/chat) |
 | `FOUNDER_EMAIL` | Founder-only email check | configured |
 | `GROQ_API_KEY` | Groq Free fallback | **configured** |
 | `OPENROUTER_API_KEY` | OpenRouter free router | **not configured** (pending) |
@@ -108,6 +110,17 @@ Optional probe var (code exists; **must stay unset in prod** unless a deliberate
 ---
 
 ## 6. Security Rules
+
+### Access architecture (2026-09-11)
+
+- **Worker-level Cloudflare Access** on Worker `founder-os`
+- Scope: **All traffic**
+- Policy: **Founder email only**
+- Worker still validates `Cf-Access-Jwt-Assertion` with `jose` (`TEAM_DOMAIN` JWKS + `POLICY_AUD`) and enforces `FOUNDER_EMAIL`
+- Do **not** migrate to `ctx.access` solely for Vite/static-assets Workers (router may not pass `ctx.access`)
+- Do **not** set `FOUNDER_OS_DEV_AUTH_BYPASS=1` in production
+- `POLICY_AUD` must match the **current** Worker-level Access application AUD (hostname rename / new Access app requires secret refresh; never commit the value)
+- Older hostname-based Access apps (pre–Worker-level), if still listed in Zero Trust, are **historical** — leave alone unless they conflict with the canonical host
 
 - `FOUNDER_OS_DEV_AUTH_BYPASS` must remain **`0`** in production
 - Never commit secrets / `.dev.vars` with real credentials
@@ -393,7 +406,9 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Complete signed-in production verification of Cloudflare → Groq failover** (temporary `FOUNDER_OS_AI_FORCE_SKIP_CF=1` deploy → Access-authenticated Assist call confirming streamed Groq response / `x-ai-provider: groq` → unset var and redeploy). **Then** configure and smoke `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
+**Pandak hostname + Worker-level Access AUD repair is complete.** Canonical production is https://founder-os.pandak.workers.dev with Access gate + jose JWT + `FOUNDER_EMAIL` (bypass `0`).
+
+**Next:** Complete signed-in production verification of Cloudflare → Groq failover (temporary `FOUNDER_OS_AI_FORCE_SKIP_CF=1` deploy → Access-authenticated Assist call confirming streamed Groq response / `x-ai-provider: groq` → unset var and redeploy). **Then** configure and smoke `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
 
 Do not start unrelated features until that path is confirmed or the Founder redirects.
 

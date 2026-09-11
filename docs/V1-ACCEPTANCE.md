@@ -1,5 +1,7 @@
 # V1 acceptance checklist
 
+> **Note (2026-09-11):** Canonical production moved to https://founder-os.pandak.workers.dev. Older `ayanramirez123.workers.dev` URLs below are historical.
+
 Mark items only with evidence. **Do not fabricate pass marks.**
 
 - **Code-verified** = covered by unit tests / static checks in this repo (Phase 7 builder).

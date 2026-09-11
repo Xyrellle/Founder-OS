@@ -1,5 +1,7 @@
 # V1 operations
 
+> **Note (2026-09-11):** Canonical production moved to https://founder-os.pandak.workers.dev. Older `ayanramirez123.workers.dev` URLs below are historical.
+
 Operational guide for Founder OS V1 (Phases 0–7 + V1.1 UI dashboard convergence). **No secrets** in this document.
 
 ## Architecture (summary)

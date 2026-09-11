@@ -106,6 +106,10 @@ Designed for Cloudflare free tier (Workers requests + D1 rows/size within free l
 
 Deployed Worker name: `founder-os`.
 
+Canonical production URL: https://founder-os.pandak.workers.dev  
+Account `workers.dev` subdomain: `pandak`  
+Access: Worker-level, all traffic, Founder email only (Worker still validates JWT + `FOUNDER_EMAIL`).
+
 Production requires:
 
 - `FOUNDER_OS_DEV_AUTH_BYPASS=0` (set in `wrangler.jsonc` vars)

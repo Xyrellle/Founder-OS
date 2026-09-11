@@ -11,3 +11,6 @@ coverage
 
 # Concept mockups (large binaries; keep untracked)
 docs/concept/*.png
+
+# local secrets never commit
+.secrets/
