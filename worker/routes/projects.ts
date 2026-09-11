@@ -27,6 +27,7 @@ import * as linksDb from "../db/links";
 import * as checkpointsDb from "../db/checkpoints";
 import * as tasksDb from "../db/tasks";
 import { buildProjectMarkdownExport } from "../db/export";
+import { slugFilename } from "../../src/lib/projectExchange";
 import {
   methodNotAllowed,
   notFound,
@@ -136,15 +137,12 @@ export async function handleProjects(
     if (request.method !== "GET") return methodNotAllowed();
     const result = await buildProjectMarkdownExport(env.DB, id);
     if (!result) return notFound("Project");
-    const safeName = result.project.name
-      .replace(/[^a-zA-Z0-9._-]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "project";
+    const filename = slugFilename(result.project.name);
     return new Response(result.markdown, {
       status: 200,
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${safeName}.md"`,
+        "Content-Disposition": `attachment; filename="${filename}"`,
       },
     });
   }

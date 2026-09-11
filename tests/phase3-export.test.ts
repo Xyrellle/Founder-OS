@@ -36,6 +36,7 @@ describe("buildBackupPayload", () => {
         role_title: "Founder",
         short_bio: "",
         avatar_object_key: null,
+        background_object_key: null,
         created_at: "2026-09-10T00:00:00.000Z",
         updated_at: "2026-09-10T00:00:00.000Z",
       },
@@ -80,33 +81,10 @@ describe("buildBackupPayload", () => {
 });
 
 describe("buildProjectMarkdown", () => {
-  it("distinguishes CURRENT vs SUPERSEDED and omits secrets", () => {
+  it("emits founder-os-project/1 exchange and omits secrets", () => {
     const md = buildProjectMarkdown({
       project,
-      decisions: [
-        {
-          id: "d1",
-          project_id: project.id,
-          title: "Use D1",
-          decision: "Native SQL",
-          rationale: "Simple",
-          status: "CURRENT",
-          decided_at: "2026-09-02T00:00:00.000Z",
-          supersedes_decision_id: "d0",
-          created_at: "2026-09-02T00:00:00.000Z",
-        },
-        {
-          id: "d0",
-          project_id: project.id,
-          title: "Use Postgres",
-          decision: "External DB",
-          rationale: "Overkill",
-          status: "SUPERSEDED",
-          decided_at: "2026-09-01T00:00:00.000Z",
-          supersedes_decision_id: null,
-          created_at: "2026-09-01T00:00:00.000Z",
-        },
-      ],
+      decisions: [],
       notes: [
         {
           id: "n1",
@@ -140,19 +118,7 @@ describe("buildProjectMarkdown", () => {
           created_at: "2026-09-01T00:00:00.000Z",
         },
       ],
-      checkpoints: [
-        {
-          id: "c1",
-          project_id: project.id,
-          summary: "Latest stop",
-          last_verified_state: "ok",
-          current_decision_summary: "D1",
-          unresolved_items: "none",
-          exact_next_action: "Ship",
-          checkpoint_at: "2026-09-08T00:00:00.000Z",
-          created_at: "2026-09-08T00:00:00.000Z",
-        },
-      ],
+      checkpoints: [],
       activity: [
         {
           id: "a1",
@@ -165,19 +131,14 @@ describe("buildProjectMarkdown", () => {
       ],
     });
 
-    expect(md).toContain("# Founder OS");
-    expect(md).toContain("## Objective");
-    expect(md).toContain("## Decisions (CURRENT)");
-    expect(md).toContain("### CURRENT: Use D1");
-    expect(md).toContain("## Decisions (SUPERSEDED)");
-    expect(md).toContain("### SUPERSEDED: Use Postgres");
-    expect(md).toContain("## Notes");
+    expect(md).toContain("# FOUNDER OS PROJECT");
+    expect(md).toContain("Schema: founder-os-project/1");
+    expect(md).toContain("## Project");
     expect(md).toContain("## Tasks");
+    expect(md).toContain("## Notes");
     expect(md).toContain("## Links");
-    expect(md).toContain("## Latest checkpoint");
-    expect(md).toContain("## Checkpoint history");
-    expect(md).toContain("## Recent activity");
-    expect(md).toContain("## Metadata");
+    expect(md).toContain("## Recent Updates");
+    expect(md).toContain("## FOUNDER OS EXCHANGE NOTE");
     expect(md).not.toContain("FOUNDER_EMAIL");
     expect(md).not.toContain("POLICY_AUD");
     expect(md).not.toContain("TEAM_DOMAIN");

@@ -50,6 +50,130 @@
     );
 }
 
+
+/* Custom background (Settings Appearance) — R2 image via CSS var */
+[data-bg-mode="custom"] .app-shell::before {
+  background-image: var(--founder-custom-bg);
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+[data-theme="light"][data-bg-mode="custom"] .app-shell::before {
+  background-image: var(--founder-custom-bg);
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.settings-appearance-sub {
+  margin: 0.35rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.settings-chip {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.settings-chip[aria-pressed="true"],
+.settings-chip.is-active {
+  border-color: var(--accent);
+  color: var(--accent-soft);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.settings-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.settings-color-swatch {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  padding: 0;
+  cursor: pointer;
+}
+
+.settings-inline-file {
+  font-size: 0.8rem;
+}
+
+.exchange-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.exchange-modal {
+  width: min(640px, 100%);
+  max-height: min(88vh, 900px);
+  overflow: auto;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem 1.2rem;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+.exchange-modal h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.exchange-modal textarea {
+  width: 100%;
+  min-height: 180px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-0);
+  color: var(--text);
+  padding: 0.7rem;
+  resize: vertical;
+}
+
+.exchange-preview {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.exchange-preview ul {
+  margin: 0.35rem 0 0.6rem;
+  padding-left: 1.1rem;
+}
+
+.exchange-toast {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 90;
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  font-size: 0.85rem;
+}
+
 /* Legacy scene helpers kept inert for any residual markup */
 .app-scene,
 .app-scene-image,
@@ -6128,4 +6252,8 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   .ai-assist-chip {
     font-size: 0.78rem;
   }
+}
+
+.settings-row--compact-controls .settings-appearance-sub {
+  margin-top: 0.5rem;
 }
