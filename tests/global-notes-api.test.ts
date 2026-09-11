@@ -17,6 +17,7 @@ describe("global notes schemas", () => {
     if (ok.success) {
       expect(ok.data.kind).toBe("IDEA");
       expect(ok.data.pinned).toBe(true);
+      expect(ok.data.appearance).toBe("default");
     }
   });
 

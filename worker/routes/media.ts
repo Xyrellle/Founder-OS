@@ -5,10 +5,15 @@ import { nowIso } from "../db/ids";
 import { getFounderProfile } from "../db/profile";
 import { getProject } from "../db/projects";
 import {
+  getGlobalNote,
+  setGlobalNoteCoverKey,
+} from "../db/globalNotes";
+import {
   deleteObjectGraceful,
   newAvatarKey,
   newBackgroundKey,
   newProjectIconKey,
+  newGlobalNoteCoverKey,
   newProjectCoverKey,
   parseImageUpload,
   requireMediaBucket,
@@ -381,5 +386,84 @@ export async function handleProjectCover(
   if (request.method === "GET") return getProjectCover(env, projectId);
   if (request.method === "PUT") return putProjectCover(request, env, projectId);
   if (request.method === "DELETE") return deleteProjectCover(env, projectId);
+  return methodNotAllowed();
+}
+
+
+async function putGlobalNoteCover(
+  request: Request,
+  env: Env,
+  noteId: string,
+): Promise<Response> {
+  const bucket = requireMediaBucket(env);
+  if (bucket instanceof Response) return bucket;
+
+  const existing = await getGlobalNote(env.DB, noteId);
+  if (!existing) return notFound("Note");
+
+  const parsed = await parseImageUpload(request);
+  if (parsed instanceof Response) return parsed;
+
+  const oldKey = existing.cover_object_key;
+  const key = newGlobalNoteCoverKey(noteId, parsed.ext);
+  const ts = nowIso();
+
+  await bucket.put(key, parsed.bytes, {
+    httpMetadata: { contentType: parsed.contentType },
+  });
+
+  try {
+    const note = await setGlobalNoteCoverKey(env.DB, noteId, key);
+    if (!note) {
+      await deleteObjectGraceful(bucket, key);
+      return notFound("Note");
+    }
+    void ts;
+    if (oldKey && oldKey !== key) {
+      await deleteObjectGraceful(bucket, oldKey);
+    }
+    return Response.json({ note, object_key: key });
+  } catch (err) {
+    await deleteObjectGraceful(bucket, key);
+    throw err;
+  }
+}
+
+async function getGlobalNoteCover(env: Env, noteId: string): Promise<Response> {
+  const bucket = requireMediaBucket(env);
+  if (bucket instanceof Response) return bucket;
+
+  const note = await getGlobalNote(env.DB, noteId);
+  if (!note) return notFound("Note");
+  const key = note.cover_object_key;
+  if (!key) return notFound("Cover");
+  return streamR2Object(bucket, key);
+}
+
+async function deleteGlobalNoteCover(
+  env: Env,
+  noteId: string,
+): Promise<Response> {
+  const bucket = requireMediaBucket(env);
+  if (bucket instanceof Response) return bucket;
+
+  const existing = await getGlobalNote(env.DB, noteId);
+  if (!existing) return notFound("Note");
+
+  const oldKey = existing.cover_object_key;
+  const note = await setGlobalNoteCoverKey(env.DB, noteId, null);
+  await deleteObjectGraceful(bucket, oldKey);
+  return Response.json({ note });
+}
+
+/** /api/global-notes/:id/cover */
+export async function handleGlobalNoteCover(
+  request: Request,
+  env: Env,
+  noteId: string,
+): Promise<Response> {
+  if (request.method === "GET") return getGlobalNoteCover(env, noteId);
+  if (request.method === "PUT") return putGlobalNoteCover(request, env, noteId);
+  if (request.method === "DELETE") return deleteGlobalNoteCover(env, noteId);
   return methodNotAllowed();
 }

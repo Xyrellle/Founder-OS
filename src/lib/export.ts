@@ -5,6 +5,7 @@ import type {
   FounderProfileDTO,
   GlobalNoteDTO,
   InboxItemDTO,
+  NoteLabelDTO,
   NoteDTO,
   ProjectDTO,
   ProjectLinkDTO,
@@ -12,7 +13,7 @@ import type {
 } from "./validation";
 import { serializeProjectExchange } from "./projectExchange";
 
-export const BACKUP_SCHEMA_VERSION = "1.2.0";
+export const BACKUP_SCHEMA_VERSION = "1.3.0";
 
 export type BackupPayload = {
   schemaVersion: string;
@@ -27,6 +28,7 @@ export type BackupPayload = {
   activityEvents: ActivityEventDTO[];
   globalNotes: GlobalNoteDTO[];
   inboxItems: InboxItemDTO[];
+  noteLabels: NoteLabelDTO[];
 };
 
 const SECRET_KEYS = [
@@ -56,6 +58,7 @@ export function buildBackupPayload(args: {
   activityEvents: ActivityEventDTO[];
   globalNotes?: GlobalNoteDTO[];
   inboxItems?: InboxItemDTO[];
+  noteLabels?: NoteLabelDTO[];
 }): BackupPayload {
   return {
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -70,6 +73,7 @@ export function buildBackupPayload(args: {
     activityEvents: args.activityEvents,
     globalNotes: args.globalNotes ?? [],
     inboxItems: args.inboxItems ?? [],
+    noteLabels: args.noteLabels ?? [],
   };
 }
 

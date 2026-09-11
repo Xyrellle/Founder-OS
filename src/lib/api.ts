@@ -14,6 +14,9 @@ import type {
   CreateInboxItemParsed,
   FounderProfileDTO,
   GlobalNoteDTO,
+  NoteLabelDTO,
+  CreateNoteLabelParsed,
+  UpdateNoteLabelParsed,
   InboxItemDTO,
   NoteDTO,
   PauseProjectInput,
@@ -590,11 +593,13 @@ export async function fetchGlobalNotes(args?: {
   includeArchived?: boolean;
   archivedOnly?: boolean;
   limit?: number;
+  labelId?: string | null;
 }): Promise<GlobalNoteDTO[]> {
   const params = new URLSearchParams();
   if (args?.includeArchived) params.set("includeArchived", "1");
   if (args?.archivedOnly) params.set("archivedOnly", "1");
   if (args?.limit) params.set("limit", String(args.limit));
+  if (args?.labelId) params.set("labelId", args.labelId);
   const q = params.toString();
   const res = await fetch(`/api/global-notes${q ? `?${q}` : ""}`);
   const data = await parseJson<{ notes: GlobalNoteDTO[] }>(res);
@@ -691,3 +696,70 @@ export async function createProjectTask(
   const data = await parseJson<{ task: TaskDTO }>(res);
   return data.task;
 }
+
+export async function uploadGlobalNoteCover(
+  noteId: string,
+  blob: Blob,
+): Promise<GlobalNoteDTO> {
+  const form = new FormData();
+  const type = blob.type || "image/webp";
+  const ext =
+    type === "image/png" ? "png" : type === "image/jpeg" ? "jpg" : "webp";
+  form.append("file", blob, `cover.${ext}`);
+  const res = await fetch(
+    `/api/global-notes/${encodeURIComponent(noteId)}/cover`,
+    { method: "PUT", body: form },
+  );
+  const data = await parseJson<{ note: GlobalNoteDTO }>(res);
+  return data.note;
+}
+
+export async function deleteGlobalNoteCover(
+  noteId: string,
+): Promise<GlobalNoteDTO> {
+  const res = await fetch(
+    `/api/global-notes/${encodeURIComponent(noteId)}/cover`,
+    { method: "DELETE" },
+  );
+  const data = await parseJson<{ note: GlobalNoteDTO }>(res);
+  return data.note;
+}
+
+export async function fetchNoteLabels(): Promise<NoteLabelDTO[]> {
+  const res = await fetch("/api/note-labels");
+  const data = await parseJson<{ labels: NoteLabelDTO[] }>(res);
+  return data.labels;
+}
+
+export async function createNoteLabel(
+  input: CreateNoteLabelParsed,
+): Promise<NoteLabelDTO> {
+  const res = await fetch("/api/note-labels", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ label: NoteLabelDTO }>(res);
+  return data.label;
+}
+
+export async function updateNoteLabel(
+  id: string,
+  input: UpdateNoteLabelParsed,
+): Promise<NoteLabelDTO> {
+  const res = await fetch(`/api/note-labels/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ label: NoteLabelDTO }>(res);
+  return data.label;
+}
+
+export async function deleteNoteLabel(id: string): Promise<void> {
+  const res = await fetch(`/api/note-labels/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  await parseJson<undefined>(res);
+}
+

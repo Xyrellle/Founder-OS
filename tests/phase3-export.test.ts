@@ -53,7 +53,7 @@ describe("buildBackupPayload", () => {
       activityEvents: [],
     });
     expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
-    expect(backup.schemaVersion).toBe("1.2.0");
+    expect(backup.schemaVersion).toBe("1.3.0");
     expect(Object.keys(backup).sort()).toEqual(
       [
         "activityEvents",
@@ -63,6 +63,7 @@ describe("buildBackupPayload", () => {
         "founderProfile",
         "globalNotes",
         "inboxItems",
+        "noteLabels",
         "notes",
         "projectLinks",
         "projects",

@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (Appearance clarity + fluid FounderSelect + accent surface fix; D1 `0007` unchanged) by FOUNDER OS BUILDER.
+Last verified: **2026-09-11** (Notes Keep-style experience + Settings icons + neon edge cleanup; D1 `0008` notes experience) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Implementation baseline `43c6c73` (Appearance clarity + fluid FounderSelect + accent surface fix); merged via PR #17 → `80145d5` |
+| HEAD (at handoff) | Implementation baseline: Notes experience + Settings icons + neon edge (see §14f); prior Appearance clarity `43c6c73` / PR #17 |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `5f452c45-5e61-4ca1-8fb2-8b3693b2c49b` (Appearance clarity + fluid FounderSelect + accent surface fix) |
+| Version (at handoff) | pending deploy after Notes experience + neon edge merge |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 
@@ -140,9 +140,10 @@ Optional probe var (code exists; **must stay unset in prod** unless a deliberate
 - Home
 - Projects
 - Notes
-- Search
 
-Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Settings / Appearance / Quick Capture / Command palette are **not** in the sidebar.
+Search is **not** a permanent left-sidebar item. Entry is the **top global search field** (click/focus → `/search`; typing searches). `/search` route preserved. Cmd/Ctrl+K opens Command Palette (separate).
+
+Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Settings / Appearance / Command palette are **not** in the sidebar. **Quick Capture product UI removed** (FAB / modal / shortcut / palette entries). Legacy `inbox_items` table retained unused — do not drop.
 
 **Founder identity menu (top-right):**
 
@@ -207,14 +208,15 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 
 - Central decorative set: `--accent*`, `--accent-soft/surface/border/glow/focus/selected/icon`, `--sidebar-neon-*`, plus search glow tokens
 - Default clears inline overrides so official emerald resolves from `tokens.css`; Auto and Custom feed the **same** token keys via `accentVarsFromHex`
-- Decorative surfaces follow accent: sidebar active fill/border/icon/glow, project card decorative border/inner ring, FounderSelect hover/selected, focus rings, search glow, QC FAB, command palette
+- Decorative surfaces follow accent: sidebar active fill/border/icon/glow, project card decorative border/inner ring, FounderSelect hover/selected, focus rings, search glow, command palette
+- **Neon edge system:** shared `.accent-neon-surface` (and major surface `::after` hooks) using Accent / sidebar-neon tokens — **not** per-card RAF. Appearance → Accent → **Neon Edge Animation** On/Off (`localStorage` `founder-os-neon-edge`); Off = static accent border; `prefers-reduced-motion` forces static. Applied to Home panels, project cards, Settings/Appearance cards, Notes cards/editor, modals, Command Palette, search panels — not tiny buttons/chips/badges
 - Semantic preserved: Active badge green, Paused amber, Error/Destructive red, Success green
 
 Search bar: Dark/Light **layout dimensions identical** (theme only colors); search focus/glow follows accent tokens.
 
 **Settings / Appearance layout**
 
-- `/settings` — responsive desktop 2-col adaptive grid; Appearance card may span full width; glass + accent border; ~390px single column, no overflow
+- `/settings` — responsive desktop 2-col adaptive grid; Appearance card may span full width; glass + accent border; **lucide section icons** (Appearance / AI Assist / Profile / Projects / Data & Backup / Account) Accent-tinted, compact, no emoji; ~390px single column, no overflow
 - `/appearance` — Appearance-only studio at desktop width (not a narrow Settings column)
 - **One outer Appearance surface** with four clear sections + subtle dividers (not card-in-card): THEME · BACKGROUND · ACCENT · MOUSE TRAIL — each with short description + controls; desktop 2-col (Theme|Background / Accent|Mouse Trail); ~390px stacks
 - Shared **fluid FounderSelect** (framer-motion + lucide): animated trigger, rotating chevron, AnimatePresence open/close, spring expansion, staggered options, shared accent hover highlight, portal floating menu (escapes overflow), flip above when needed, click-away, selected check, reduced-motion, keyboard + ARIA
@@ -367,12 +369,12 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **Background focal:** one R2 original; `background_main_focal` / `background_sidebar_focal` JSON `{x,y,zoom}`; cover + zoom (no blank edges). Custom sidebar uses absolute inset cover layer (brand→nav→quote). Default mode keeps official sidebar art.
 - **Cropper:** traditional fixed-frame `MediaCropModal` (pan image under frame, dimmed outside, rule-of-thirds, cover clamp). **Sidebar crop is TRUE portrait** (height-primary frame ~248×900 / `SIDEBAR_BACKGROUND_ASPECT`); main = landscape. After Save: absolute cover fill brand→quote (no stretch-distort). One R2 original + `background_main_focal` / `background_sidebar_focal`. Avatar square + project cover unchanged.
 - **Reveal chip:** collapsed sidebar reveal sits **top-left** (brand/header region), not vertically centered; reduced-motion preserved.
-- **Global Notes:** sidebar Notes → `/notes` Keep-style UI on `global_notes` (NOTE/IDEA, pin, archive, optional project link). **[Notes | Archived]** segmented control on the page (not a sidebar item); archive toast + Undo; archived Restore/Delete; search scoped to view; archived excluded from active pinned. Project Notes tab still uses `notes` table.
-- **Inbox:** `inbox_items` for personal tasks; Quick Capture Task without project → inbox; with project → existing tasks API.
-- **Quick Capture:** FAB + optional Ctrl/Cmd+Shift+Space (note/idea/task).
-- **Command palette:** Ctrl/Cmd+K (search still via `/`).
-- **APIs:** `/api/global-notes`, `/api/inbox`, `/api/profile/background-focal`, project cover media.
-- Migration **`0007_productivity.sql`**. Backup schema **1.2.0** (adds `globalNotes` + `inboxItems`; media keys only). Prefer **no new D1 migration** for crop/trails/theme polish.
+- **Global Notes (Keep-style, upgraded):** sidebar Notes → `/notes`. Compact **New note** (icon + a11y). Click card opens Framer Motion shared-layout editor (no Edit button; reduced-motion safe). Editor: title, body, pin, toolbar (appearance / labels / cover / archive / more), Close. Note **appearance presets** independent of app Accent (Default/Amber/Orange/Rose/Purple/Blue/Cyan/Green/Stone). **Cover** via private R2 (`cover_object_key`). **Labels:** D1 `note_labels` + `global_note_labels`; create/rename/delete (relationships only); multi-label; chips on cards; desktop RIGHT Labels panel (Notes context only); mobile header dropdown. **[Notes | Archived]** preserved; archive toast + Undo; cover/appearance/labels survive archive. Project Notes tab still uses `notes` table.
+- **Inbox:** `inbox_items` legacy table **retained unused** after Quick Capture UI removal — do **not** drop; existing rows preserved. `/api/inbox` still present.
+- **Quick Capture:** **product UI removed** (FAB, modal/drawer, shortcut, Command Palette QC entries).
+- **Command palette:** Ctrl/Cmd+K — Projects / Notes / Tasks / Search / Appearance / Settings / Create Note / Create Task (no QC). Search still via `/` → `/search`.
+- **APIs:** `/api/global-notes` (+ `/:id/cover`), `/api/note-labels`, `/api/inbox` (legacy), `/api/profile/background-focal`, project cover media.
+- Migration **`0007_productivity.sql`** (pinned/covers/global_notes/inbox). Migration **`0008_notes_experience.sql`** (note cover/appearance/labels). Backup schema **1.3.0** (adds note cover keys, appearance, labels metadata; media keys only).
 
 ### 14c. Crop / trails / Liquid Fluid theme (shipped 2026-09-11)
 
@@ -398,13 +400,25 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Prefer **no new D1 migration**; do **not** re-run `0007`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 - Implementation baseline commit: `43c6c73` (Appearance clarity + fluid FounderSelect + accent surface fix).
 
+
+### 14f. Notes experience + Settings icons + neon edge (implementation baseline)
+
+- Settings lucide section icons (Appearance / AI Assist / Profile / Projects / Data & Backup / Account).
+- FounderSelect optional `swatchColor` / leading icon; Trail Color swatches (Default emerald-mint … White + Custom live hex); no Emerald option name.
+- Quick Capture product UI removed; `inbox_items` left legacy unused (documented; data preserved).
+- Notes Keep-style: New note compact+icon; card click → shared-layout editor; appearance presets; R2 cover; labels panel + D1 joins; archive basics preserved.
+- Search removed from permanent left sidebar; top search field entry; `/search` + Cmd/Ctrl+K kept.
+- Shared neon edge system (`.accent-neon-surface` + major surface hooks) with Appearance Neon Edge Animation toggle + reduced-motion static.
+- Migration **`0008_notes_experience.sql`**. Backup **1.3.0**. Do **not** re-run `0007`. Do **not** recreate Worker/D1/R2/Access or touch AI router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+- Implementation baseline: branch `feat/notes-experience-neon` (this handoff).
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
 - **R2** = profile / project media binaries
 - **GitHub** does **not** contain production D1 contents or R2 objects
 
-**Export My Data** (`/api/export/backup`): JSON backup including projects and related records + `founderProfile` metadata + global notes + inbox (schema **1.2.0**). Media **object-key references** only — not base64 blobs. Secrets / JWTs never included.
+**Export My Data** (`/api/export/backup`): JSON backup including projects and related records + `founderProfile` metadata + global notes (cover keys, appearance, embedded label DTOs) + `noteLabels` + inbox (schema **1.3.0**). Media **object-key references** only — not base64 blobs. Secrets / JWTs never included.
 
 **Never:** drop production D1, delete `founder-os-media`, or recreate Worker/D1/R2 unnecessarily.
 
@@ -423,8 +437,9 @@ Checked-in order (`migrations/`):
 | `0005_media_object_keys.sql` | `avatar_object_key`, `icon_object_key` |
 | `0006_appearance_background.sql` | `founder_profile.background_object_key` (private R2 custom app background) |
 | `0007_productivity.sql` | `projects.pinned`, `projects.cover_object_key`; profile background focals; `global_notes`; `inbox_items` |
+| `0008_notes_experience.sql` | `global_notes.cover_object_key`, `global_notes.appearance` (default `default`); `note_labels`; `global_note_labels` join. Non-destructive; preserves existing notes. `inbox_items` untouched. |
 
-Remote status (2026-09-11): migrations `0001`–`0007` applied in production. **Do not re-run** `0007` ALTER/CREATE. Prefer no new migration for crop/trails/Liquid Fluid theme polish.
+Remote status (2026-09-11): migrations `0001`–`0007` applied in production. **`0008` apply required** for Notes cover/appearance/labels (see Remaining if Dashboard needed). **Do not re-run** `0007`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -512,13 +527,52 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Appearance clarity + fluid FounderSelect + accent surface fix shipped** on production Worker `5f452c45-5e61-4ca1-8fb2-8b3693b2c49b` (implementation baseline `43c6c73`, merge `80145d5` / PR #17). Four-section Appearance IA, fluid dropdown, sidebar active + project card accent surfaces. Focal persistence still fixed. **D1 `0007` already applied — do not re-run.** Prefer no new migration. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Notes experience + Settings icons + neon edge** implemented on branch `feat/notes-experience-neon` (this handoff). **D1 `0007` already applied — do not re-run.** Apply **`0008_notes_experience.sql`** remotely (wrangler or Dashboard if error 7403). Deploy Worker after merge. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
-**Next (optional):**
-- Smoke `/appearance` 4-section IA + fluid FounderSelect, Accent Orange → sidebar Home + project cards follow orange; Active badge stays green.
+**Next:**
+- Confirm `0008` applied; smoke Notes editor / labels / cover / appearance; neon toggle; Trail Color swatches; Search off sidebar.
 - Founder may configure `OPENROUTER_API_KEY` only if free OpenRouter fallback is still desired.
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
+
+
+
+## Remaining / Data Schema — apply `0008` via Dashboard
+
+`npx wrangler d1 migrations apply founder-os --remote` failed with **Cloudflare API error 7403** (token lacks D1 authorization). Parent/Founder must apply via Cloudflare Dashboard → D1 → `founder-os` → Console / Migrations.
+
+**Exact SQL (`migrations/0008_notes_experience.sql`):**
+
+```sql
+-- Notes Keep-style experience: cover, appearance, labels
+-- Non-destructive: preserves all existing global_notes rows.
+-- inbox_items left intact (legacy unused after Quick Capture UI removal).
+
+ALTER TABLE global_notes ADD COLUMN cover_object_key TEXT NULL;
+ALTER TABLE global_notes ADD COLUMN appearance TEXT NOT NULL DEFAULT 'default';
+
+CREATE TABLE note_labels (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX idx_note_labels_name_nocase ON note_labels(name COLLATE NOCASE);
+CREATE INDEX idx_note_labels_updated ON note_labels(updated_at DESC);
+
+CREATE TABLE global_note_labels (
+  note_id TEXT NOT NULL REFERENCES global_notes(id) ON DELETE CASCADE,
+  label_id TEXT NOT NULL REFERENCES note_labels(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (note_id, label_id)
+);
+
+CREATE INDEX idx_global_note_labels_label ON global_note_labels(label_id);
+CREATE INDEX idx_global_notes_appearance ON global_notes(appearance);
+```
+
+After apply, mark remote migrations `0001`–`0008` complete. Do **not** invent destructive ALTERs. Do **not** re-run `0007`.
 
 *End of CURRENT-STATE handoff.*

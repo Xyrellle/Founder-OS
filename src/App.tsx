@@ -22,7 +22,6 @@ import {
 import CommandPalette, {
   type CommandItem,
 } from "./components/CommandPalette";
-import QuickCapture, { QuickCaptureFab } from "./components/QuickCapture";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
 import NotesPage from "./routes/NotesPage";
@@ -135,13 +134,6 @@ function AppSidebar({
         icon: <IconNotes />,
         title: "Notes and ideas",
         match: (p) => p === "/notes" || p.startsWith("/notes/"),
-      },
-      {
-        to: "/search",
-        label: "Search",
-        icon: <IconSearch />,
-        title: "Search projects, tasks, notes, updates",
-        match: (p) => p === "/search" || p.startsWith("/search/"),
       },
     ],
     [],
@@ -269,31 +261,72 @@ function TopbarAiButton() {
 
 function TopUtilityBar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const hint = shortcutHint();
   const dateLabel = useMemo(() => formatTopbarDate(), []);
+  const [topQuery, setTopQuery] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const params = new URLSearchParams(window.location.search);
+    return location.pathname.startsWith("/search")
+      ? (params.get("q") ?? "")
+      : "";
+  });
 
-  function goSearch() {
-    navigate("/search");
+  useEffect(() => {
+    if (!location.pathname.startsWith("/search")) {
+      setTopQuery("");
+      return;
+    }
+    const params = new URLSearchParams(location.search);
+    setTopQuery(params.get("q") ?? "");
+  }, [location.pathname, location.search]);
+
+  function goSearch(q?: string) {
+    const query = (q ?? topQuery).trim();
+    const next = query
+      ? `/search?q=${encodeURIComponent(query)}`
+      : "/search";
+    navigate(next);
     focusSearchInput();
   }
 
   return (
     <header className="top-utility-bar">
-      <button
-        type="button"
-        className="topbar-search"
-        onClick={goSearch}
-        aria-label="Open search"
-      >
+      <div className="topbar-search">
         <span className="topbar-search-glow" aria-hidden="true" />
         <IconSearch className="topbar-search-icon" />
-        <span className="topbar-search-placeholder">
-          Search projects, tasks, notes…
-        </span>
+        <input
+          type="search"
+          className="topbar-search-input"
+          placeholder="Search projects, tasks, notes…"
+          aria-label="Search"
+          value={topQuery}
+          onFocus={() => {
+            if (!location.pathname.startsWith("/search")) {
+              goSearch(topQuery);
+            }
+          }}
+          onChange={(e) => {
+            const v = e.target.value;
+            setTopQuery(v);
+            navigate(
+              v.trim()
+                ? `/search?q=${encodeURIComponent(v.trim())}`
+                : "/search",
+              { replace: location.pathname.startsWith("/search") },
+            );
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              goSearch();
+            }
+          }}
+        />
         <kbd className="topbar-kbd" title="Command palette">
           {hint}
         </kbd>
-      </button>
+      </div>
 
       <div className="topbar-trailing">
         <button
@@ -322,7 +355,6 @@ function MobileTopNav() {
   const projectsActive =
     pathname === "/projects" || pathname.startsWith("/projects/");
   const homeActive = pathname === "/";
-  const searchActive = pathname === "/search" || pathname.startsWith("/search/");
   const notesActive = pathname === "/notes" || pathname.startsWith("/notes/");
 
   return (
@@ -361,15 +393,6 @@ function MobileTopNav() {
               Notes
             </NavLink>
           </li>
-          <li>
-            <NavLink
-              to="/search"
-              className={searchActive ? "active" : undefined}
-              aria-current={searchActive ? "page" : undefined}
-            >
-              Search
-            </NavLink>
-          </li>
         </ul>
       </nav>
     </header>
@@ -382,7 +405,6 @@ function ShellChrome() {
     typeof window === "undefined" ? false : readSidebarCollapsed(),
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [captureOpen, setCaptureOpen] = useState(false);
 
   const persistCollapsed = useCallback((next: boolean) => {
     setCollapsed(next);
@@ -424,23 +446,28 @@ function ShellChrome() {
         },
       },
       {
+        id: "tasks",
+        label: "Tasks",
+        group: "Go",
+        run: () => navigate("/tasks"),
+      },
+      {
+        id: "new-note",
+        label: "Create Note",
+        group: "Create",
+        run: () => navigate("/notes?new=1"),
+      },
+      {
+        id: "new-task",
+        label: "Create Task",
+        group: "Create",
+        run: () => navigate("/tasks?new=1"),
+      },
+      {
         id: "new-project",
         label: "New project",
         group: "Create",
         run: () => navigate("/projects/new"),
-      },
-      {
-        id: "quick-capture",
-        label: "Quick Capture",
-        hint: "⌘⇧Space",
-        group: "Create",
-        run: () => setCaptureOpen(true),
-      },
-      {
-        id: "profile",
-        label: "Profile",
-        group: "Go",
-        run: () => navigate("/profile"),
       },
       {
         id: "appearance",
@@ -466,11 +493,6 @@ function ShellChrome() {
         (e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey) && !e.shiftKey;
       const slash =
         e.key === "/" && !e.metaKey && !e.ctrlKey && !isEditableTarget(e.target);
-      const capture =
-        e.code === "Space" &&
-        e.shiftKey &&
-        (e.metaKey || e.ctrlKey) &&
-        !isEditableTarget(e.target);
 
       if (metaK) {
         e.preventDefault();
@@ -481,11 +503,6 @@ function ShellChrome() {
         e.preventDefault();
         navigate("/search");
         focusSearchInput();
-        return;
-      }
-      if (capture) {
-        e.preventDefault();
-        setCaptureOpen(true);
       }
     }
 
@@ -532,15 +549,10 @@ function ShellChrome() {
               </Routes>
             </div>
           </main>
-          <QuickCaptureFab onOpen={() => setCaptureOpen(true)} />
           <CommandPalette
             open={paletteOpen}
             onClose={() => setPaletteOpen(false)}
             items={commandItems}
-          />
-          <QuickCapture
-            open={captureOpen}
-            onClose={() => setCaptureOpen(false)}
           />
         </AiAssistProvider>
       </div>

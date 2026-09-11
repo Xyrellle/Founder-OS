@@ -327,6 +327,18 @@ const optionalProjectId = z
   .optional()
   .transform((v) => (v === "" || v == null ? null : v));
 
+const noteAppearanceSchema = z.enum([
+  "default",
+  "amber",
+  "orange",
+  "rose",
+  "purple",
+  "blue",
+  "cyan",
+  "green",
+  "stone",
+]);
+
 export const createGlobalNoteSchema = z.object({
   title: z.string().trim().max(300).optional().default(""),
   body: z.string().trim().max(20000).optional().default(""),
@@ -334,6 +346,8 @@ export const createGlobalNoteSchema = z.object({
   kind: globalNoteKindSchema.optional().default("NOTE"),
   pinned: z.boolean().optional().default(false),
   project_id: optionalProjectId,
+  appearance: noteAppearanceSchema.optional().default("default"),
+  label_ids: z.array(z.string().uuid()).max(40).optional().default([]),
 });
 
 export const updateGlobalNoteSchema = z
@@ -355,12 +369,27 @@ export const updateGlobalNoteSchema = z
       .transform((v) =>
         v === undefined ? undefined : v === "" || v === null ? null : v,
       ),
+    appearance: noteAppearanceSchema.optional(),
+    label_ids: z.array(z.string().uuid()).max(40).optional(),
+    cover_object_key: z
+      .union([z.string().min(1).max(500), z.literal(""), z.null()])
+      .optional()
+      .transform((v) =>
+        v === undefined ? undefined : v === "" || v === null ? null : v,
+      ),
   })
   .strict();
 
 export type CreateGlobalNoteInput = z.input<typeof createGlobalNoteSchema>;
 export type CreateGlobalNoteParsed = z.infer<typeof createGlobalNoteSchema>;
 export type UpdateGlobalNoteParsed = z.infer<typeof updateGlobalNoteSchema>;
+
+export type NoteLabelDTO = {
+  id: string;
+  name: string;
+  created_at: string;
+  updated_at: string;
+};
 
 export type GlobalNoteDTO = {
   id: string;
@@ -371,9 +400,25 @@ export type GlobalNoteDTO = {
   pinned: boolean;
   archived: boolean;
   project_id: string | null;
+  cover_object_key: string | null;
+  appearance: string;
+  labels: NoteLabelDTO[];
   created_at: string;
   updated_at: string;
 };
+
+export const createNoteLabelSchema = z.object({
+  name: z.string().trim().min(1).max(40),
+});
+
+export const updateNoteLabelSchema = z
+  .object({
+    name: z.string().trim().min(1).max(40),
+  })
+  .strict();
+
+export type CreateNoteLabelParsed = z.infer<typeof createNoteLabelSchema>;
+export type UpdateNoteLabelParsed = z.infer<typeof updateNoteLabelSchema>;
 
 export const createInboxItemSchema = z.object({
   title: z.string().trim().min(1).max(500),

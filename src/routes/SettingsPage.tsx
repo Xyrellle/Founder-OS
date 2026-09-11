@@ -1,5 +1,12 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import {
+  Database,
+  FolderKanban,
+  LogOut,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import { downloadBackup } from "../lib/api";
 import AppearanceSettings from "../components/AppearanceSettings";
 import FounderAvatar from "../components/FounderAvatar";
@@ -12,6 +19,23 @@ import {
   readStoredAiAssistPreference,
   type AiAssistPreference,
 } from "../lib/ai";
+
+function SettingsHeading({
+  icon,
+  children,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <h2 className="settings-heading">
+      <span className="settings-heading-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span>{children}</span>
+    </h2>
+  );
+}
 
 export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
@@ -54,10 +78,12 @@ export default function SettingsPage() {
       </div>
 
       <div className="settings-grid">
-        <AppearanceSettings className="settings-card--appearance" />
+        <AppearanceSettings className="settings-card--appearance accent-neon-surface" />
 
-        <section className="card settings-card glass-panel panel-card">
-          <h2>AI Assist</h2>
+        <section className="card settings-card glass-panel panel-card accent-neon-surface">
+          <SettingsHeading icon={<Sparkles size={18} strokeWidth={2} />}>
+            AI Assist
+          </SettingsHeading>
           <ul className="settings-rows">
             <li className="settings-row">
               <div className="settings-row-copy">
@@ -100,8 +126,10 @@ export default function SettingsPage() {
           </ul>
         </section>
 
-        <section className="card settings-card glass-panel panel-card">
-          <h2>Profile</h2>
+        <section className="card settings-card glass-panel panel-card accent-neon-surface">
+          <SettingsHeading icon={<UserRound size={18} strokeWidth={2} />}>
+            Profile
+          </SettingsHeading>
           <div className="settings-profile-preview">
             <FounderAvatar displayName={displayName} src={avatarSrc} size="md" />
             <div className="settings-profile-meta">
@@ -118,8 +146,10 @@ export default function SettingsPage() {
           </p>
         </section>
 
-        <section className="card settings-card glass-panel panel-card">
-          <h2>Projects</h2>
+        <section className="card settings-card glass-panel panel-card accent-neon-surface">
+          <SettingsHeading icon={<FolderKanban size={18} strokeWidth={2} />}>
+            Projects
+          </SettingsHeading>
           <p className="settings-row-desc muted" style={{ marginTop: 0 }}>
             Browse finished work kept out of the active library.
           </p>
@@ -130,14 +160,16 @@ export default function SettingsPage() {
           </p>
         </section>
 
-        <section className="card settings-card glass-panel panel-card">
-          <h2>Data &amp; Backup</h2>
+        <section className="card settings-card glass-panel panel-card accent-neon-surface">
+          <SettingsHeading icon={<Database size={18} strokeWidth={2} />}>
+            Data &amp; Backup
+          </SettingsHeading>
           <div className="settings-row settings-row--stack">
             <div className="settings-row-copy">
               <div className="settings-row-title">Export My Data</div>
               <p className="settings-row-desc muted">
-                Download a backup of your profile, projects, tasks, notes, and
-                updates. Media keys only — no image blobs.
+                Download a backup of your profile, projects, tasks, notes,
+                labels, and updates. Media keys only — no image blobs.
               </p>
             </div>
             <div className="settings-row-control settings-row-control--start">
@@ -162,8 +194,10 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="card settings-card glass-panel panel-card settings-card--account">
-          <h2>Account</h2>
+        <section className="card settings-card glass-panel panel-card settings-card--account accent-neon-surface">
+          <SettingsHeading icon={<LogOut size={18} strokeWidth={2} />}>
+            Account
+          </SettingsHeading>
           <p className="settings-row-desc muted" style={{ marginTop: 0 }}>
             End your Cloudflare Access session on this device.
           </p>

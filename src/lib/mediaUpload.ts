@@ -131,3 +131,11 @@ export function projectCoverUrl(
   return `/api/projects/${encodeURIComponent(projectId)}/cover?v=${v}`;
 }
 
+
+export function globalNoteCoverUrl(
+  noteId: string,
+  updatedAt?: string | null,
+): string {
+  const v = updatedAt ? encodeURIComponent(updatedAt) : String(Date.now());
+  return `/api/global-notes/${encodeURIComponent(noteId)}/cover?v=${v}`;
+}
