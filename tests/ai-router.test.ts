@@ -279,6 +279,62 @@ describe("routeAssist sequential free router", () => {
     }
   });
 
+  it("CF 503 capacity → next free provider (Groq)", async () => {
+    const models: string[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      expect(url).toContain("api.groq.com");
+      const enc = new TextEncoder();
+      const body = new ReadableStream({
+        start(c) {
+          c.enqueue(
+            enc.encode(
+              `data: ${JSON.stringify({ choices: [{ delta: { content: "GROQ_AFTER_503" } }] })}\n\n`,
+            ),
+          );
+          c.enqueue(enc.encode("data: [DONE]\n\n"));
+          c.close();
+        },
+      });
+      return new Response(body, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    }) as typeof fetch;
+
+    try {
+      const env = {
+        AI: {
+          async run(model: string) {
+            models.push(model);
+            throw new Error("503 Service Unavailable");
+          },
+        },
+        GROQ_API_KEY: "test-groq-key",
+        DB: {} as D1Database,
+        MEDIA_BUCKET: {} as R2Bucket,
+      } as unknown as Env;
+
+      const routed = await routeAssist({
+        env,
+        messages: [{ role: "user", content: "hi" }],
+        dataBlock: "DATA",
+        mode: "ask",
+        scope: "global",
+        stream: true,
+        history: [],
+        globalProjects: [],
+      });
+      expect(models.length).toBe(2);
+      expect(routed.provider).toBe("groq");
+      const textOut = await readStreamText(routed.stream);
+      expect(textOut).toContain("GROQ_AFTER_503");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
   it("all remote fail → local deterministic", async () => {
     const env = {
       AI: {

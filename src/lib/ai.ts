@@ -155,7 +155,16 @@ async function parseJsonError(res: Response): Promise<never> {
     typeof (data as { error: unknown }).error === "string"
       ? (data as { error: string }).error
       : `Request failed (${res.status})`;
-  throw new Error(message);
+  const err = new Error(message) as Error & { status?: number };
+  err.status = res.status;
+  if (res.status === 503 || res.status === 502 || res.status === 504) {
+    err.message =
+      "AI is briefly overloaded. Tap Retry to try the next free provider — your data is fine.";
+  } else if (res.status === 429) {
+    err.message =
+      "Free AI is rate-limited right now. Tap Retry in a moment — your data is fine.";
+  }
+  throw err;
 }
 
 async function parseJson<T>(res: Response): Promise<T> {

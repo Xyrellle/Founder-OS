@@ -7,3 +7,8 @@ FOUNDER_OS_DEV_AUTH_BYPASS=1
 # Optional free external AI fallbacks (Worker secrets in production; never commit).
 # GROQ_API_KEY=
 # OPENROUTER_API_KEY=
+
+# Optional Cover Search (Worker secrets in production; never commit values).
+# PEXELS_API_KEY=
+# GOOGLE_CSE_API_KEY=
+# GOOGLE_CSE_CX=

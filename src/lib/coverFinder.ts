@@ -1,8 +1,10 @@
-/** Client helpers for Project Cover Finder (Pexels → crop → private R2). */
+/** Client helpers for Project Cover Finder (Search Images → crop → private R2). */
+
+export type CoverFinderProviderId = "pexels" | "commons" | "google";
 
 export type CoverFinderPhoto = {
   id: string;
-  provider: "pexels";
+  provider: CoverFinderProviderId | string;
   thumbUrl: string;
   fullUrl: string;
   width: number;
@@ -11,12 +13,22 @@ export type CoverFinderPhoto = {
   photographer: string;
   photographerUrl: string;
   attribution: string;
+  license?: string;
+};
+
+export type CoverFinderProviderStatus = {
+  id: string;
+  label: string;
+  available: boolean;
+  attributionRequired: boolean;
+  needsSecret?: string;
 };
 
 export type CoverFinderStatus = {
   configured: boolean;
   provider: string;
   attributionRequired: boolean;
+  providers?: CoverFinderProviderStatus[];
 };
 
 async function parseJsonError(res: Response): Promise<never> {
@@ -50,14 +62,18 @@ export async function fetchCoverFinderStatus(): Promise<CoverFinderStatus> {
 export async function searchCoverPhotos(
   query: string,
   page = 1,
-): Promise<{ provider: string; photos: CoverFinderPhoto[] }> {
+): Promise<{ provider: string; photos: CoverFinderPhoto[]; tried?: string[] }> {
   const params = new URLSearchParams({
     q: query.trim(),
     page: String(page),
   });
   const res = await fetch(`/api/cover-finder/search?${params}`);
   if (!res.ok) await parseJsonError(res);
-  return (await res.json()) as { provider: string; photos: CoverFinderPhoto[] };
+  return (await res.json()) as {
+    provider: string;
+    photos: CoverFinderPhoto[];
+    tried?: string[];
+  };
 }
 
 /** Backend-validated fetch → blob for cropper (never hotlink as cover). */

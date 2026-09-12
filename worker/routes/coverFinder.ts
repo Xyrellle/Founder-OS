@@ -1,17 +1,14 @@
 import {
+  coverFinderStatusPayload,
   fetchCoverImageBytes,
   hasCoverFinderKey,
   searchCoverPhotos,
 } from "../coverFinder";
 import { methodNotAllowed, readJson, validationError } from "./http";
 
-/** GET /api/cover-finder/status */
+/** GET /api/cover-finder/status — capability status without secrets. */
 export async function handleCoverFinderStatus(env: Env): Promise<Response> {
-  return Response.json({
-    configured: hasCoverFinderKey(env),
-    provider: "pexels",
-    attributionRequired: true,
-  });
+  return Response.json(coverFinderStatusPayload(env));
 }
 
 /** GET /api/cover-finder/search?q=&page= */
@@ -27,13 +24,18 @@ export async function handleCoverFinderSearch(
   const result = await searchCoverPhotos(env, q, page);
   if (!result.ok) {
     return Response.json(
-      { error: result.error, code: result.code ?? undefined },
+      {
+        error: result.error,
+        code: result.code ?? undefined,
+        tried: result.tried,
+      },
       { status: result.status },
     );
   }
   return Response.json({
     provider: result.provider,
     photos: result.photos,
+    tried: result.tried,
   });
 }
 
@@ -47,12 +49,13 @@ export async function handleCoverFinderFetch(
   env: Env,
 ): Promise<Response> {
   if (request.method !== "POST") return methodNotAllowed();
-  // Require key so anonymous SSRF attempts still need Access + secret presence.
+  // Access + app gate still required; allow fetch when any provider path exists
+  // (Commons keyless) so Search Images works without Pexels.
   if (!hasCoverFinderKey(env)) {
     return Response.json(
       {
         error:
-          "Search Photos needs PEXELS_API_KEY configured as a Worker secret.",
+          "Search Images needs at least one cover provider (Commons is built-in; optional PEXELS_API_KEY / Google CSE secrets).",
         code: "PROVIDER_NOT_CONFIGURED",
       },
       { status: 503 },

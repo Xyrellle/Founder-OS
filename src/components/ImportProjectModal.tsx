@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   createLink,
@@ -9,6 +9,7 @@ import {
   updateTask,
 } from "../lib/api";
 import {
+  PROJECT_EXCHANGE_SCHEMA,
   buildApplyPlanFromDiff,
   diffProjectExchange,
   parseProjectExchangeAuto,
@@ -39,6 +40,7 @@ export default function ImportProjectModal({
 }: Props) {
   const navigate = useNavigate();
   const titleId = useId();
+  const fileRef = useRef<HTMLInputElement>(null);
   const [paste, setPaste] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [parsed, setParsed] = useState<ProjectExchangePayload | null>(null);
@@ -46,6 +48,7 @@ export default function ImportProjectModal({
   const [busy, setBusy] = useState(false);
   const [idMismatch, setIdMismatch] = useState(false);
   const [missingId, setMissingId] = useState(false);
+  const [confirmApplyCurrent, setConfirmApplyCurrent] = useState(false);
   const dialogRef = useModalA11y(open, onClose);
 
   useEffect(() => {
@@ -56,6 +59,8 @@ export default function ImportProjectModal({
     setDiff(null);
     setIdMismatch(false);
     setMissingId(false);
+    setConfirmApplyCurrent(false);
+    if (fileRef.current) fileRef.current.value = "";
   }, [open]);
 
   const previewReady = Boolean(parsed && diff);
@@ -82,10 +87,11 @@ export default function ImportProjectModal({
     return lines;
   }, [diff]);
 
-  function onParse() {
+  function ingestText(raw: string) {
     setError(null);
+    setConfirmApplyCurrent(false);
     try {
-      const next = parseProjectExchangeAuto(paste);
+      const next = parseProjectExchangeAuto(raw);
       setParsed(next);
       const mismatch =
         Boolean(next.projectId) && next.projectId !== currentProject.id;
@@ -93,6 +99,10 @@ export default function ImportProjectModal({
       setIdMismatch(mismatch);
       setMissingId(missing);
       if (mismatch) {
+        setDiff(null);
+        return;
+      }
+      if (missing) {
         setDiff(null);
         return;
       }
@@ -113,16 +123,63 @@ export default function ImportProjectModal({
     }
   }
 
-  async function applyUpdate() {
-    if (!parsed || !diff) return;
+  function onParse() {
+    ingestText(paste);
+  }
+
+  async function onUploadFile(file: File | null) {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".json") && file.type && !file.type.includes("json") && !file.type.includes("text")) {
+      setError("Upload a .json founder-os-project/1 file (Markdown paste still works below).");
+      return;
+    }
+    try {
+      const text = await file.text();
+      setPaste(text);
+      ingestText(text);
+    } catch {
+      setError("Could not read file");
+    }
+  }
+
+  function buildDiffForCurrent(payload: ProjectExchangePayload): ProjectExchangeDiff {
+    return diffProjectExchange(
+      {
+        project: currentProject,
+        tasks,
+        notes,
+        links,
+      },
+      {
+        ...payload,
+        projectId: currentProject.id,
+      },
+    );
+  }
+
+  function prepareApplyToCurrent() {
+    if (!parsed) return;
+    setConfirmApplyCurrent(true);
+    setDiff(buildDiffForCurrent(parsed));
+    setMissingId(false);
+  }
+
+  async function applyUpdate(forceCurrentId = false) {
+    if (!parsed) return;
+    const effectiveDiff =
+      diff ??
+      (forceCurrentId ? buildDiffForCurrent(parsed) : null);
+    if (!effectiveDiff) return;
     setBusy(true);
     setError(null);
     try {
       const plan = buildApplyPlanFromDiff({
         mode: "update",
         projectId: currentProject.id,
-        parsed,
-        diff,
+        parsed: forceCurrentId
+          ? { ...parsed, projectId: currentProject.id }
+          : parsed,
+        diff: effectiveDiff,
       });
       if (plan.mode !== "update") return;
       if (plan.projectPatch) {
@@ -202,10 +259,31 @@ export default function ImportProjectModal({
       >
         <h2 id={titleId}>Import Project Update</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Paste a Founder OS exchange Markdown or JSON packet
-          (founder-os-project/1). Preview first — nothing applies until you
-          confirm.
+          Upload a <code>{PROJECT_EXCHANGE_SCHEMA}</code> JSON file or paste
+          Markdown/JSON. Preview first — nothing applies until you confirm.
         </p>
+
+        <div className="form-actions" style={{ marginBottom: "0.75rem", gap: "0.5rem" }}>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json,text/plain,text/markdown"
+            className="sr-only"
+            id="import-update-json"
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              void onUploadFile(file);
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => fileRef.current?.click()}
+          >
+            Upload .json
+          </button>
+        </div>
+
         <textarea
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
@@ -228,8 +306,8 @@ export default function ImportProjectModal({
         {idMismatch ? (
           <div className="error-banner" role="alert" style={{ marginTop: "0.75rem" }}>
             Project ID in the packet does not match this project (
-            {currentProject.id}). Import was not applied. Cancel, or create a
-            new project from the packet.
+            {currentProject.id}). Import was not applied. Cancel, or import as a
+            new project.
             <div className="form-actions" style={{ marginTop: "0.6rem" }}>
               <button
                 type="button"
@@ -237,25 +315,50 @@ export default function ImportProjectModal({
                 disabled={busy || !parsed}
                 onClick={() => void applyCreate()}
               >
-                Create New Project
+                Import as New
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={onClose}
+              >
+                Cancel
               </button>
             </div>
           </div>
         ) : null}
-        {missingId && parsed ? (
+        {missingId && parsed && !confirmApplyCurrent ? (
           <div className="info-banner card" style={{ marginTop: "0.75rem" }}>
-            No Project ID in packet. You can create a new project from this
-            content.
+            No Project ID in packet (null). You can apply to this project after
+            confirm, or import as a new project.
             <div className="form-actions" style={{ marginTop: "0.6rem" }}>
               <button
                 type="button"
                 className="btn btn-primary"
                 disabled={busy}
+                onClick={prepareApplyToCurrent}
+              >
+                Apply to Current
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
                 onClick={() => void applyCreate()}
               >
-                Create New Project
+                Import as New
+              </button>
+              <button type="button" className="btn" disabled={busy} onClick={onClose}>
+                Cancel
               </button>
             </div>
+          </div>
+        ) : null}
+        {confirmApplyCurrent && parsed && diff ? (
+          <div className="info-banner card" style={{ marginTop: "0.75rem" }}>
+            Confirm: apply packet to <strong>{currentProject.name}</strong> (
+            {currentProject.id})?
           </div>
         ) : null}
         {previewReady && !idMismatch ? (
@@ -271,7 +374,7 @@ export default function ImportProjectModal({
                 type="button"
                 className="btn btn-primary"
                 disabled={busy || !diff?.hasChanges}
-                onClick={() => void applyUpdate()}
+                onClick={() => void applyUpdate(confirmApplyCurrent)}
               >
                 {busy ? "Applying…" : "Apply Changes"}
               </button>

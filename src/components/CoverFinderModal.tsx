@@ -4,6 +4,7 @@ import {
   fetchCoverImageBlob,
   searchCoverPhotos,
   type CoverFinderPhoto,
+  type CoverFinderStatus,
 } from "../lib/coverFinder";
 
 type CoverFinderModalProps = {
@@ -28,7 +29,8 @@ export default function CoverFinderModal({
   const [busy, setBusy] = useState(false);
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<CoverFinderStatus | null>(null);
+  const [activeProvider, setActiveProvider] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -36,13 +38,20 @@ export default function CoverFinderModal({
     setPhotos([]);
     setSelected(null);
     setError(null);
+    setActiveProvider(null);
     let cancelled = false;
     void fetchCoverFinderStatus()
       .then((s) => {
-        if (!cancelled) setConfigured(s.configured);
+        if (!cancelled) setStatus(s);
       })
       .catch(() => {
-        if (!cancelled) setConfigured(false);
+        if (!cancelled) {
+          setStatus({
+            configured: false,
+            provider: "none",
+            attributionRequired: true,
+          });
+        }
       });
     return () => {
       cancelled = true;
@@ -50,6 +59,12 @@ export default function CoverFinderModal({
   }, [open, initialQuery]);
 
   if (!open) return null;
+
+  const providerHint =
+    status?.providers
+      ?.filter((p) => p.available)
+      .map((p) => p.label)
+      .join(" · ") || status?.provider;
 
   async function onSearch(e?: FormEvent) {
     e?.preventDefault();
@@ -61,16 +76,12 @@ export default function CoverFinderModal({
     try {
       const result = await searchCoverPhotos(q);
       setPhotos(result.photos);
-      setConfigured(true);
+      setActiveProvider(result.provider);
       if (result.photos.length === 0) {
-        setError("No photos found. Try another search.");
+        setError("No images found. Try another search.");
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Search failed";
-      const code = (err as { code?: string }).code;
-      if (code === "PROVIDER_NOT_CONFIGURED") {
-        setConfigured(false);
-      }
       setError(msg);
       setPhotos([]);
     } finally {
@@ -88,18 +99,14 @@ export default function CoverFinderModal({
       onUsePhoto(objectUrl, { attribution: selected.attribution });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not fetch photo");
+      setError(err instanceof Error ? err.message : "Could not fetch image");
     } finally {
       setFetching(false);
     }
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onClick={onClose}
-    >
+    <div className="modal-backdrop" role="presentation" onClick={onClose}>
       <div
         className="modal card glass-panel cover-finder-modal accent-neon-surface"
         role="dialog"
@@ -108,48 +115,51 @@ export default function CoverFinderModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="ai-assist-header">
-          <h2 id={titleId}>Search Photos</h2>
+          <h2 id={titleId}>Search Images</h2>
           <button type="button" className="btn btn-sm" onClick={onClose}>
             Close
           </button>
         </div>
 
-        {configured === false ? (
+        {status && !status.configured ? (
           <div className="error-banner" role="status">
-            Search Photos needs the <code>PEXELS_API_KEY</code> Worker secret.
-            Set it in Cloudflare Dashboard → Workers → <code>founder-os</code> →
-            Settings → Variables / Secrets, or run{" "}
-            <code>npx wrangler secret put PEXELS_API_KEY</code>. Free Pexels API
-            keys:{" "}
-            <a
-              href="https://www.pexels.com/api/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              pexels.com/api
-            </a>
-            .
+            Search Images could not reach a provider. Optional secrets:{" "}
+            <code>PEXELS_API_KEY</code>, or{" "}
+            <code>GOOGLE_CSE_API_KEY</code> + <code>GOOGLE_CSE_CX</code>.
+            Wikimedia Commons is built-in (no key).
           </div>
+        ) : null}
+
+        {status?.providers ? (
+          <p className="muted" style={{ marginTop: 0, fontSize: "0.75rem" }}>
+            Providers:{" "}
+            {status.providers.map((p) => (
+              <span key={p.id} style={{ marginRight: "0.5rem" }}>
+                {p.label}
+                {p.available ? " ✓" : p.needsSecret ? ` (needs ${p.needsSecret})` : " —"}
+              </span>
+            ))}
+          </p>
         ) : null}
 
         <form className="cover-finder-search" onSubmit={(e) => void onSearch(e)}>
           <label className="sr-only" htmlFor={inputId}>
-            Search photos
+            Search images
           </label>
           <input
             id={inputId}
             className="input"
             type="search"
-            placeholder="Search landscape photos…"
+            placeholder="Search landscape images…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            disabled={busy || configured === false}
+            disabled={busy}
             maxLength={120}
           />
           <button
             type="submit"
             className="btn btn-primary btn-sm"
-            disabled={busy || !query.trim() || configured === false}
+            disabled={busy || !query.trim()}
           >
             {busy ? "Searching…" : "Search"}
           </button>
@@ -161,7 +171,11 @@ export default function CoverFinderModal({
           </div>
         ) : null}
 
-        <div className="cover-finder-grid" role="listbox" aria-label="Photo results">
+        <div
+          className="cover-finder-grid"
+          role="listbox"
+          aria-label="Image results"
+        >
           {photos.map((p) => (
             <button
               key={p.id}
@@ -171,16 +185,30 @@ export default function CoverFinderModal({
               className={`cover-finder-card${selected?.id === p.id ? " is-selected" : ""}`}
               onClick={() => setSelected(p)}
             >
-              <img src={p.thumbUrl} alt={p.alt || p.attribution} loading="lazy" />
-              <figcaption>{p.attribution}</figcaption>
+              <img
+                src={p.thumbUrl}
+                alt={p.alt || p.attribution}
+                loading="lazy"
+              />
+              <figcaption>
+                {p.attribution}
+                {p.license ? ` · ${p.license}` : ""}
+              </figcaption>
             </button>
           ))}
         </div>
 
-        <div className="ai-assist-write-actions" style={{ justifyContent: "space-between" }}>
+        <div
+          className="ai-assist-write-actions"
+          style={{ justifyContent: "space-between" }}
+        >
           <p className="muted" style={{ margin: 0, fontSize: "0.75rem" }}>
-            Photos via Pexels. Covers are copied to private R2 after crop — not
-            hotlinked.
+            {activeProvider
+              ? `Results via ${activeProvider}. `
+              : providerHint
+                ? `Ready: ${providerHint}. `
+                : ""}
+            Covers copy to private R2 after crop — not hotlinked.
           </p>
           <button
             type="button"
@@ -188,7 +216,7 @@ export default function CoverFinderModal({
             disabled={!selected || fetching}
             onClick={() => void onUse()}
           >
-            {fetching ? "Fetching…" : "Use this photo"}
+            {fetching ? "Fetching…" : "Use this image"}
           </button>
         </div>
       </div>

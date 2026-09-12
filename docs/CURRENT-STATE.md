@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-12** (JARVIS Dashboard v0.2 + sidebar polish + Project Cover Finder; D1 `0007`/`0008` APPLIED — do not re-run `0009`; prefer no new migration) by FOUNDER OS BUILDER.
+Last verified: **2026-09-12** (JARVIS Action Engine + Appearance control + resilient AI + Cover Search providers + Import Update polish; D1 `0007`/`0008` APPLIED — do not re-run `0009`; prefer no new migration) by FOUNDER OS BUILDER.
 
 ---
 
@@ -483,6 +483,16 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. Do **not** expose JARVIS on Public Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 - Roadmap: `docs/jarvis/JARVIS-ROADMAP.md` (v0.2 dashboard shipped).
 
+### 14m. JARVIS Action Engine + Cover Search + Import polish (implementation baseline)
+
+- **JARVIS Action Engine:** typed allowlisted actions (`navigate`, `createNote`, `openNote`, `createTask`, `setAccent`, `setTheme`, `setNeonEdge`) with `ok:true` results only as success proof. AI prose never proves mutation. Action JSON stripped from chat → action cards. Low-risk auto; Approve for ambiguous/pending. Deterministic appearance quick commands (no LLM).
+- **Resilient AI UX:** transient provider failures continue sequential free router; client shows friendly overload/rate-limit copy + **Retry** (no UNAVAILABLE dead-end).
+- **Scrollbar:** `.jarvis-thread` Accent-tinted thin scrollbar (Dark + Soft Light).
+- **Cover Search:** `CoverSearchProvider` router — Google CSE (optional official API) → Pexels adapter → Commons keyless. No HTML scraping; SSRF allowlist; private R2 only; capability status without secrets. Hero control **Change Cover ▾** · Search Images modal.
+- **Import Update:** Project Detail modal — Upload `.json` + Paste; null ID → Apply to Current after confirm; mismatch warn; Import as New or Cancel.
+- Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. Do **not** expose JARVIS/cover search on Public Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
+- Roadmap: `docs/jarvis/JARVIS-ROADMAP.md` (v0.3 Action Engine). Cover: `docs/COVER-FINDER.md`.
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
@@ -511,7 +521,7 @@ Checked-in order (`migrations/`):
 | `0008_notes_experience.sql` | `global_notes.cover_object_key`, `global_notes.appearance` (default `default`); `note_labels`; `global_note_labels` join. Non-destructive; preserves existing notes. `inbox_items` untouched. **APPLIED.** |
 | `0009_notes_reliability_trash.sql` | `global_notes.appearance_custom_color`; soft-delete `deleted_at` + `trash_expires_at` on `global_notes`, `tasks`, `projects`. Non-destructive. Do **not** re-run `0007`/`0008`. |
 
-Remote status (2026-09-11): migrations `0001`–`0008` **APPLIED** in production (Founder confirmed). **`0009` apply required** for custom note color + trash soft-delete (see Remaining if Dashboard needed). **Do not re-run** `0007` or `0008`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+Remote status: migrations `0001`–`0008` **APPLIED** in production (Founder confirmed). **`0009`:** code already expects columns; wrangler remote list returns **API 7403** with deploy token — confirm apply via Cloudflare Dashboard if trash/custom color missing; **do not re-run** `0007`/`0008`/`0009` from agents. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -599,9 +609,13 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**JARVIS Dashboard v0.2 + sidebar polish + Cover Finder** shipped (see §14l). Public Gate unchanged — **do not expose JARVIS via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**JARVIS Action Engine + Cover Search + Import polish** shipped (see §14m). Public Gate unchanged — **do not expose JARVIS / cover search via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
 
-**Optional:** set Worker secret `PEXELS_API_KEY` for Search Photos (`docs/COVER-FINDER.md`).
+**Optional config only (genuine secrets):**
+- `PEXELS_API_KEY` (recommended for Search Images)
+- `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_CX` (optional official Google CSE — not zero-budget forever)
+- Commons works without keys
+- `OPENROUTER_API_KEY` still optional
 
 **Public URLs:**
 - Gate: https://founder-os-gate.pandak.workers.dev
@@ -609,10 +623,10 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - App: https://founder-os.pandak.workers.dev (Access-gated)
 
 **Next (optional):**
-- JARVIS v0.3+ per `docs/jarvis/JARVIS-ROADMAP.md` only when Founder requests
-- Configure `PEXELS_API_KEY` if Cover Finder search desired
-- Apply Access login Logo URL + branding via Zero Trust Dashboard (`docs/access-branding/README.md`) if API token lacks org write
-- `0009` still pending remote apply if not yet applied — do not re-run earlier migrations
+- JARVIS v0.3b+ per `docs/jarvis/JARVIS-ROADMAP.md` only when Founder requests
+- Configure cover-search secrets if desired (`docs/COVER-FINDER.md`)
+- Apply Access login Logo URL + branding via Zero Trust Dashboard if API token lacks org write
+- `0009` remote status: wrangler migrations list returns **7403** with deploy token — verify via Dashboard if custom note color / trash soft-delete needed; **do not re-run** `0007`/`0008`/`0009` from agents
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ## Remaining / Data Schema — apply `0009` via Dashboard (if wrangler 7403)
