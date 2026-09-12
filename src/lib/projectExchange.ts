@@ -13,17 +13,18 @@ import {
   type Priority,
   type TaskStatus,
 } from "./constants";
-import type {
-  CreateLinkInput,
-  CreateNoteInput,
-  CreateProjectInput,
-  CreateTaskInput,
-  NoteDTO,
-  ProjectDTO,
-  ProjectLinkDTO,
-  TaskDTO,
-  UpdateProjectInput,
-  UpdateTaskInput,
+import {
+  FIELD_LIMITS,
+  type CreateLinkInput,
+  type CreateNoteInput,
+  type CreateProjectInput,
+  type CreateTaskInput,
+  type NoteDTO,
+  type ProjectDTO,
+  type ProjectLinkDTO,
+  type TaskDTO,
+  type UpdateProjectInput,
+  type UpdateTaskInput,
 } from "./validation";
 
 export const PROJECT_EXCHANGE_SCHEMA = "founder-os-project/1" as const;
@@ -705,6 +706,11 @@ export const PROJECT_EXCHANGE_JSON_INSTRUCTIONS = [
   "Fill project fields, tasks, notes, and links. Leave projectId null to import as a new project.",
   "Set projectId to an existing Founder OS project UUID to preview an UPDATE (never silent).",
   "Do not invent IDs for create-mode — the app assigns them on Apply.",
+  "Do not exceed field limits; summarize if the source is longer:",
+  `name ≤ ${FIELD_LIMITS.projectName}; short_description ≤ ${FIELD_LIMITS.shortDescription}; goal/objective ≤ ${FIELD_LIMITS.objective};`,
+  `current_state ≤ ${FIELD_LIMITS.currentState}; next_step/next_action ≤ ${FIELD_LIMITS.nextAction}; blocker ≤ ${FIELD_LIMITS.blocker};`,
+  `task title ≤ ${FIELD_LIMITS.taskTitle}; note title ≤ ${FIELD_LIMITS.noteTitle}; note body ≤ ${FIELD_LIMITS.noteBody};`,
+  `link label ≤ ${FIELD_LIMITS.linkLabel}; link url ≤ ${FIELD_LIMITS.linkUrl} (http/https only).`,
   "Absence of a task/note/link does not mean delete. No secrets, tokens, JWTs, or R2 binaries.",
   "The importer ignores this _instructions field.",
 ].join(" ");
