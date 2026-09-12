@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import ImportProjectFileModal from "../components/ImportProjectFileModal";
 import ProjectCard from "../components/ProjectCard";
 import { IconPlus } from "../components/NavIcons";
 import { fetchProjects } from "../lib/api";
@@ -20,6 +21,7 @@ export default function ProjectsPage() {
   const [filters, setFilters] = useState<ProjectLibraryFilters>(
     DEFAULT_LIBRARY_FILTERS,
   );
+  const [importOpen, setImportOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +77,13 @@ export default function ProjectsPage() {
           </p>
         </div>
         <div className="form-actions">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setImportOpen(true)}
+          >
+            Import
+          </button>
           <Link to="/projects/new" className="btn btn-primary btn-glow">
             <IconPlus /> New Project
           </Link>
@@ -163,6 +172,15 @@ export default function ProjectsPage() {
           ))}
         </div>
       )}
+      <ImportProjectFileModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onApplied={async () => {
+          const list = await fetchProjects({ includeArchive: true });
+          setProjects(list);
+        }}
+      />
     </>
   );
 }
+

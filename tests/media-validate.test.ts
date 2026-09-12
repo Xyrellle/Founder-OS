@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { sniffImageType } from "../worker/media";
+import {
+  backgroundKindFromKey,
+  sniffImageType,
+  sniffVideoType,
+} from "../worker/media";
 
 function bytes(...vals: number[]): Uint8Array {
   return new Uint8Array(vals);
@@ -8,7 +12,9 @@ function bytes(...vals: number[]): Uint8Array {
 describe("sniffImageType", () => {
   it("detects jpeg/png/webp magic", () => {
     const jpeg = new Uint8Array(16);
-    jpeg[0] = 0xff; jpeg[1] = 0xd8; jpeg[2] = 0xff;
+    jpeg[0] = 0xff;
+    jpeg[1] = 0xd8;
+    jpeg[2] = 0xff;
     expect(sniffImageType(jpeg)).toBe("image/jpeg");
 
     const png = new Uint8Array(16);
@@ -21,8 +27,37 @@ describe("sniffImageType", () => {
   });
 
   it("rejects svg and empty", () => {
-    const svg = new TextEncoder().encode("<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>");
+    const svg = new TextEncoder().encode(
+      '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    );
     expect(sniffImageType(svg)).toBeNull();
     expect(sniffImageType(bytes(1, 2, 3))).toBeNull();
+  });
+});
+
+describe("sniffVideoType + background kind from key", () => {
+  it("detects mp4 ftyp and webm EBML", () => {
+    const mp4 = new Uint8Array(16);
+    mp4[4] = 0x66;
+    mp4[5] = 0x74;
+    mp4[6] = 0x79;
+    mp4[7] = 0x70;
+    expect(sniffVideoType(mp4)).toBe("video/mp4");
+
+    const webm = new Uint8Array(16);
+    webm[0] = 0x1a;
+    webm[1] = 0x45;
+    webm[2] = 0xdf;
+    webm[3] = 0xa3;
+    expect(sniffVideoType(webm)).toBe("video/webm");
+  });
+
+  it("infers kind from object key without migration", () => {
+    expect(backgroundKindFromKey("profile/founder/background/x.mp4")).toBe(
+      "video",
+    );
+    expect(backgroundKindFromKey("profile/founder/background/x.webp")).toBe(
+      "image",
+    );
   });
 });

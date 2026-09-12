@@ -1,5 +1,5 @@
 import { Palette } from "lucide-react";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   deleteProfileBackground,
   updateBackgroundFocal,
@@ -16,7 +16,10 @@ import {
   SIDEBAR_BACKGROUND_ASPECT,
   type FocalPoint,
 } from "../lib/imageCrop";
-import { prepareBackgroundImageForUpload } from "../lib/mediaUpload";
+import {
+  prepareBackgroundImageForUpload,
+  prepareBackgroundVideoForUpload,
+} from "../lib/mediaUpload";
 import {
   MOUSE_TRAIL_EFFECT_ORDER,
   MOUSE_TRAIL_EFFECTS,
@@ -81,6 +84,8 @@ export default function AppearanceSettings({
   const [bgBusy, setBgBusy] = useState(false);
   const [bgError, setBgError] = useState<string | null>(null);
   const bgInputRef = useRef<HTMLInputElement | null>(null);
+  const bgVideoInputRef = useRef<HTMLInputElement | null>(null);
+  const [bgMediaKind, setBgMediaKind] = useState<"image" | "video">("image");
   const [cropTarget, setCropTarget] = useState<CropTarget>(null);
   const [cropUrl, setCropUrl] = useState<string | null>(null);
   const pendingUploadRef = useRef<string | null>(null);
@@ -104,6 +109,8 @@ export default function AppearanceSettings({
     backgroundMode,
     setBackgroundMode,
     backgroundSrc,
+    backgroundVideoSrc,
+    backgroundIsVideo,
     mainFocal,
     sidebarFocal,
     accentMode,
@@ -114,6 +121,9 @@ export default function AppearanceSettings({
     neonEdge,
     setNeonEdge,
   } = useAppearance();
+  useEffect(() => {
+    if (backgroundIsVideo) setBgMediaKind("video");
+  }, [backgroundIsVideo]);
   const { profile, setProfile } = useFounderProfile();
 
   const themeLabelId = useId();
@@ -276,6 +286,27 @@ export default function AppearanceSettings({
     }
   }
 
+  async function onBackgroundVideoFile(file: File | null) {
+    if (!file) return;
+    setBgError(null);
+    setBgBusy(true);
+    try {
+      const blob = await prepareBackgroundVideoForUpload(file);
+      const next = await uploadProfileBackground(blob);
+      const withFocal = await updateBackgroundFocal({
+        background_main_focal: DEFAULT_FOCAL,
+        background_sidebar_focal: DEFAULT_FOCAL,
+      });
+      setProfile({ ...next, ...withFocal, updated_at: withFocal.updated_at });
+      setBackgroundMode("custom");
+    } catch (err: unknown) {
+      setBgError(err instanceof Error ? err.message : "Video upload failed");
+    } finally {
+      setBgBusy(false);
+      if (bgVideoInputRef.current) bgVideoInputRef.current.value = "";
+    }
+  }
+
   async function onResetBackground() {
     setBgBusy(true);
     setBgError(null);
@@ -293,7 +324,7 @@ export default function AppearanceSettings({
   }
 
   function openFocalEditor(which: "main" | "sidebar") {
-    if (!backgroundSrc) return;
+    if (backgroundIsVideo || !backgroundSrc) return;
     setCropUrl(backgroundSrc);
     setCropTarget(which);
   }
@@ -422,10 +453,44 @@ export default function AppearanceSettings({
               void onBackgroundFile(e.target.files?.[0] ?? null)
             }
           />
+          <input
+            ref={bgVideoInputRef}
+            className="settings-inline-file"
+            type="file"
+            accept="video/mp4,video/webm,.mp4,.webm"
+            hidden
+            onChange={(e) =>
+              void onBackgroundVideoFile(e.target.files?.[0] ?? null)
+            }
+          />
           <div
             className={`appearance-disclose${showBgCustom || !hasCustomBg ? " is-open" : ""}`}
             hidden={!(showBgCustom || !hasCustomBg)}
           >
+            <div
+              className="settings-appearance-sub"
+              role="group"
+              aria-label="Background media type"
+            >
+              <button
+                type="button"
+                className={`settings-chip${bgMediaKind === "image" ? " is-active" : ""}`}
+                aria-pressed={bgMediaKind === "image"}
+                disabled={bgBusy}
+                onClick={() => setBgMediaKind("image")}
+              >
+                Image
+              </button>
+              <button
+                type="button"
+                className={`settings-chip${bgMediaKind === "video" ? " is-active" : ""}`}
+                aria-pressed={bgMediaKind === "video"}
+                disabled={bgBusy}
+                onClick={() => setBgMediaKind("video")}
+              >
+                Video (MP4)
+              </button>
+            </div>
             <div
               className="settings-appearance-sub"
               role="group"
@@ -435,7 +500,11 @@ export default function AppearanceSettings({
                 type="button"
                 className="settings-chip"
                 disabled={bgBusy}
-                onClick={() => bgInputRef.current?.click()}
+                onClick={() =>
+                  bgMediaKind === "video"
+                    ? bgVideoInputRef.current?.click()
+                    : bgInputRef.current?.click()
+                }
               >
                 {hasCustomBg ? "Replace" : "Upload"}
               </button>
@@ -444,7 +513,7 @@ export default function AppearanceSettings({
                   <button
                     type="button"
                     className="settings-chip"
-                    disabled={bgBusy || !hasCustomBg}
+                    disabled={bgBusy || !hasCustomBg || backgroundIsVideo}
                     onClick={() => openFocalEditor("main")}
                   >
                     Frame main
@@ -452,7 +521,7 @@ export default function AppearanceSettings({
                   <button
                     type="button"
                     className="settings-chip"
-                    disabled={bgBusy || !hasCustomBg}
+                    disabled={bgBusy || !hasCustomBg || backgroundIsVideo}
                     onClick={() => openFocalEditor("sidebar")}
                   >
                     Frame sidebar
@@ -468,10 +537,17 @@ export default function AppearanceSettings({
                 </>
               ) : null}
             </div>
-            {showBgCustom && backgroundSrc ? (
+            {showBgCustom && (backgroundSrc || backgroundVideoSrc) ? (
               <p className="appearance-status muted">
-                Custom background saved
-                {liquidOwnsMain ? " (muted under Liquid Fluid)." : matrixOwnsMain ? " (muted under Matrix)." : "."}
+                Custom {backgroundIsVideo ? "video" : "image"} background saved
+                {liquidOwnsMain
+                  ? " (muted under Liquid Fluid)."
+                  : matrixOwnsMain
+                    ? " (muted under Matrix)."
+                    : "."}
+                {backgroundIsVideo
+                  ? " Autoplay muted loop; pauses when hidden or reduced-motion."
+                  : ""}
               </p>
             ) : null}
           </div>

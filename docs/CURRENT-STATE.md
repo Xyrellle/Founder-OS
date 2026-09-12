@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-11** (Private Gate branding prep + Premium Search + Matrix theme + Cyber Notes; D1 `0007`/`0008` APPLIED — do not re-run; prefer no new migration) by FOUNDER OS BUILDER.
+Last verified: **2026-09-12** (Media backgrounds MP4 + Cyber Notes reliability + Search neon + Project JSON import; D1 `0007`/`0008` APPLIED — do not re-run `0009`; prefer no new migration) by FOUNDER OS BUILDER.
 
 ---
 
@@ -198,7 +198,7 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 
 **Background / Accent progressive disclosure**
 
-- Background: Default | Custom — Custom reveals Upload/Replace, Frame Main/Sidebar, Reset; Default hides tools
+- Background: Default | Custom — Custom reveals Image|Video (MP4), Upload/Replace, Frame Main/Sidebar (image), Reset; Default hides tools. Video uses same `background_object_key` (`.mp4`/`.webm` ext; no migration); Matrix/Liquid mute video like image
 - Accent: Default | Auto | Custom — Custom reveals swatches/picker/hex/Reset; Auto shows status only; Default hides tools
 - Soft expand; `prefers-reduced-motion: reduce` respected
 
@@ -218,7 +218,7 @@ Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Setti
 - **Neon edge system:** shared `.accent-neon-surface` (and major surface `::after` hooks) using Accent / sidebar-neon tokens — **not** per-card RAF. Appearance → Accent → **Neon Edge Animation** On/Off (`localStorage` `founder-os-neon-edge`); Off = static accent border; `prefers-reduced-motion` forces static. Applied to Home panels, project cards, Settings/Appearance cards, Notes cards/editor, modals, Command Palette, search panels — not tiny buttons/chips/badges
 - Semantic preserved: Active badge green, Paused amber, Error/Destructive red, Success green
 
-Search bar: **Premium Search Field** — Accent conic perimeter + glow (reduced-motion static); Search icon left; scope filter right (All/Projects/Tasks/Notes via FounderSelect) wired to `/search?type=`; Cmd/Ctrl+K remains separate command palette. Themes: Dark / Soft Light / Liquid Fluid / Matrix + Default/Auto/Custom Accent. ~390px no overflow. Dark/Light **layout dimensions identical** (theme only colors); search focus/glow follows accent tokens.
+Search bar: **Premium Search Field** — brighter Accent conic perimeter + glow (idle visible; hover/focus stronger; Soft Light readable; Neon Edge Off / reduced-motion → static Accent edge); Search icon left; scope filter right (All/Projects/Tasks/Notes via FounderSelect) wired to `/search?type=`; Cmd/Ctrl+K remains separate command palette. Themes: Dark / Soft Light / Liquid Fluid / Matrix + Default/Auto/Custom Accent. ~390px no overflow. Dark/Light **layout dimensions identical** (theme only colors); search focus/glow follows accent tokens.
 
 **Settings / Appearance layout**
 
@@ -451,6 +451,15 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate D1/R2/Access. `FOUNDER_OS_DEV_AUTH_BYPASS=0` on protected Worker.
 - Docs: `gate/README.md`, `docs/access-branding/`, `docs/ARCHITECTURE.md`.
 
+
+### 14j. Media backgrounds + Cyber Notes reliability + Search neon + Project JSON import (implementation baseline)
+
+- **Cyber Notes 3D reliability:** Root cause was React `style` + `setActive` on pointermove resetting `--tilt-*` CSS vars every rerender, plus Framer `layoutId` transform overwrite risk. Fix: DOM-only CSS var writes on inner `.cyber-note-tilt-plane`; hot class via `classList`; no React state on move; ±5° tilt/glare/HUD/scan preserved; mobile/coarse + reduced-motion static; click still opens editor; pin/labels unblocked.
+- **Premium Search neon:** Accent conic perimeter brighter idle + stronger hover/focus glow/hotspot (not RGB gaming). Soft Light readable. `data-neon-edge=off` → static Accent edge. `prefers-reduced-motion` → static. Icon / filter scopes / Cmd+K unchanged.
+- **Project file import:** Extends `founder-os-project/1` (Markdown exchange kept). Projects → **Import**: Upload `.json` + Paste + **Download Blank Template** (`founder-os-project-template.json`). AI `_instructions` ignored by importer; companion `docs/project-exchange/AI-IMPORT-WORKFLOW.md`. Create-mode: `projectId` null, no fabricated IDs. Known ID → UPDATE preview (never silent). Missing ID → Import as New or Cancel. Full preview before apply. Project Detail **Download JSON** round-trip (no R2 binaries). Paste Markdown/JSON still works on Project Detail import.
+- **MP4 custom background:** Image or Video (MP4 required; WebM accepted). Private R2 via existing `/api/media/profile-background`; Range requests for video. One `<video>` muted loop playsInline cover, `pointer-events: none`; pause when hidden; Matrix/Liquid mute (not delete) and restore. `reduced-motion` → no autoplay (paused static). Kind inferred from object-key extension (`.mp4`/`.webm`) — **no new D1 migration**. Replace = upload+meta then delete old. Focal object-position reused when natural; Frame tools image-only.
+- Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
@@ -567,7 +576,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Public cinematic Private Gate** shipped on public Worker `founder-os-gate` version `e3256bec-6475-4b19-bd53-fad02a815a5f` (PR #22 → `39872b2`; see §14i). Protected app Access unchanged. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Media + Cyber Notes + Search neon + Project JSON import** shipped (see §14j). Protected Worker + Public Gate unchanged architecturally. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Public URLs:**
 - Gate: https://founder-os-gate.pandak.workers.dev
@@ -576,7 +585,6 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 **Next (optional):**
 - Apply Access login Logo URL + branding via Zero Trust Dashboard (`docs/access-branding/README.md`) if API token lacks org write
-- Optional: rename Access application display name to “Founder OS” (no policy changes)
 - `0009` still pending remote apply if not yet applied — do not re-run earlier migrations
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 

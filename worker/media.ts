@@ -1,6 +1,8 @@
 /** R2 media helpers — validate images, stream objects, graceful orphan deletes. */
 
 export const MEDIA_MAX_BYTES = 5 * 1024 * 1024;
+/** Custom background MP4 (private R2). */
+export const MEDIA_VIDEO_MAX_BYTES = 25 * 1024 * 1024;
 
 export const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
@@ -214,8 +216,38 @@ export async function parseImageUpload(
 export async function streamR2Object(
   bucket: R2Bucket,
   key: string,
+  request?: Request,
 ): Promise<Response> {
-  const obj = await bucket.get(key);
+  const rangeHeader = request?.headers.get("Range") ?? null;
+  let range: R2Range | undefined;
+  if (rangeHeader) {
+    const m = /^bytes=(\d*)-(\d*)$/i.exec(rangeHeader.trim());
+    if (m) {
+      const startRaw = m[1];
+      const endRaw = m[2];
+      if (startRaw !== "" && endRaw !== "") {
+        const offset = Number(startRaw);
+        const end = Number(endRaw);
+        if (
+          Number.isFinite(offset) &&
+          Number.isFinite(end) &&
+          end >= offset
+        ) {
+          range = { offset, length: end - offset + 1 };
+        }
+      } else if (startRaw !== "" && endRaw === "") {
+        const offset = Number(startRaw);
+        if (Number.isFinite(offset)) range = { offset };
+      } else if (startRaw === "" && endRaw !== "") {
+        const suffix = Number(endRaw);
+        if (Number.isFinite(suffix) && suffix > 0) range = { suffix };
+      }
+    }
+  }
+
+  const obj = range
+    ? await bucket.get(key, { range })
+    : await bucket.get(key);
   if (!obj) {
     return Response.json({ error: "Media not found" }, { status: 404 });
   }
@@ -227,6 +259,19 @@ export async function streamR2Object(
   );
   headers.set("Cache-Control", "private, max-age=3600");
   headers.set("ETag", obj.httpEtag);
+  headers.set("Accept-Ranges", "bytes");
+
+  const size = obj.size;
+  const wroteRange = "range" in obj && obj.range != null;
+  if (wroteRange && obj.range && typeof obj.range === "object") {
+    const r = obj.range as { offset: number; length: number };
+    const start = r.offset;
+    const end = r.offset + r.length - 1;
+    headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+    headers.set("Content-Length", String(r.length));
+    return new Response(obj.body, { status: 206, headers });
+  }
+
   return new Response(obj.body, { status: 200, headers });
 }
 
@@ -254,8 +299,152 @@ export function newProjectIconKey(
   return `projects/${projectId}/icon/${crypto.randomUUID()}.${ext}`;
 }
 
-export function newBackgroundKey(ext: ParsedImageBody["ext"]): string {
+export function newBackgroundKey(
+  ext: ParsedImageBody["ext"] | "mp4" | "webm",
+): string {
   return `profile/founder/background/${crypto.randomUUID()}.${ext}`;
+}
+
+export type BackgroundMediaKind = "image" | "video";
+
+export function backgroundKindFromKey(
+  key: string | null | undefined,
+): BackgroundMediaKind {
+  if (!key) return "image";
+  const lower = key.toLowerCase();
+  if (lower.endsWith(".mp4") || lower.endsWith(".webm")) return "video";
+  return "image";
+}
+
+export type ParsedBackgroundMedia = {
+  bytes: Uint8Array;
+  contentType: string;
+  ext: ParsedImageBody["ext"] | "mp4" | "webm";
+  kind: BackgroundMediaKind;
+};
+
+/** MP4: ....ftyp ; WebM: EBML 1A 45 DF A3 */
+export function sniffVideoType(
+  bytes: Uint8Array,
+): "video/mp4" | "video/webm" | null {
+  if (bytes.length < 12) return null;
+  // WebM / Matroska EBML
+  if (
+    bytes[0] === 0x1a &&
+    bytes[1] === 0x45 &&
+    bytes[2] === 0xdf &&
+    bytes[3] === 0xa3
+  ) {
+    return "video/webm";
+  }
+  // ISO BMFF / MP4 — ftyp at byte 4
+  if (
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    return "video/mp4";
+  }
+  return null;
+}
+
+/**
+ * Background upload: JPEG/PNG/WebP image OR MP4 (WebM accepted).
+ * No migration — kind inferred from object key extension + Content-Type.
+ */
+export async function parseBackgroundMediaUpload(
+  request: Request,
+): Promise<ParsedBackgroundMedia | Response> {
+  const contentTypeHeader = normalizeContentType(
+    request.headers.get("Content-Type"),
+  );
+
+  let bytes: Uint8Array;
+  let declaredType = contentTypeHeader;
+
+  if (contentTypeHeader.startsWith("multipart/form-data")) {
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return Response.json({ error: "Invalid multipart body" }, { status: 400 });
+    }
+    const file = form.get("file");
+    if (!(file instanceof File)) {
+      return Response.json(
+        { error: 'Expected multipart field "file"' },
+        { status: 400 },
+      );
+    }
+    declaredType = normalizeContentType(file.type) || declaredType;
+    if (file.size > MEDIA_VIDEO_MAX_BYTES) {
+      return Response.json(
+        { error: "Background media must be at most 25MB" },
+        { status: 400 },
+      );
+    }
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } else {
+    const buf = await request.arrayBuffer();
+    if (buf.byteLength > MEDIA_VIDEO_MAX_BYTES) {
+      return Response.json(
+        { error: "Background media must be at most 25MB" },
+        { status: 400 },
+      );
+    }
+    bytes = new Uint8Array(buf);
+  }
+
+  if (bytes.byteLength === 0) {
+    return Response.json({ error: "Empty media body" }, { status: 400 });
+  }
+
+  const video = sniffVideoType(bytes);
+  if (video) {
+    if (bytes.byteLength > MEDIA_VIDEO_MAX_BYTES) {
+      return Response.json(
+        { error: "Video must be at most 25MB" },
+        { status: 400 },
+      );
+    }
+    const ext = video === "video/webm" ? "webm" : "mp4";
+    return { bytes, contentType: video, ext, kind: "video" };
+  }
+
+  // Fall through to image validation (5MB)
+  if (bytes.byteLength > MEDIA_MAX_BYTES) {
+    return Response.json(
+      { error: "Image must be at most 5MB" },
+      { status: 400 },
+    );
+  }
+  if (
+    declaredType === "image/svg+xml" ||
+    declaredType === "image/svg" ||
+    declaredType.includes("svg")
+  ) {
+    return Response.json(
+      { error: "SVG uploads are not allowed" },
+      { status: 400 },
+    );
+  }
+  const sniffed = sniffImageType(bytes);
+  if (!sniffed) {
+    return Response.json(
+      {
+        error:
+          "Unsupported background. Use JPEG, PNG, WebP, or MP4 (WebM ok).",
+      },
+      { status: 400 },
+    );
+  }
+  return {
+    bytes,
+    contentType: sniffed,
+    ext: EXT_BY_TYPE[sniffed],
+    kind: "image",
+  };
 }
 
 export function newProjectCoverKey(

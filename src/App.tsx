@@ -43,6 +43,7 @@ import {
   focalToCssZoom,
 } from "./lib/imageCrop";
 import BackgroundEffectLayer from "./components/BackgroundEffectLayer";
+import CustomBackgroundVideo from "./components/CustomBackgroundVideo";
 import MatrixThemeBackground from "./components/MatrixThemeBackground";
 import PremiumSearchField from "./components/PremiumSearchField";
 
@@ -494,6 +495,7 @@ function ShellChrome() {
 
   return (
     <div className={`app-shell${collapsed ? " sidebar-collapsed" : ""}`}>
+      <CustomBackgroundVideo />
       <BackgroundEffectLayer />
       <MatrixThemeBackground />
       <AppSidebar

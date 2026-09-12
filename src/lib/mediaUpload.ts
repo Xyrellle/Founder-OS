@@ -139,3 +139,32 @@ export function globalNoteCoverUrl(
   const v = updatedAt ? encodeURIComponent(updatedAt) : String(Date.now());
   return `/api/global-notes/${encodeURIComponent(noteId)}/cover?v=${v}`;
 }
+
+export const CLIENT_BACKGROUND_VIDEO_MAX_BYTES = 25 * 1024 * 1024;
+
+const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
+
+/** Infer video background from R2 object key extension (no D1 migration). */
+export function isBackgroundVideoKey(key: string | null | undefined): boolean {
+  if (!key) return false;
+  const lower = key.toLowerCase();
+  return lower.endsWith(".mp4") || lower.endsWith(".webm");
+}
+
+export function assertClientBackgroundVideoFile(file: File): void {
+  const type = (file.type || "").split(";")[0]!.trim().toLowerCase();
+  const name = (file.name || "").toLowerCase();
+  const okType = VIDEO_TYPES.has(type) || name.endsWith(".mp4") || name.endsWith(".webm");
+  if (!okType) {
+    throw new Error("Use an MP4 video (WebM also accepted)");
+  }
+  if (file.size > CLIENT_BACKGROUND_VIDEO_MAX_BYTES) {
+    throw new Error("Video must be at most 25MB");
+  }
+}
+
+/** Pass-through validation for background video — no canvas re-encode. */
+export async function prepareBackgroundVideoForUpload(file: File): Promise<Blob> {
+  assertClientBackgroundVideoFile(file);
+  return file;
+}

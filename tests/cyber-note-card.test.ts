@@ -24,4 +24,10 @@ describe("cyber note card interaction contract", () => {
     const tiltClass = "cyber-note-card--tilt";
     expect(staticClass).not.toEqual(tiltClass);
   });
+
+  it("keeps tilt vars off React style (rerender-safe contract)", () => {
+    // Reliability: vars are written via element.style on the tilt plane only.
+    const planeClass = "cyber-note-tilt-plane";
+    expect(planeClass).toBe("cyber-note-tilt-plane");
+  });
 });

@@ -7076,6 +7076,37 @@ button.topbar-identity.identity-menu-trigger:focus-visible {
   filter: saturate(0.85) brightness(0.75);
 }
 
+/* Custom MP4 background — one video element; photographic ::before muted when video owns stage */
+.custom-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--founder-bg-main-position, center center);
+  transform: scale(var(--founder-bg-main-zoom, 1));
+  transform-origin: var(--founder-bg-main-position, center center);
+  z-index: 0;
+  pointer-events: none;
+  border: 0;
+}
+[data-bg-kind="video"] .app-shell::before {
+  background-image: none !important;
+  opacity: 0 !important;
+}
+/* Matrix / Liquid mute custom video (do not delete key) */
+[data-theme-preset="liquid-fluid"] .custom-bg-video,
+[data-theme-preset="matrix"] .custom-bg-video {
+  opacity: 0.18;
+  filter: saturate(0.8) brightness(0.7);
+}
+[data-bg-kind="video"][data-bg-video-paused="1"] .custom-bg-video {
+  /* reduced-motion / hidden: static poster frame (paused) */
+  opacity: 0.85;
+}
+
+
+
 [data-theme-preset="liquid-fluid"] .app-shell::after,
 [data-theme-preset="matrix"] .app-shell::after {
   opacity: 0.55;
@@ -8221,18 +8252,23 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
 .premium-search-perimeter {
   pointer-events: none;
   position: absolute;
-  inset: -1px;
+  inset: -1.5px;
   border-radius: inherit;
   z-index: -2;
-  padding: 1px;
+  padding: 1.5px;
   background: conic-gradient(
     from var(--premium-search-angle, 0deg),
-    color-mix(in srgb, var(--accent) 0%, transparent),
-    color-mix(in srgb, var(--accent) 55%, transparent),
-    color-mix(in srgb, var(--accent-soft, var(--accent)) 18%, transparent),
-    color-mix(in srgb, var(--accent) 0%, transparent),
-    color-mix(in srgb, var(--accent) 70%, transparent),
-    color-mix(in srgb, var(--accent) 0%, transparent)
+    color-mix(in srgb, var(--accent) 0%, transparent) 0deg,
+    color-mix(in srgb, var(--accent-soft, var(--accent)) 35%, transparent) 40deg,
+    var(--accent) 70deg,
+    color-mix(in srgb, white 55%, var(--accent)) 88deg,
+    var(--accent) 105deg,
+    color-mix(in srgb, var(--accent) 12%, transparent) 150deg,
+    color-mix(in srgb, var(--accent) 0%, transparent) 200deg,
+    color-mix(in srgb, var(--accent-soft, var(--accent)) 45%, transparent) 260deg,
+    var(--accent) 300deg,
+    color-mix(in srgb, white 40%, var(--accent)) 320deg,
+    color-mix(in srgb, var(--accent) 0%, transparent) 360deg
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -8242,22 +8278,62 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: 0.55;
+  opacity: 0.88;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 35%, transparent));
   animation: premium-search-spin 9s linear infinite;
 }
 
 .premium-search:hover .premium-search-perimeter,
 .premium-search:focus-within .premium-search-perimeter {
-  opacity: 0.95;
+  opacity: 1;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 70%, transparent))
+    drop-shadow(0 0 20px color-mix(in srgb, var(--accent) 45%, transparent))
+    drop-shadow(0 0 28px color-mix(in srgb, var(--accent-soft, var(--accent)) 30%, transparent));
 }
 
 .premium-search-glow {
-  opacity: 0.35;
+  opacity: 0.62;
+  box-shadow:
+    0 0 18px var(--search-glow-soft, color-mix(in srgb, var(--accent) 35%, transparent)),
+    0 0 36px var(--search-glow-mid, color-mix(in srgb, var(--accent) 22%, transparent)),
+    0 0 52px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .premium-search:hover .premium-search-glow,
 .premium-search:focus-within .premium-search-glow {
   opacity: 1;
+  box-shadow:
+    0 0 22px var(--search-glow-soft, color-mix(in srgb, var(--accent) 45%, transparent)),
+    0 0 44px var(--search-glow-mid, color-mix(in srgb, var(--accent) 30%, transparent)),
+    0 0 64px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Soft Light — keep neon readable without washing the field */
+[data-theme="light"] .premium-search-perimeter {
+  opacity: 0.78;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 40%, transparent))
+    drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 22%, transparent));
+}
+[data-theme="light"] .premium-search:hover .premium-search-perimeter,
+[data-theme="light"] .premium-search:focus-within .premium-search-perimeter {
+  opacity: 0.95;
+}
+[data-theme="light"] .premium-search-glow {
+  opacity: 0.5;
+}
+
+/* Neon Edge Off → static Accent edge (no spin) */
+html[data-neon-edge="off"] .premium-search-perimeter {
+  animation: none;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 75%, transparent),
+    color-mix(in srgb, var(--accent-border, var(--accent)) 90%, transparent) 50%,
+    color-mix(in srgb, var(--accent-soft, var(--accent)) 55%, transparent)
+  );
+  opacity: 0.85;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 40%, transparent));
 }
 
 .premium-search-input {
@@ -8312,10 +8388,12 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
     animation: none;
     background: linear-gradient(
       135deg,
-      color-mix(in srgb, var(--accent) 45%, transparent),
-      color-mix(in srgb, var(--accent-border, var(--border)) 80%, transparent)
+      color-mix(in srgb, var(--accent) 70%, transparent),
+      color-mix(in srgb, var(--accent-border, var(--accent)) 85%, transparent) 55%,
+      color-mix(in srgb, var(--accent-soft, var(--accent)) 50%, transparent)
     );
-    opacity: 0.7;
+    opacity: 0.9;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 35%, transparent));
   }
 }
 
@@ -8422,16 +8500,35 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
   position: relative;
   transform-style: preserve-3d;
   transition:
-    transform 160ms ease,
     box-shadow 160ms ease,
     border-color var(--transition-fast);
+}
+
+.cyber-note-tilt-plane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: inherit;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 160ms ease;
   will-change: transform;
+  /* tilt/glare vars set via element.style only — not React style */
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --glare-x: 50%;
+  --glare-y: 50%;
+  --glare-o: 0;
 }
 
 .cyber-note-card--tilt.is-cyber-hot {
+  z-index: 2;
+}
+
+.cyber-note-card--tilt.is-cyber-hot .cyber-note-tilt-plane {
   transform: perspective(900px) rotateX(var(--tilt-x, 0deg))
     rotateY(var(--tilt-y, 0deg)) translateZ(0);
-  z-index: 2;
 }
 
 .cyber-note-content {
@@ -8442,6 +8539,8 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
   gap: 0.45rem;
   min-height: inherit;
   height: 100%;
+  /* Interactive children (pin/labels/links) must remain clickable */
+  pointer-events: auto;
 }
 
 .cyber-note-hud {
@@ -8571,7 +8670,7 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
 .cyber-note-card--static .cyber-note-corner {
   opacity: 0.45;
 }
-.cyber-note-card--static:active {
+.cyber-note-card--static:active .cyber-note-tilt-plane {
   transform: scale(0.985);
 }
 
@@ -8586,7 +8685,8 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
 
 @media (prefers-reduced-motion: reduce) {
   .cyber-note-card,
-  .cyber-note-card--tilt.is-cyber-hot {
+  .cyber-note-card--tilt.is-cyber-hot,
+  .cyber-note-card--tilt.is-cyber-hot .cyber-note-tilt-plane {
     transform: none !important;
     transition: none;
   }
@@ -8603,7 +8703,8 @@ html[data-neon-edge="off"] .modal.card:not(.quick-capture-dialog)::after {
 }
 
 @media (hover: none), (pointer: coarse) {
-  .cyber-note-card--tilt {
+  .cyber-note-card--tilt,
+  .cyber-note-card--tilt .cyber-note-tilt-plane {
     transform: none !important;
   }
   .cyber-note-scan,
