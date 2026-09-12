@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `39872b2` (PR #22 merge; Public cinematic Private Gate on `founder-os-gate`) |
+| HEAD (at handoff) | `4e5e529` (PR #24 merge; media + cyber + search neon + project JSON import) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `5508231c-e9f6-4218-a146-d9f3f637a24b` (Private Gate + Premium Search + Matrix + Cyber Notes; PR #20 → `ba30609`) |
+| Version (at handoff) | `64317be7-75b2-4445-b31f-ed8c5b146dc4` (MP4 bg + Cyber Notes reliability + Search neon + Project JSON import; PR #24 → `4e5e529`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
@@ -459,6 +459,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **Project file import:** Extends `founder-os-project/1` (Markdown exchange kept). Projects → **Import**: Upload `.json` + Paste + **Download Blank Template** (`founder-os-project-template.json`). AI `_instructions` ignored by importer; companion `docs/project-exchange/AI-IMPORT-WORKFLOW.md`. Create-mode: `projectId` null, no fabricated IDs. Known ID → UPDATE preview (never silent). Missing ID → Import as New or Cancel. Full preview before apply. Project Detail **Download JSON** round-trip (no R2 binaries). Paste Markdown/JSON still works on Project Detail import.
 - **MP4 custom background:** Image or Video (MP4 required; WebM accepted). Private R2 via existing `/api/media/profile-background`; Range requests for video. One `<video>` muted loop playsInline cover, `pointer-events: none`; pause when hidden; Matrix/Liquid mute (not delete) and restore. `reduced-motion` → no autoplay (paused static). Kind inferred from object-key extension (`.mp4`/`.webm`) — **no new D1 migration**. Replace = upload+meta then delete old. Focal object-position reused when natural; Frame tools image-only.
 - Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+- Implementation baseline commit: `4598d14`; merge `4e5e529` / PR #24; Worker `64317be7-75b2-4445-b31f-ed8c5b146dc4`.
 
 ## 15. Data / Backup
 
@@ -576,7 +577,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Media + Cyber Notes + Search neon + Project JSON import** shipped (see §14j). Protected Worker + Public Gate unchanged architecturally. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Media + Cyber Notes + Search neon + Project JSON import** shipped (see §14j). Protected Worker version `64317be7-75b2-4445-b31f-ed8c5b146dc4` (PR #24 → `4e5e529`). Public Gate unchanged. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Public URLs:**
 - Gate: https://founder-os-gate.pandak.workers.dev
