@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `1085ec1` (PR #28 merge; JARVIS dashboard + Cover Finder) |
+| HEAD (at handoff) | `48f0547` (PR #30 merge; JARVIS Action Engine + Cover Search + Import) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `d7306ba1-e6be-47cd-977a-b2a42dbba16b` (JARVIS dashboard + Cover Finder; PR #28 → `1085ec1`) |
+| Version (at handoff) | `3ef6b4b3-1ab1-4251-8930-d181224bfcc5` (JARVIS Action Engine + Cover Search + Import; PR #30 → `48f0547`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
@@ -609,7 +609,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**JARVIS Action Engine + Cover Search + Import polish** shipped (see §14m). Public Gate unchanged — **do not expose JARVIS / cover search via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
+**JARVIS Action Engine + Cover Search + Import polish** shipped (see §14m). Protected Worker version `3ef6b4b3-1ab1-4251-8930-d181224bfcc5` (PR #30 → `48f0547`). Public Gate unchanged — **do not expose JARVIS / cover search via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
