@@ -34,6 +34,7 @@ import AppearancePage from "./routes/AppearancePage";
 import SettingsPage from "./routes/SettingsPage";
 import TasksPage from "./routes/TasksPage";
 import TrashPage from "./routes/TrashPage";
+import JarvisPage from "./routes/JarvisPage";
 import ThemeToggle from "./components/ThemeToggle";
 import IdentityMenu from "./components/IdentityMenu";
 import AiAssistProvider, {
@@ -108,26 +109,23 @@ type NavItem = {
 };
 
 function JarvisNavButton({ collapsed }: { collapsed: boolean }) {
-  const { aiPref, open, surface, openJarvis, closeAssist } = useAiAssist();
+  const { pathname } = useLocation();
+  const { aiPref } = useAiAssist();
   if (aiPref !== "on") return null;
-  const pressed = open && surface === "jarvis";
+  const active = pathname === "/jarvis" || pathname.startsWith("/jarvis/");
   return (
-    <button
-      type="button"
-      className={`sidebar-link jarvis-link${pressed ? " active" : ""}`}
-      aria-pressed={pressed}
+    <NavLink
+      to="/jarvis"
+      className={`sidebar-link jarvis-link${active ? " active" : ""}`}
+      aria-current={active ? "page" : undefined}
       title="JARVIS"
-      onClick={() => {
-        if (pressed) closeAssist();
-        else openJarvis();
-      }}
     >
       <span className="sidebar-link-icon" aria-hidden="true">
         <JarvisOrb />
       </span>
       <span className="sidebar-link-label">JARVIS</span>
       {collapsed ? <span className="sr-only">JARVIS</span> : null}
-    </button>
+    </NavLink>
   );
 }
 
@@ -420,6 +418,12 @@ function ShellChrome() {
         run: () => navigate("/notes"),
       },
       {
+        id: "jarvis",
+        label: "JARVIS",
+        group: "Go",
+        run: () => navigate("/jarvis"),
+      },
+      {
         id: "search",
         label: "Search",
         hint: "/",
@@ -562,6 +566,7 @@ function ShellChrome() {
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/appearance" element={<AppearancePage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/jarvis" element={<JarvisPage />} />
                 <Route path="/trash" element={<TrashPage />} />
               </Routes>
             </div>

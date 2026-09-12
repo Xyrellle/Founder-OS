@@ -28,6 +28,11 @@ import {
   handleNoteLabels,
 } from "./routes/productivity";
 import { handleTrash } from "./routes/trash";
+import {
+  handleCoverFinderFetch,
+  handleCoverFinderSearch,
+  handleCoverFinderStatus,
+} from "./routes/coverFinder";
 import type { TaskStatus } from "../src/lib/constants";
 import { updateFounderProfileSchema } from "../src/lib/validation";
 import { methodNotAllowed, readJson, validationError } from "./routes/http";
@@ -92,6 +97,21 @@ export default {
       (parts[1] === "assist" || parts[1] === "project-assist")
     ) {
       return handleAssist(request, env);
+    }
+
+    if (parts[0] === "cover-finder" && parts.length === 2 && parts[1] === "status") {
+      if (request.method !== "GET") {
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      }
+      return handleCoverFinderStatus(env);
+    }
+
+    if (parts[0] === "cover-finder" && parts.length === 2 && parts[1] === "search") {
+      return handleCoverFinderSearch(request, env);
+    }
+
+    if (parts[0] === "cover-finder" && parts.length === 2 && parts[1] === "fetch") {
+      return handleCoverFinderFetch(request, env);
     }
 
     if (parts[0] === "projects") {

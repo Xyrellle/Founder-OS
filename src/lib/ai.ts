@@ -95,6 +95,14 @@ export type AssistHistoryTurn = {
   content: string;
 };
 
+export type AssistPageContextPayload = {
+  route: string;
+  area: string;
+  projectId?: string | null;
+  projectName?: string | null;
+  section?: string | null;
+};
+
 export type AssistRequest = {
   scope: AiAssistScope;
   projectId?: string;
@@ -102,6 +110,10 @@ export type AssistRequest = {
   message?: string;
   stream?: boolean;
   history?: AssistHistoryTurn[];
+  /** Current UI page context — must reach the model (not display-only). */
+  pageContext?: AssistPageContextPayload | null;
+  /** assist = drawer helper; jarvis = dashboard personality + tool cues */
+  surface?: "assist" | "jarvis";
 };
 
 export type ProjectAssistTaskSuggestion = {
@@ -324,6 +336,19 @@ function assistBody(input: AssistRequest): Record<string, unknown> {
   }
   if (input.history && input.history.length > 0) {
     body.history = boundAssistHistory(input.history);
+  }
+  if (input.pageContext && typeof input.pageContext === "object") {
+    const pc = input.pageContext;
+    body.pageContext = {
+      route: String(pc.route ?? "").slice(0, 200),
+      area: String(pc.area ?? "").slice(0, 40),
+      projectId: pc.projectId ? String(pc.projectId).slice(0, 80) : null,
+      projectName: pc.projectName ? String(pc.projectName).slice(0, 120) : null,
+      section: pc.section ? String(pc.section).slice(0, 80) : null,
+    };
+  }
+  if (input.surface === "jarvis" || input.surface === "assist") {
+    body.surface = input.surface;
   }
   return body;
 }

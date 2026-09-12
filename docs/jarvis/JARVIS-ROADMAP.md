@@ -2,14 +2,15 @@
 
 JARVIS is the Founder’s concise in-app assistant for Founder OS.  
 **Truth model:** AI = adviser · D1 = source of truth · Founder = approval.  
-**Constraint:** one AI backend (`POST /api/ai/assist` free router). No second AI service. No wake-word in early versions.
+**Constraint:** one AI backend (`POST /api/ai/assist` free router). No second AI service. No wake-word in early versions.  
+**Do not expose JARVIS on Public Gate** (`founder-os-gate`).
 
 ---
 
-## v0.1 — Foundation (this batch)
+## v0.1 — Foundation (shipped)
 
 - Sidebar JARVIS entry (orb/glyph + Accent glow; collapsed rail = icon + tooltip)
-- Side panel (desktop) / sheet (mobile)
+- Side panel (desktop) / sheet (mobile) — legacy branding path retained on AI Assist drawer
 - Text chat + Send + Stop (streaming)
 - Reuse `/api/ai/assist` only — no duplicate router
 - Minimal current-page context: route / area / projectId / name
@@ -18,13 +19,21 @@ JARVIS is the Founder’s concise in-app assistant for Founder OS.
 - Read / navigate commands safe; **writes only via Approve/Cancel** when wired (no pretend buttons)
 - **Out of scope:** wake word, voice, unrestricted autonomous writes, Gate exposure
 
-## v0.2 — Context + safe reads
+## v0.2 — Dashboard + context in the model (this batch)
 
-- Richer page context (visible tab, selected note/task ids) without bloating payloads
-- Explicit “open project / go to notes / search X” nav helpers with Founder confirmation when ambiguous
-- Stronger empty states + UNAVAILABLE handling parity with AI Assist
+- Sidebar JARVIS → navigates to first-class `/jarvis` dashboard (not the AI Assist drawer)
+- Futuristic Founder OS glass/HUD console: header identity/status/context + animated orb
+- Conversation console (stream, Stop, markdown, nav proposals, Approve/Cancel writes)
+- Context panel + **real** widgets only (current context, next action, active projects, open tasks, recent project)
+- **Page context reaches the model** (`pageContext` on `/api/ai/assist`: route/area/projectId/name/section + `surface: "jarvis"`)
+- Working context preserved when viewing `/jarvis` (last non-JARVIS page)
+- Basic nav tools (allowlisted paths) + read answers from existing DATA / dashboard APIs
+- Writes approval-gated only (Approve / Cancel)
+- AI Assist ✦ drawer remains the quick helper (separate)
+- Mobile: single-column full page
+- Sidebar polish: collapsed logo centering; Accent-aware orb (no white edge); focus ring; active on `/jarvis`
 
-## v0.3 — Approve-gated writes
+## v0.3 — Approve-gated writes (deeper)
 
 - Propose → preview → **Approve / Cancel** for: add tasks, draft note, patch project text fields
 - Never auto-mutate D1/R2
