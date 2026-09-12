@@ -694,3 +694,271 @@ export function buildApplyPlanFromDiff(args: {
 export function shortExchangeFooter(): string {
   return EXCHANGE_NOTE;
 }
+
+/* —— JSON exchange (founder-os-project/1) — round-trip companion to Markdown —— */
+
+export const PROJECT_EXCHANGE_TEMPLATE_FILENAME =
+  "founder-os-project-template.json" as const;
+
+export const PROJECT_EXCHANGE_JSON_INSTRUCTIONS = [
+  "Founder OS project exchange JSON (founder-os-project/1).",
+  "Fill project fields, tasks, notes, and links. Leave projectId null to import as a new project.",
+  "Set projectId to an existing Founder OS project UUID to preview an UPDATE (never silent).",
+  "Do not invent IDs for create-mode — the app assigns them on Apply.",
+  "Absence of a task/note/link does not mean delete. No secrets, tokens, JWTs, or R2 binaries.",
+  "The importer ignores this _instructions field.",
+].join(" ");
+
+export type ProjectExchangeJsonDocument = {
+  schema: typeof PROJECT_EXCHANGE_SCHEMA;
+  projectId: string | null;
+  exportedAt: string;
+  project: ProjectExchangeProjectFields;
+  tasks: ProjectExchangeTask[];
+  notes: ProjectExchangeNote[];
+  links: ProjectExchangeLink[];
+  updates?: ProjectExchangeUpdate[];
+  /** AI-friendly; ignored by importer. */
+  _instructions?: string;
+};
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function asString(v: unknown, fallback = ""): string {
+  if (typeof v === "string") return v;
+  if (v == null) return fallback;
+  return String(v);
+}
+
+function normalizeJsonProjectFields(
+  raw: Record<string, unknown>,
+): ProjectExchangeProjectFields {
+  const name = asString(raw.name).trim();
+  if (!name) throw new Error("Project Name is required");
+  const status =
+    mapStatusLabel(asString(raw.status) || asString(raw.lifecycle_state)) ??
+    "PLANNING";
+  const priority = mapPriorityLabel(asString(raw.priority)) ?? "NORMAL";
+  return {
+    name,
+    status,
+    priority,
+    short_description: asString(raw.short_description),
+    goal: asString(raw.goal ?? raw.objective),
+    current_state: asString(raw.current_state),
+    next_step: asString(raw.next_step ?? raw.next_action),
+    blocker: asString(raw.blocker),
+    resume_context: asString(raw.resume_context),
+  };
+}
+
+function normalizeJsonTasks(raw: unknown): ProjectExchangeTask[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProjectExchangeTask[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const title = asString(item.title).trim();
+    if (!title) continue;
+    const statusRaw = asString(item.status, "OPEN").toUpperCase();
+    const status: TaskStatus = statusRaw === "DONE" ? "DONE" : "OPEN";
+    out.push({ title, status });
+  }
+  return out;
+}
+
+function normalizeJsonNotes(raw: unknown): ProjectExchangeNote[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProjectExchangeNote[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const body = asString(item.body).trim();
+    if (!body) continue;
+    const titleRaw = asString(item.title).trim();
+    out.push({
+      title: titleRaw && titleRaw !== "(untitled)" ? titleRaw : null,
+      body,
+      kind: asString(item.kind) || "NOTE",
+    });
+  }
+  return out;
+}
+
+function normalizeJsonLinks(raw: unknown): ProjectExchangeLink[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProjectExchangeLink[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const url = asString(item.url).trim();
+    if (!url) continue;
+    const labelRaw = asString(item.label).trim();
+    out.push({
+      kind: mapLinkKind(asString(item.kind) || "OTHER"),
+      label: labelRaw || null,
+      url,
+    });
+  }
+  return out;
+}
+
+function normalizeJsonUpdates(raw: unknown): ProjectExchangeUpdate[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProjectExchangeUpdate[] = [];
+  for (const item of raw) {
+    if (!isPlainObject(item)) continue;
+    const summary = asString(item.summary).trim();
+    if (!summary) continue;
+    out.push({
+      created_at: asString(item.created_at) || new Date().toISOString(),
+      event_type: asString(item.event_type) || "NOTE",
+      summary,
+    });
+  }
+  return out;
+}
+
+/** Build blank AI-friendly template (create-mode; projectId null — no fabricated IDs). */
+export function buildBlankProjectExchangeJson(
+  exportedAt = new Date().toISOString(),
+): ProjectExchangeJsonDocument {
+  return {
+    schema: PROJECT_EXCHANGE_SCHEMA,
+    projectId: null,
+    exportedAt,
+    project: {
+      name: "New Project",
+      status: "PLANNING",
+      priority: "NORMAL",
+      short_description: "",
+      goal: "",
+      current_state: "",
+      next_step: "",
+      blocker: "",
+      resume_context: "",
+    },
+    tasks: [{ title: "First open task", status: "OPEN" }],
+    notes: [],
+    links: [],
+    updates: [],
+    _instructions: PROJECT_EXCHANGE_JSON_INSTRUCTIONS,
+  };
+}
+
+export function serializeProjectExchangeJson(
+  input: ProjectExchangeInput,
+): string {
+  const exportedAt = input.exportedAt ?? new Date().toISOString();
+  const doc: ProjectExchangeJsonDocument = {
+    schema: PROJECT_EXCHANGE_SCHEMA,
+    projectId: input.project.id,
+    exportedAt,
+    project: projectFieldsFromDto(input.project),
+    tasks: input.tasks.map((t) => ({
+      title: t.title,
+      status: t.status === "DONE" ? "DONE" : "OPEN",
+    })),
+    notes: input.notes.map((n) => ({
+      title: n.title,
+      body: n.body,
+      kind: n.kind,
+    })),
+    links: input.links.map((l) => ({
+      kind: l.kind,
+      label: l.label,
+      url: l.url,
+    })),
+    updates: input.activity.slice(0, 40).map((a) => ({
+      created_at: a.created_at,
+      event_type: a.event_type,
+      summary: a.summary,
+    })),
+    _instructions: PROJECT_EXCHANGE_JSON_INSTRUCTIONS,
+  };
+  return `${JSON.stringify(doc, null, 2)}\n`;
+}
+
+export function slugJsonFilename(name: string): string {
+  const slug =
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "project";
+  return `${slug}-founder-os.json`;
+}
+
+/**
+ * Parse JSON exchange. Never eval. Strips `_instructions`.
+ * Also accepts a string that is Markdown (delegates) when it does not look like JSON.
+ */
+export function parseProjectExchangeJson(raw: string): ProjectExchangePayload {
+  const text = raw.replace(/^\uFEFF/, "").trim();
+  if (!text) throw new Error("Empty JSON");
+
+  let data: unknown;
+  try {
+    data = JSON.parse(text) as unknown;
+  } catch {
+    throw new Error("Invalid JSON — could not parse");
+  }
+  if (!isPlainObject(data)) {
+    throw new Error("JSON root must be an object");
+  }
+
+  // Ignore AI instructions / unknown companion keys
+  const {
+    _instructions: _ignored,
+    schema: schemaRaw,
+    projectId: idRaw,
+    exportedAt: exportedRaw,
+    project: projectRaw,
+    tasks: tasksRaw,
+    notes: notesRaw,
+    links: linksRaw,
+    updates: updatesRaw,
+  } = data;
+
+  void _ignored;
+
+  const schema = asString(schemaRaw).trim();
+  if (schema !== PROJECT_EXCHANGE_SCHEMA) {
+    throw new Error(
+      `Unsupported or missing schema (expected ${PROJECT_EXCHANGE_SCHEMA})`,
+    );
+  }
+
+  if (!isPlainObject(projectRaw)) {
+    throw new Error("Missing project object");
+  }
+
+  const rawId = asString(idRaw).trim();
+  const projectId =
+    rawId && rawId !== "—" && rawId.toLowerCase() !== "null" ? rawId : null;
+
+  return {
+    schema: PROJECT_EXCHANGE_SCHEMA,
+    projectId,
+    exportedAt: asString(exportedRaw) || new Date().toISOString(),
+    project: normalizeJsonProjectFields(projectRaw),
+    tasks: normalizeJsonTasks(tasksRaw),
+    notes: normalizeJsonNotes(notesRaw),
+    links: normalizeJsonLinks(linksRaw),
+    updates: normalizeJsonUpdates(updatesRaw),
+  };
+}
+
+/**
+ * Auto-detect Markdown vs JSON exchange packets.
+ * Untrusted input — validate only; never eval.
+ */
+export function parseProjectExchangeAuto(raw: string): ProjectExchangePayload {
+  const text = raw.replace(/^\uFEFF/, "").trim();
+  if (!text) throw new Error("Empty packet");
+  if (text.startsWith("{") || text.startsWith("[")) {
+    return parseProjectExchangeJson(text);
+  }
+  return parseProjectExchange(text);
+}
+

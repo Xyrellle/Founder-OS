@@ -30,7 +30,10 @@ import {
   parseFocalJson,
   type FocalPoint,
 } from "../lib/imageCrop";
-import { profileBackgroundUrl } from "../lib/mediaUpload";
+import {
+  isBackgroundVideoKey,
+  profileBackgroundUrl,
+} from "../lib/mediaUpload";
 import {
   applyNeonEdgePreference,
   parseNeonEdgePreference,
@@ -45,6 +48,9 @@ type AppearanceContextValue = {
   backgroundMode: BackgroundMode;
   setBackgroundMode: (mode: BackgroundMode) => void;
   backgroundSrc: string | null;
+  /** Non-null when custom background is an MP4/WebM (no migration — key ext). */
+  backgroundVideoSrc: string | null;
+  backgroundIsVideo: boolean;
   mainFocal: FocalPoint;
   sidebarFocal: FocalPoint;
   accentMode: AccentMode;
@@ -76,10 +82,15 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   );
 
   const hasServerBackground = Boolean(profile?.background_object_key);
-  const backgroundSrc =
+  const backgroundIsVideo = isBackgroundVideoKey(
+    profile?.background_object_key,
+  );
+  const backgroundMediaUrl =
     backgroundMode === "custom" && hasServerBackground
       ? profileBackgroundUrl(profile?.updated_at)
       : null;
+  const backgroundSrc = backgroundIsVideo ? null : backgroundMediaUrl;
+  const backgroundVideoSrc = backgroundIsVideo ? backgroundMediaUrl : null;
 
   const mainFocal =
     parseFocalJson(profile?.background_main_focal) ?? DEFAULT_FOCAL;
@@ -105,11 +116,16 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   // Liquid Fluid owns main visually via CSS mute; custom key/focals kept.
   useEffect(() => {
     const root = document.documentElement;
-    if (backgroundSrc) {
-      root.style.setProperty(
-        "--founder-custom-bg",
-        `url("${backgroundSrc}")`,
-      );
+    const customActive = Boolean(backgroundSrc || backgroundVideoSrc);
+    if (customActive) {
+      if (backgroundSrc) {
+        root.style.setProperty(
+          "--founder-custom-bg",
+          `url("${backgroundSrc}")`,
+        );
+      } else {
+        root.style.removeProperty("--founder-custom-bg");
+      }
       root.style.setProperty(
         "--founder-bg-main-position",
         focalToCssPosition(mainFocal),
@@ -139,7 +155,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       root.style.removeProperty("--founder-bg-sidebar-size");
       root.setAttribute("data-bg-mode", "default");
     }
-  }, [backgroundSrc, mainFocal, sidebarFocal]);
+  }, [backgroundSrc, backgroundVideoSrc, mainFocal, sidebarFocal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,6 +172,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       const source =
         backgroundSrc ||
         (theme === "light" ? "/founder-light-bg.webp" : "/founder-main-bg.webp");
+      // Video backgrounds: do not canvas-sample; fall back to theme art above.
       const hex = await analyzeImageAccent(source);
       if (cancelled) return;
       if (hex) {
@@ -201,6 +218,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       backgroundMode,
       setBackgroundMode,
       backgroundSrc,
+      backgroundVideoSrc,
+      backgroundIsVideo,
       mainFocal,
       sidebarFocal,
       accentMode,
@@ -215,6 +234,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
       backgroundMode,
       setBackgroundMode,
       backgroundSrc,
+      backgroundVideoSrc,
+      backgroundIsVideo,
       mainFocal,
       sidebarFocal,
       accentMode,

@@ -15,6 +15,7 @@ import {
   newProjectIconKey,
   newGlobalNoteCoverKey,
   newProjectCoverKey,
+  parseBackgroundMediaUpload,
   parseImageUpload,
   requireMediaBucket,
   streamR2Object,
@@ -212,7 +213,7 @@ async function putProfileBackground(
   const bucket = requireMediaBucket(env);
   if (bucket instanceof Response) return bucket;
 
-  const parsed = await parseImageUpload(request);
+  const parsed = await parseBackgroundMediaUpload(request);
   if (parsed instanceof Response) return parsed;
 
   const profile = await getFounderProfile(env.DB);
@@ -245,7 +246,10 @@ async function putProfileBackground(
   return Response.json({ profile: next, object_key: key });
 }
 
-async function getProfileBackground(env: Env): Promise<Response> {
+async function getProfileBackground(
+  env: Env,
+  request: Request,
+): Promise<Response> {
   const bucket = requireMediaBucket(env);
   if (bucket instanceof Response) return bucket;
 
@@ -257,7 +261,7 @@ async function getProfileBackground(env: Env): Promise<Response> {
 
   const key = row?.background_object_key;
   if (!key) return notFound("Background");
-  return streamR2Object(bucket, key);
+  return streamR2Object(bucket, key, request);
 }
 
 async function deleteProfileBackground(env: Env): Promise<Response> {
@@ -286,7 +290,7 @@ export async function handleProfileBackground(
   request: Request,
   env: Env,
 ): Promise<Response> {
-  if (request.method === "GET") return getProfileBackground(env);
+  if (request.method === "GET") return getProfileBackground(env, request);
   if (request.method === "PUT") return putProfileBackground(request, env);
   if (request.method === "DELETE") return deleteProfileBackground(env);
   return methodNotAllowed();

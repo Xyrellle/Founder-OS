@@ -13,6 +13,11 @@ import ResumeModal from "../components/ResumeModal";
 import TasksPanel from "../components/TasksPanel";
 import IconActionButton from "../components/IconActionButton";
 import StatusPill from "../components/StatusPill";
+import {
+  serializeProjectExchangeJson,
+  slugJsonFilename,
+} from "../lib/projectExchange";
+import { downloadTextFile } from "../lib/downloadTextFile";
 import ProjectIcon from "../components/ProjectIcon";
 import {
   IconArrowLeft,
@@ -287,6 +292,26 @@ export default function ProjectPage() {
     }
   }
 
+  function handleJsonExport() {
+    if (!project) return;
+    try {
+      const json = serializeProjectExchangeJson({
+        project,
+        tasks,
+        notes,
+        links,
+        activity,
+      });
+      downloadTextFile(
+        slugJsonFilename(project.name),
+        json,
+        "application/json",
+      );
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "JSON export failed");
+    }
+  }
+
   async function handleCopyForAi() {
     if (!id) return;
     setExportBusy(true);
@@ -499,6 +524,12 @@ export default function ProjectPage() {
               onClick={() => void handleMarkdownExport()}
             />
             <IconActionButton
+              label="Download JSON"
+              icon={<IconDownload />}
+              disabled={exportBusy}
+              onClick={() => handleJsonExport()}
+            />
+            <IconActionButton
               label="Import Project Update"
               icon={<IconImport />}
               onClick={() => setImportOpen(true)}
@@ -548,6 +579,14 @@ export default function ProjectPage() {
                 onClick={() => void handleMarkdownExport()}
               >
                 {exportBusy ? "Exporting…" : "Download Markdown"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={exportBusy}
+                onClick={() => handleJsonExport()}
+              >
+                Download JSON
               </button>
               <button
                 type="button"

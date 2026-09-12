@@ -11,7 +11,7 @@ import {
 import {
   buildApplyPlanFromDiff,
   diffProjectExchange,
-  parseProjectExchange,
+  parseProjectExchangeAuto,
   type ProjectExchangeDiff,
   type ProjectExchangePayload,
 } from "../lib/projectExchange";
@@ -85,7 +85,7 @@ export default function ImportProjectModal({
   function onParse() {
     setError(null);
     try {
-      const next = parseProjectExchange(paste);
+      const next = parseProjectExchangeAuto(paste);
       setParsed(next);
       const mismatch =
         Boolean(next.projectId) && next.projectId !== currentProject.id;
@@ -202,13 +202,14 @@ export default function ImportProjectModal({
       >
         <h2 id={titleId}>Import Project Update</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Paste a Founder OS exchange Markdown packet. Preview first — nothing
-          applies until you confirm.
+          Paste a Founder OS exchange Markdown or JSON packet
+          (founder-os-project/1). Preview first — nothing applies until you
+          confirm.
         </p>
         <textarea
           value={paste}
           onChange={(e) => setPaste(e.target.value)}
-          placeholder="# FOUNDER OS PROJECT…"
+          placeholder="# FOUNDER OS PROJECT… or JSON { schema: founder-os-project/1 }"
           spellCheck={false}
         />
         <div className="form-actions" style={{ marginTop: "0.75rem" }}>

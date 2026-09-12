@@ -535,7 +535,15 @@ export async function uploadProfileBackground(blob: Blob): Promise<FounderProfil
   const form = new FormData();
   const type = blob.type || "image/webp";
   const ext =
-    type === "image/png" ? "png" : type === "image/jpeg" ? "jpg" : "webp";
+    type === "video/mp4"
+      ? "mp4"
+      : type === "video/webm"
+        ? "webm"
+        : type === "image/png"
+          ? "png"
+          : type === "image/jpeg"
+            ? "jpg"
+            : "webp";
   form.append("file", blob, `background.${ext}`);
   const res = await fetch("/api/media/profile-background", {
     method: "PUT",

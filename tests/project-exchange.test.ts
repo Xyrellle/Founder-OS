@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   PROJECT_EXCHANGE_SCHEMA,
   buildApplyPlanFromDiff,
+  buildBlankProjectExchangeJson,
   diffProjectExchange,
   mapPriorityLabel,
   mapStatusLabel,
   parseProjectExchange,
+  parseProjectExchangeAuto,
+  parseProjectExchangeJson,
   serializeProjectExchange,
+  serializeProjectExchangeJson,
   slugFilename,
+  slugJsonFilename,
 } from "../src/lib/projectExchange";
 import type { ProjectDTO } from "../src/lib/validation";
 
@@ -30,6 +35,8 @@ const project: ProjectDTO = {
   icon_object_key: null,
   pinned: false,
   cover_object_key: null,
+  deleted_at: null,
+  trash_expires_at: null,
 };
 
 const tasks = [
@@ -250,5 +257,54 @@ describe("project exchange round-trip", () => {
 
     const parsed = parseProjectExchange(md);
     expect(parsed.project.status).toBe("PAUSED");
+  });
+});
+
+
+describe("project exchange JSON", () => {
+  it("blank template is create-mode with null projectId and ignored _instructions", () => {
+    const blank = buildBlankProjectExchangeJson("2026-09-12T00:00:00.000Z");
+    expect(blank.schema).toBe(PROJECT_EXCHANGE_SCHEMA);
+    expect(blank.projectId).toBeNull();
+    expect(blank._instructions).toBeTruthy();
+    const parsed = parseProjectExchangeJson(JSON.stringify(blank));
+    expect(parsed.projectId).toBeNull();
+    expect(parsed.project.name).toBe("New Project");
+  });
+
+  it("round-trips serialize → parse without eval", () => {
+    const json = serializeProjectExchangeJson({
+      project,
+      tasks,
+      notes: [],
+      links: [],
+      activity: [],
+      exportedAt: "2026-09-12T00:00:00.000Z",
+    });
+    expect(slugJsonFilename(project.name)).toContain("founder-os.json");
+    const parsed = parseProjectExchangeJson(json);
+    expect(parsed.projectId).toBe(project.id);
+    expect(parsed.project.name).toBe("Founder OS");
+    expect(parsed.tasks.some((t) => t.title === "Write tests")).toBe(true);
+  });
+
+  it("auto-detects JSON vs Markdown", () => {
+    const blank = buildBlankProjectExchangeJson();
+    blank.project.name = "Auto Detect";
+    const fromJson = parseProjectExchangeAuto(JSON.stringify(blank));
+    expect(fromJson.project.name).toBe("Auto Detect");
+    const md = serializeProjectExchange({
+      project,
+      tasks: [],
+      notes: [],
+      links: [],
+      activity: [],
+    });
+    const fromMd = parseProjectExchangeAuto(md);
+    expect(fromMd.project.name).toBe("Founder OS");
+  });
+
+  it("rejects invalid JSON safely", () => {
+    expect(() => parseProjectExchangeJson("{not json")).toThrow(/Invalid JSON/);
   });
 });
