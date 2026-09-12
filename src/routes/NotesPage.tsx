@@ -237,6 +237,25 @@ export default function NotesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+  // JARVIS openNote → /notes?note=:id
+  useEffect(() => {
+    const noteParam = searchParams.get("note");
+    if (!noteParam || !notes) return;
+    const match = notes.find((n) => n.id === noteParam);
+    if (!match) return;
+    if (openNoteId === match.id) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("note");
+      setSearchParams(next, { replace: true });
+      return;
+    }
+    hydrateEditor(match);
+    const next = new URLSearchParams(searchParams);
+    next.delete("note");
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, notes]);
+
   // Lock page scroll while note editor is open (wheel must not dismiss).
   useEffect(() => {
     if (!openNoteId) return;

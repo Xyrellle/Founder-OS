@@ -17,4 +17,8 @@ interface Env {
   OPENROUTER_API_KEY?: string;
   /** Optional Pexels API key for Cover Finder (Worker secret only). */
   PEXELS_API_KEY?: string;
+  /** Optional Google Custom Search API key (official API only; Worker secret). */
+  GOOGLE_CSE_API_KEY?: string;
+  /** Optional Google Custom Search Engine ID (Worker secret). */
+  GOOGLE_CSE_CX?: string;
 }

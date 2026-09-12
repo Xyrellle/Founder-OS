@@ -81,7 +81,7 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
               aria-controls={menuId}
               onClick={() => setMenuOpen((v) => !v)}
             >
-              {coverBusy ? "Working…" : cover ? "Replace cover" : "Add cover"}
+              {coverBusy ? "Working…" : "Change Cover ▾"}
             </button>
             {menuOpen ? (
               <div id={menuId} className="cover-menu" role="menu">
@@ -103,7 +103,7 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
                     setFinderOpen(true);
                   }}
                 >
-                  Search Photos
+                  Search Images
                 </button>
               </div>
             ) : null}

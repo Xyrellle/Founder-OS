@@ -10,14 +10,17 @@ import {
 } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAiAssist } from "../components/AiAssistProvider";
+import { useAppearance } from "../components/AppearanceProvider";
 import JarvisOrb from "../components/JarvisOrb";
 import SafeMarkdown from "../components/SafeMarkdown";
+import { useTheme } from "../components/ThemeProvider";
 import {
-  createNote,
+  createGlobalNote,
   createTask,
   fetchDashboard,
   fetchProjects,
 } from "../lib/api";
+import { ACCENT_PRESETS } from "../lib/appearance";
 import {
   boundAssistHistory,
   isAiAssistMode,
@@ -27,13 +30,19 @@ import {
   type AssistHistoryTurn,
   type ProjectAssistTaskSuggestion,
 } from "../lib/ai";
-import { formatJarvisContextLine, type JarvisPageContext } from "../lib/jarvis";
 import {
-  JARVIS_QUICK_NAV,
-  jarvisQuickAsks,
-  parseJarvisActions,
-  type JarvisNavAction,
-} from "../lib/jarvisTools";
+  JARVIS_APPEARANCE_QUICK_COMMANDS,
+  friendlyAssistError,
+  jarvisActionLabel,
+  jarvisActionRisk,
+  looksLikeFalseMutationClaim,
+  parseJarvisActionPipeline,
+  stripJarvisActionJson,
+  type JarvisAction,
+  type JarvisActionResult,
+} from "../lib/jarvisActions";
+import { formatJarvisContextLine, type JarvisPageContext } from "../lib/jarvis";
+import { JARVIS_QUICK_NAV, jarvisQuickAsks } from "../lib/jarvisTools";
 import type { DashboardPayload } from "../lib/dashboard";
 import type { ProjectDTO } from "../lib/validation";
 
@@ -41,16 +50,21 @@ type ChatMsg = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** Raw model text including action JSON (kept for history parsing). */
+  rawContent?: string;
   mode?: AiAssistMode;
   streaming?: boolean;
   taskSuggestions?: ProjectAssistTaskSuggestion[];
   selected?: Record<number, boolean>;
-  navActions?: JarvisNavAction[];
+  actions?: JarvisAction[];
+  actionResults?: JarvisActionResult[];
   fallbackLabel?: string;
   adding?: boolean;
   savingDraft?: boolean;
   actionMsg?: string | null;
   writeDismissed?: boolean;
+  canRetry?: boolean;
+  retryPayload?: { mode: AiAssistMode; message?: string; label?: string };
 };
 
 const SESSION_KEY = "founder-os-jarvis-chat-v1";
@@ -63,8 +77,14 @@ function messagesToHistory(messages: ChatMsg[]): AssistHistoryTurn[] {
   return boundAssistHistory(
     messages
       .filter((m) => m.role === "user" || m.role === "assistant")
-      .filter((m) => m.content.trim().length > 0 && !m.streaming)
-      .map((m) => ({ role: m.role, content: m.content })),
+      .filter((m) => {
+        const body = (m.rawContent ?? m.content).trim();
+        return body.length > 0 && !m.streaming;
+      })
+      .map((m) => ({
+        role: m.role,
+        content: m.rawContent ?? m.content,
+      })),
   );
 }
 
@@ -83,6 +103,7 @@ function loadSession(): ChatMsg[] {
           streaming: false,
           adding: false,
           savingDraft: false,
+          canRetry: false,
         };
       })
       .slice(-40);
@@ -95,16 +116,31 @@ function saveSession(messages: ChatMsg[]): void {
   try {
     const slim = messages
       .filter((m) => !m.streaming)
-      .map(({ id, role, content, mode, fallbackLabel, taskSuggestions, navActions, actionMsg }) => ({
-        id,
-        role,
-        content,
-        mode,
-        fallbackLabel,
-        taskSuggestions,
-        navActions,
-        actionMsg,
-      }));
+      .map(
+        ({
+          id,
+          role,
+          content,
+          rawContent,
+          mode,
+          fallbackLabel,
+          taskSuggestions,
+          actions,
+          actionResults,
+          actionMsg,
+        }) => ({
+          id,
+          role,
+          content,
+          rawContent,
+          mode,
+          fallbackLabel,
+          taskSuggestions,
+          actions,
+          actionResults,
+          actionMsg,
+        }),
+      );
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(slim.slice(-40)));
   } catch {
     /* ignore */
@@ -114,6 +150,8 @@ function saveSession(messages: ChatMsg[]): void {
 export default function JarvisPage() {
   const navigate = useNavigate();
   const { aiPref, workingContext, pageContext } = useAiAssist();
+  const appearance = useAppearance();
+  const { setThemePreset } = useTheme();
   const titleId = useId();
   const askId = useId();
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -127,10 +165,16 @@ export default function JarvisPage() {
   const [ask, setAsk] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryHint, setRetryHint] = useState<{
+    mode: AiAssistMode;
+    message?: string;
+    label?: string;
+  } | null>(null);
   const [dash, setDash] = useState<DashboardPayload | null>(null);
   const [projects, setProjects] = useState<ProjectDTO[]>([]);
 
-  const ctx: JarvisPageContext = workingContext.area === "jarvis" ? pageContext : workingContext;
+  const ctx: JarvisPageContext =
+    workingContext.area === "jarvis" ? pageContext : workingContext;
 
   useEffect(() => {
     saveSession(messages);
@@ -186,9 +230,10 @@ export default function JarvisPage() {
 
   const recentProject = useMemo(() => {
     if (projects.length === 0) return null;
-    return [...projects].sort((a, b) =>
-      a.updated_at < b.updated_at ? 1 : -1,
-    )[0] ?? null;
+    return (
+      [...projects].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1))[0] ??
+      null
+    );
   }, [projects]);
 
   const stopGenerating = useCallback(() => {
@@ -196,6 +241,144 @@ export default function JarvisPage() {
     abortRef.current = null;
     setBusy(false);
   }, []);
+
+  const executeAction = useCallback(
+    async (action: JarvisAction): Promise<JarvisActionResult> => {
+      try {
+        switch (action.type) {
+          case "navigate": {
+            navigate(action.path);
+            return {
+              action,
+              ok: true,
+              message: `Opened ${action.label}`,
+              path: action.path,
+            };
+          }
+          case "setTheme": {
+            setThemePreset(action.preset);
+            return {
+              action,
+              ok: true,
+              message: `Theme set to ${action.preset}`,
+            };
+          }
+          case "setAccent": {
+            if (action.mode === "default") {
+              appearance.resetAccent();
+            } else if (action.mode === "auto") {
+              appearance.setAccentMode("auto");
+            } else if (action.preset) {
+              const hex = ACCENT_PRESETS[action.preset]?.hex ?? action.hex;
+              if (hex) appearance.setAccentColor(hex);
+              else appearance.setAccentMode("custom");
+            } else if (action.hex) {
+              appearance.setAccentColor(action.hex);
+            } else if (action.mode === "custom") {
+              appearance.setAccentMode("custom");
+            } else {
+              return {
+                action,
+                ok: false,
+                message: "Accent action missing mode/preset/hex",
+              };
+            }
+            return {
+              action,
+              ok: true,
+              message: `Accent updated (${jarvisActionLabel(action)})`,
+            };
+          }
+          case "setNeonEdge": {
+            appearance.setNeonEdge(action.value);
+            return {
+              action,
+              ok: true,
+              message: `Neon edge ${action.value}`,
+            };
+          }
+          case "createNote": {
+            const note = await createGlobalNote({
+              title: action.title ?? "",
+              body: action.body,
+              kind: action.kind ?? "NOTE",
+            });
+            window.dispatchEvent(new Event("founder-os-ai-note-saved"));
+            if (action.openAfter !== false) {
+              navigate(`/notes?note=${encodeURIComponent(note.id)}`);
+            }
+            return {
+              action,
+              ok: true,
+              message: `Created note${action.title ? ` “${action.title}”` : ""}`,
+              noteId: note.id,
+            };
+          }
+          case "openNote": {
+            navigate(`/notes?note=${encodeURIComponent(action.noteId)}`);
+            return {
+              action,
+              ok: true,
+              message: "Opened note",
+              noteId: action.noteId,
+              path: `/notes?note=${action.noteId}`,
+            };
+          }
+          case "createTask": {
+            const projectId = action.projectId ?? ctx.projectId;
+            if (!projectId) {
+              return {
+                action,
+                ok: false,
+                message: "Need a project context to create a task",
+              };
+            }
+            await createTask(projectId, { title: action.title });
+            window.dispatchEvent(new Event("founder-os-ai-tasks-added"));
+            return {
+              action,
+              ok: true,
+              message: `Created task “${action.title}”`,
+            };
+          }
+          default:
+            return { action, ok: false, message: "Unknown action" };
+        }
+      } catch (err) {
+        return {
+          action,
+          ok: false,
+          message:
+            err instanceof Error ? err.message : "Action failed",
+        };
+      }
+    },
+    [appearance, ctx.projectId, navigate, setThemePreset],
+  );
+
+  const runActions = useCallback(
+    async (
+      actions: JarvisAction[],
+      opts?: { forceApprovalOnly?: boolean },
+    ): Promise<JarvisActionResult[]> => {
+      const results: JarvisActionResult[] = [];
+      for (const action of actions) {
+        const risk = jarvisActionRisk(action);
+        if (opts?.forceApprovalOnly || risk === "approval") {
+          // Leave for explicit Approve card — mark pending as not-ok yet
+          results.push({
+            action,
+            ok: false,
+            message: "Needs approval",
+          });
+          continue;
+        }
+        results.push(await executeAction(action));
+      }
+      return results;
+    },
+    [executeAction],
+  );
 
   const run = useCallback(
     async (mode: AiAssistMode, message?: string, label?: string) => {
@@ -206,8 +389,7 @@ export default function JarvisPage() {
       }
 
       const displayLabel =
-        label ??
-        (mode === "ask" ? message?.trim() || "Ask" : mode);
+        label ?? (mode === "ask" ? message?.trim() || "Ask" : mode);
       const userContent =
         mode === "ask" ? message?.trim() || displayLabel : displayLabel;
 
@@ -223,6 +405,7 @@ export default function JarvisPage() {
 
       setBusy(true);
       setError(null);
+      setRetryHint(null);
       stickToBottomRef.current = true;
       setMessages((prev) => [
         ...prev,
@@ -268,7 +451,12 @@ export default function JarvisPage() {
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
-                    ? { ...m, content: acc, streaming: true }
+                    ? {
+                        ...m,
+                        content: stripJarvisActionJson(acc),
+                        rawContent: acc,
+                        streaming: true,
+                      }
                     : m,
                 ),
               );
@@ -277,6 +465,7 @@ export default function JarvisPage() {
         );
 
         const text = response.text || streamAccRef.current;
+        const display = stripJarvisActionJson(text);
         const suggestions =
           response.taskSuggestions ??
           (mode === "tasks" ? parseTaskSuggestions(text) : []);
@@ -284,19 +473,38 @@ export default function JarvisPage() {
         suggestions.forEach((_, i) => {
           selected[i] = true;
         });
-        const navActions = parseJarvisActions(text);
+        const actions = parseJarvisActionPipeline(text);
+
+        // Auto-run low-risk actions; never claim success from prose alone.
+        const actionResults = actions.length
+          ? await runActions(actions)
+          : [];
+
+        let contentOut = display;
+        if (
+          looksLikeFalseMutationClaim(display) &&
+          !actionResults.some((r) => r.ok)
+        ) {
+          contentOut = `${display}\n\n_Note: no tool confirmed that change — AI text is not proof._`;
+        }
 
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantId
               ? {
                   ...m,
-                  content: text,
+                  content: contentOut,
+                  rawContent: text,
                   mode,
                   streaming: false,
-                  taskSuggestions: suggestions.length ? suggestions : undefined,
+                  taskSuggestions: suggestions.length
+                    ? suggestions
+                    : undefined,
                   selected: suggestions.length ? selected : undefined,
-                  navActions: navActions.length ? navActions : undefined,
+                  actions: actions.length ? actions : undefined,
+                  actionResults: actionResults.length
+                    ? actionResults
+                    : undefined,
                   fallbackLabel: response.fallbackLabel,
                 }
               : m,
@@ -310,7 +518,13 @@ export default function JarvisPage() {
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantId
-                  ? { ...m, content: partial, streaming: false, mode }
+                  ? {
+                      ...m,
+                      content: stripJarvisActionJson(partial),
+                      rawContent: partial,
+                      streaming: false,
+                      mode,
+                    }
                   : m,
               ),
             );
@@ -318,14 +532,23 @@ export default function JarvisPage() {
             setMessages((prev) => prev.filter((m) => m.id !== assistantId));
           }
         } else {
+          const friendly = friendlyAssistError(err);
           setMessages((prev) =>
-            prev.filter((m) => m.id !== assistantId && m.id !== userMsg.id),
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    content: friendly,
+                    streaming: false,
+                    mode,
+                    canRetry: true,
+                    retryPayload: { mode, message, label },
+                  }
+                : m,
+            ),
           );
-          setError(
-            err instanceof Error
-              ? err.message
-              : "JARVIS could not complete that request.",
-          );
+          setError(friendly);
+          setRetryHint({ mode, message, label });
         }
         streamAccRef.current = "";
       } finally {
@@ -333,7 +556,7 @@ export default function JarvisPage() {
         setBusy(false);
       }
     },
-    [aiPref, busy, ctx, messages],
+    [aiPref, busy, ctx, messages, runActions],
   );
 
   async function onAsk(e: FormEvent) {
@@ -415,51 +638,27 @@ export default function JarvisPage() {
     }
   }
 
-  async function approveNote(item: ChatMsg) {
-    if (!ctx.projectId) {
-      setError("Select a project context before saving a note.");
-      return;
-    }
-    const body = item.content.trim();
-    if (!body) return;
+  async function approvePendingAction(item: ChatMsg, action: JarvisAction) {
+    const result = await executeAction(action);
     setMessages((prev) =>
-      prev.map((h) =>
-        h.id === item.id ? { ...h, savingDraft: true, actionMsg: null } : h,
-      ),
+      prev.map((h) => {
+        if (h.id !== item.id) return h;
+        const prevResults = h.actionResults ?? [];
+        const nextResults = [
+          ...prevResults.filter(
+            (r) => jarvisActionLabel(r.action) !== jarvisActionLabel(action),
+          ),
+          result,
+        ];
+        return {
+          ...h,
+          actionResults: nextResults,
+          actionMsg: result.ok
+            ? result.message
+            : result.message || "Action failed",
+        };
+      }),
     );
-    try {
-      await createNote(ctx.projectId, {
-        title: "JARVIS draft update",
-        body,
-        kind: "NOTE",
-      });
-      setMessages((prev) =>
-        prev.map((h) =>
-          h.id === item.id
-            ? {
-                ...h,
-                savingDraft: false,
-                writeDismissed: true,
-                actionMsg: "Approved · saved as note.",
-              }
-            : h,
-        ),
-      );
-      window.dispatchEvent(new Event("founder-os-ai-note-saved"));
-    } catch (err) {
-      setMessages((prev) =>
-        prev.map((h) =>
-          h.id === item.id
-            ? {
-                ...h,
-                savingDraft: false,
-                actionMsg:
-                  err instanceof Error ? err.message : "Could not save note",
-              }
-            : h,
-        ),
-      );
-    }
   }
 
   function cancelWrite(item: ChatMsg) {
@@ -478,7 +677,41 @@ export default function JarvisPage() {
     );
   }
 
-  const quickAsks = jarvisQuickAsks(ctx);
+  async function runQuickCommand(action: JarvisAction, label: string) {
+    const userMsg: ChatMsg = {
+      id: newId("u"),
+      role: "user",
+      content: label,
+    };
+    const assistantId = newId("a");
+    setMessages((prev) => [
+      ...prev,
+      userMsg,
+      {
+        id: assistantId,
+        role: "assistant",
+        content: "Running…",
+        streaming: false,
+        actions: [action],
+      },
+    ]);
+    const result = await executeAction(action);
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === assistantId
+          ? {
+              ...m,
+              content: result.ok
+                ? result.message
+                : `Could not run: ${result.message}`,
+              actionResults: [result],
+            }
+          : m,
+      ),
+    );
+  }
+
+  const quickasks = jarvisQuickAsks(ctx);
 
   if (aiPref !== "on") {
     return (
@@ -505,8 +738,20 @@ export default function JarvisPage() {
         <div className="jarvis-hero-identity">
           <div className="jarvis-orb-stage" aria-hidden="true">
             <JarvisOrb className="jarvis-orb-lg" />
-            <svg className="jarvis-orb-ring" viewBox="0 0 64 64" aria-hidden="true">
-              <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" />
+            <svg
+              className="jarvis-orb-ring"
+              viewBox="0 0 64 64"
+              aria-hidden="true"
+            >
+              <circle
+                cx="32"
+                cy="32"
+                r="28"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1"
+                strokeDasharray="4 6"
+              />
             </svg>
           </div>
           <div>
@@ -515,9 +760,12 @@ export default function JarvisPage() {
             </h1>
             <p className="jarvis-status">
               <span className="jarvis-status-dot" aria-hidden="true" />
-              Online · Founder OS assistant
+              Online · Action Engine
             </p>
-            <p className="jarvis-context-line" title={formatJarvisContextLine(ctx)}>
+            <p
+              className="jarvis-context-line"
+              title={formatJarvisContextLine(ctx)}
+            >
               Context · {ctx.area}
               {ctx.section ? ` / ${ctx.section}` : ""}
               {ctx.projectName ? ` · ${ctx.projectName}` : ""}
@@ -525,14 +773,17 @@ export default function JarvisPage() {
           </div>
         </div>
         <p className="muted jarvis-hero-copy">
-          Concise command console. Reads &amp; nav are safe; writes need Approve.
+          Concise command console. Tools report ok:true before success claims.
         </p>
       </header>
 
       <div className="jarvis-layout">
-        <section className="jarvis-console card glass-panel accent-neon-surface" aria-labelledby={titleId}>
+        <section
+          className="jarvis-console card glass-panel accent-neon-surface"
+          aria-labelledby={titleId}
+        >
           <div className="jarvis-quick" role="toolbar" aria-label="Quick commands">
-            {quickAsks.map((q) => (
+            {quickasks.map((q) => (
               <button
                 key={q.label}
                 type="button"
@@ -556,11 +807,40 @@ export default function JarvisPage() {
                 {n.label}
               </button>
             ))}
+            {JARVIS_APPEARANCE_QUICK_COMMANDS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="btn btn-sm jarvis-chip jarvis-chip-nav"
+                disabled={busy}
+                onClick={() => void runQuickCommand(c.action, c.label)}
+              >
+                {c.label}
+              </button>
+            ))}
           </div>
 
           {error ? (
             <div className="error-banner" role="alert">
               {error}
+              {retryHint ? (
+                <>
+                  {" "}
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={busy}
+                    onClick={() => {
+                      const r = retryHint;
+                      setRetryHint(null);
+                      setError(null);
+                      void run(r.mode, r.message, r.label);
+                    }}
+                  >
+                    Retry
+                  </button>
+                </>
+              ) : null}
             </div>
           ) : null}
 
@@ -610,18 +890,73 @@ export default function JarvisPage() {
                     ) : null}
                   </div>
 
-                  {item.navActions && item.navActions.length > 0 && !item.streaming ? (
-                    <div className="jarvis-nav-actions">
-                      {item.navActions.map((a) => (
-                        <button
-                          key={a.path}
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => navigate(a.path)}
-                        >
-                          {a.label}
-                        </button>
-                      ))}
+                  {item.actions && item.actions.length > 0 && !item.streaming ? (
+                    <div className="jarvis-action-cards" aria-label="Actions">
+                      {item.actions.map((a, idx) => {
+                        const result = item.actionResults?.find(
+                          (r) =>
+                            r.action.type === a.type &&
+                            jarvisActionLabel(r.action) ===
+                              jarvisActionLabel(a),
+                        );
+                        const pending =
+                          !result ||
+                          (!result.ok && result.message === "Needs approval");
+                        return (
+                          <div
+                            key={`${a.type}-${idx}`}
+                            className={`jarvis-action-card${result?.ok ? " is-ok" : pending ? " is-pending" : " is-fail"}`}
+                          >
+                            <div className="jarvis-action-card-label">
+                              {jarvisActionLabel(a)}
+                            </div>
+                            <div className="jarvis-action-card-status muted">
+                              {result?.ok
+                                ? `✓ ${result.message}`
+                                : pending
+                                  ? "Needs approval"
+                                  : `✗ ${result?.message ?? "Failed"}`}
+                            </div>
+                            {pending ? (
+                              <div className="ai-assist-write-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void approvePendingAction(item, a)
+                                  }
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  disabled={busy}
+                                  onClick={() => cancelWrite(item)}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : null}
+                            {result?.ok &&
+                            a.type === "createNote" &&
+                            result.noteId ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() =>
+                                  navigate(
+                                    `/notes?note=${encodeURIComponent(result.noteId!)}`,
+                                  )
+                                }
+                              >
+                                Open note
+                              </button>
+                            ) : null}
+                          </div>
+                        );
+                      })}
                     </div>
                   ) : null}
 
@@ -673,26 +1008,17 @@ export default function JarvisPage() {
                     </div>
                   ) : null}
 
-                  {!item.writeDismissed &&
-                  item.mode === "update" &&
-                  ctx.projectId &&
-                  !item.streaming ? (
-                    <div className="ai-assist-write-actions jarvis-write-gate">
+                  {item.canRetry && item.retryPayload && !busy ? (
+                    <div className="ai-assist-write-actions">
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"
-                        disabled={item.savingDraft || busy}
-                        onClick={() => void approveNote(item)}
+                        onClick={() => {
+                          const r = item.retryPayload!;
+                          void run(r.mode, r.message, r.label);
+                        }}
                       >
-                        {item.savingDraft ? "Saving…" : "Approve"}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        disabled={item.savingDraft || busy}
-                        onClick={() => cancelWrite(item)}
-                      >
-                        Cancel
+                        Retry
                       </button>
                     </div>
                   ) : null}
@@ -722,7 +1048,11 @@ export default function JarvisPage() {
             />
             <div className="jarvis-ask-actions">
               {busy ? (
-                <button type="button" className="btn btn-sm" onClick={stopGenerating}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={stopGenerating}
+                >
                   Stop
                 </button>
               ) : (
@@ -761,7 +1091,9 @@ export default function JarvisPage() {
                   <dt>Project</dt>
                   <dd>
                     {ctx.projectId ? (
-                      <Link to={`/projects/${encodeURIComponent(ctx.projectId)}`}>
+                      <Link
+                        to={`/projects/${encodeURIComponent(ctx.projectId)}`}
+                      >
                         {ctx.projectName}
                       </Link>
                     ) : (
@@ -804,7 +1136,9 @@ export default function JarvisPage() {
               <ul className="jarvis-list">
                 {activeProjects.map((p) => (
                   <li key={p.id}>
-                    <Link to={`/projects/${encodeURIComponent(p.id)}`}>{p.name}</Link>
+                    <Link to={`/projects/${encodeURIComponent(p.id)}`}>
+                      {p.name}
+                    </Link>
                     {p.next_action?.trim() ? (
                       <span className="muted"> — {p.next_action.trim()}</span>
                     ) : null}
@@ -842,7 +1176,9 @@ export default function JarvisPage() {
             <h2 className="jarvis-widget-title">Recent project</h2>
             {recentProject ? (
               <p>
-                <Link to={`/projects/${encodeURIComponent(recentProject.id)}`}>
+                <Link
+                  to={`/projects/${encodeURIComponent(recentProject.id)}`}
+                >
                   {recentProject.name}
                 </Link>
                 <span className="muted">

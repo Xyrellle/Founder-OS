@@ -1,50 +1,56 @@
-# Project Cover Finder
+# Project Cover Finder (Search Images)
 
-Search free stock photos and set a **private R2** project cover (never a permanent hotlink).
+Search free / freely licensed images and set a **private R2** project cover (never a permanent hotlink).
 
-## Provider choice
+## Architecture — CoverSearchProvider
 
-| Provider | Key required | Notes |
-| --- | --- | --- |
-| **Pexels** (chosen) | Yes — free API key | Clean search API, landscape filter, attribution required, generous free tier |
-| Unsplash | Yes — free API key | Similar; slightly stricter rate limits / guidelines |
-| Wikimedia Commons | No | No key, but noisier results and heavier attribution UX |
+Router order (first configured provider with results wins):
 
-**Selected: Pexels** — best free DX for Cover Finder. Key is a **Worker secret only** (`PEXELS_API_KEY`). Never commit the value.
+1. **Google Custom Search** (official API only) — optional; needs `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_CX` (not zero-budget forever)
+2. **Pexels** — optional; needs `PEXELS_API_KEY` (one adapter)
+3. **Wikimedia Commons** — keyless fallback via official MediaWiki API (licensing filter; **no HTML scraping**)
 
-## Configure secret
+**Non-goals:** Google HTML scraping · arbitrary URL proxy · public hotlinked covers.
 
-Cloudflare Dashboard → Workers & Pages → `founder-os` → Settings → Variables and Secrets → Add secret:
+Modules: `worker/coverSearch/` (`types`, `pexels`, `commons`, `google`, `index`) · facade `worker/coverFinder.ts`.
 
-- Name: `PEXELS_API_KEY`
-- Value: (from https://www.pexels.com/api/ — free)
+## Configure secrets (optional)
 
-Or:
+Cloudflare Dashboard → Workers & Pages → `founder-os` → Settings → Variables and Secrets:
+
+| Secret | Role |
+| --- | --- |
+| `PEXELS_API_KEY` | Pexels search (recommended) |
+| `GOOGLE_CSE_API_KEY` | Google CSE (optional) |
+| `GOOGLE_CSE_CX` | Google CSE engine id (optional) |
 
 ```bash
 npx wrangler secret put PEXELS_API_KEY
+# optional:
+npx wrangler secret put GOOGLE_CSE_API_KEY
+npx wrangler secret put GOOGLE_CSE_CX
 ```
 
-If the secret is missing, **Search Photos** shows clear UI that configuration is required (no invented keys).
+`GET /api/cover-finder/status` returns **capability status without secret values** (`providers[].available`, `needsSecret` names only). Commons remains available without keys.
 
 ## Flow
 
-1. Project header cover menu → **Upload Photo** | **Search Photos**
-2. Search Photos modal → query (optional prefill from project name) → grid of **thumbnails**
-3. Select → **Use this photo** → Worker fetches the approved HTTPS URL (SSRF host allowlist: `images.pexels.com`) → MIME/size/magic validation
+1. Project cover hero → **Change Cover ▾** → Upload Photo | Search Images
+2. Search Images modal → query → provider grid (thumbnails)
+3. Select → **Use this image** → Worker SSRF-safe fetch (host allowlist only) → MIME/size/magic validation
 4. Client opens existing cover **cropper**
-5. Upload cropped blob via existing `PUT /api/projects/:id/cover` → private R2 (upload + meta, then delete old)
+5. Upload cropped blob via existing `PUT /api/projects/:id/cover` → private R2
 
-Thumbnails may load from Pexels CDN in the grid only. The stored cover is always private R2.
+Thumbnails may load from provider CDNs in the grid only. The stored cover is always private R2.
 
-## Attribution
+## Attribution / licensing
 
-Pexels requires photographer credit. Shown in the modal / after selection. Prefer **no D1 migration** for attribution metadata.
+Shown in the modal. Commons filters prefer CC / public-domain style licenses when metadata exists. Prefer **no D1 migration** for attribution metadata.
 
 ## APIs (Access-gated)
 
 - `GET /api/cover-finder/status`
 - `GET /api/cover-finder/search?q=&page=`
-- `POST /api/cover-finder/fetch` `{ "url": "https://images.pexels.com/..." }` → image bytes
+- `POST /api/cover-finder/fetch` `{ "url": "https://…" }` → image bytes
 
-Not exposed on Public Gate.
+**Not exposed on Public Gate.**

@@ -1,7 +1,7 @@
 # JARVIS Roadmap (Founder OS)
 
 JARVIS is the Founder’s concise in-app assistant for Founder OS.  
-**Truth model:** AI = adviser · D1 = source of truth · Founder = approval.  
+**Truth model:** AI = adviser · D1 = source of truth · tool `ok:true` = only proof of mutation · Founder = approval for destructive/ambiguous.  
 **Constraint:** one AI backend (`POST /api/ai/assist` free router). No second AI service. No wake-word in early versions.  
 **Do not expose JARVIS on Public Gate** (`founder-os-gate`).
 
@@ -19,7 +19,7 @@ JARVIS is the Founder’s concise in-app assistant for Founder OS.
 - Read / navigate commands safe; **writes only via Approve/Cancel** when wired (no pretend buttons)
 - **Out of scope:** wake word, voice, unrestricted autonomous writes, Gate exposure
 
-## v0.2 — Dashboard + context in the model (this batch)
+## v0.2 — Dashboard + context in the model (shipped)
 
 - Sidebar JARVIS → navigates to first-class `/jarvis` dashboard (not the AI Assist drawer)
 - Futuristic Founder OS glass/HUD console: header identity/status/context + animated orb
@@ -33,10 +33,22 @@ JARVIS is the Founder’s concise in-app assistant for Founder OS.
 - Mobile: single-column full page
 - Sidebar polish: collapsed logo centering; Accent-aware orb (no white edge); focus ring; active on `/jarvis`
 
-## v0.3 — Approve-gated writes (deeper)
+## v0.3 — Action Engine + appearance + resilient UX (this batch)
 
-- Propose → preview → **Approve / Cancel** for: add tasks, draft note, patch project text fields
-- Never auto-mutate D1/R2
+- Typed allowlisted action/result pipeline (`src/lib/jarvisActions.ts`)
+- Never claim success until tool result `ok:true` (AI prose ≠ proof)
+- Strip action JSON from rendered chat → action cards
+- Real `createNote` (+ `openNote` via `/notes?note=`) and `createTask` when unambiguous (auto)
+- Appearance: `setAccent` / `setTheme` / `setNeonEdge` via AppearanceProvider + ThemeProvider persistence
+- Deterministic UI quick commands (theme/accent/neon) without LLM
+- Nav tools normalized under same engine
+- Transient AI failures → next free provider; friendly final error + **Retry**
+- Accent-aware JARVIS thread scrollbar (Dark + Soft Light)
+- **Out of scope still:** Gate exposure, delete/trash/bulk auto, wake-word
+
+## v0.3b — Deeper approval writes (next)
+
+- Propose → preview → **Approve / Cancel** for: patch project text fields, bulk/overwrite
 - Audit-friendly activity events for applied proposals
 
 ## v0.4 — Project operator mode
