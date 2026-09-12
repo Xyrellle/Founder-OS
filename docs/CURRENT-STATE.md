@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `4e5e529` (PR #24 merge; media + cyber + search neon + project JSON import) |
+| HEAD (at handoff) | `94ef860` (PR #26 merge; project UX + layout + JARVIS v0.1) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `64317be7-75b2-4445-b31f-ed8c5b146dc4` (MP4 bg + Cyber Notes reliability + Search neon + Project JSON import; PR #24 → `4e5e529`) |
+| Version (at handoff) | `cc1fe6f0-f746-4984-af91-1b2687039b9e` (Project UX + layout + JARVIS v0.1; PR #26 → `94ef860`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
@@ -471,6 +471,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **Project Detail header:** Clickable icon (upload/replace/remove) in header; cover Add/Replace/Remove on cover hero + existing crop; Overview Edit = **text fields only** (`hideMediaFields`). Action declutter: essentials visible; secondary (Copy for AI, Download MD/JSON, Import Update) + **Move to Trash** (separator) in `…` overflow. ~390px safe.
 - **JARVIS v0.1:** Sidebar orb entry; side panel reuses `POST /api/ai/assist` (no second backend); minimal page context (route/area/projectId/name); text chat + Send + Stop; ephemeral session chat; Approve/Cancel write path remains the existing AI Assist scaffolding (no fake buttons). Roadmap: `docs/jarvis/JARVIS-ROADMAP.md` (v0.1–v0.7). No wake-word / voice this batch. Not exposed on Gate.
 - Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+- Implementation baseline commit: `01221e4`; merge `94ef860` / PR #26; Worker `cc1fe6f0-f746-4984-af91-1b2687039b9e`.
 
 ## 15. Data / Backup
 
@@ -588,7 +589,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Project UX + layout stability + JARVIS v0.1** shipped (see §14k). Protected Worker version will be recorded after deploy of this batch. Public Gate unchanged — **do not expose JARVIS via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Project UX + layout stability + JARVIS v0.1** shipped (see §14k). Protected Worker version `cc1fe6f0-f746-4984-af91-1b2687039b9e` (PR #26 → `94ef860`). Public Gate unchanged — **do not expose JARVIS via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Public URLs:**
 - Gate: https://founder-os-gate.pandak.workers.dev
