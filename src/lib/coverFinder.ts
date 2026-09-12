@@ -105,7 +105,7 @@ export function coverSearchChips(projectName: string): string[] {
   const raw = projectName.trim();
   if (!raw) return ["landscape", "abstract", "workspace"];
   const words = raw
-    .split(/[\s/_.:\-]+/)
+    .split(/[\s/_.:-]+/)
     .map((w) => w.trim())
     .filter((w) => w.length >= 3 && w.length <= 24)
     .slice(0, 4);
