@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  FIELD_LIMITS,
   createProjectSchema,
   updateProjectSchema,
 } from "../src/lib/validation";
@@ -37,6 +38,33 @@ describe("createProjectSchema", () => {
     expect(result.success).toBe(true);
   });
 
+
+  it("accepts current_state at 5000 characters", () => {
+    const result = createProjectSchema.safeParse({
+      name: "Limit",
+      current_state: "c".repeat(FIELD_LIMITS.currentState),
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects current_state above 5000 characters", () => {
+    const result = createProjectSchema.safeParse({
+      name: "Limit",
+      current_state: "c".repeat(FIELD_LIMITS.currentState + 1),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("keeps other project field limits unchanged", () => {
+    expect(FIELD_LIMITS.projectName).toBe(200);
+    expect(FIELD_LIMITS.shortDescription).toBe(500);
+    expect(FIELD_LIMITS.objective).toBe(4000);
+    expect(FIELD_LIMITS.currentState).toBe(5000);
+    expect(FIELD_LIMITS.blocker).toBe(2000);
+    expect(FIELD_LIMITS.nextAction).toBe(2000);
+    expect(FIELD_LIMITS.taskTitle).toBe(500);
+  });
+
   it("rejects invalid lifecycle", () => {
     const result = createProjectSchema.safeParse({
       name: "X",
@@ -55,6 +83,18 @@ describe("createProjectSchema", () => {
 });
 
 describe("updateProjectSchema", () => {
+
+  it("accepts update current_state at 5000 and rejects 5001", () => {
+    const ok = updateProjectSchema.safeParse({
+      current_state: "u".repeat(FIELD_LIMITS.currentState),
+    });
+    expect(ok.success).toBe(true);
+    const bad = updateProjectSchema.safeParse({
+      current_state: "u".repeat(FIELD_LIMITS.currentState + 1),
+    });
+    expect(bad.success).toBe(false);
+  });
+
   it("allows partial updates", () => {
     const result = updateProjectSchema.safeParse({
       next_action: "Call supplier",

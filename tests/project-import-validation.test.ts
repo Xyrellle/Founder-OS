@@ -95,6 +95,27 @@ describe("project import preflight", () => {
     expect(plan.createTasks).toHaveLength(2);
   });
 
+
+  it("accepts 2631-char current_state in import preflight", () => {
+    const state = "s".repeat(2631);
+    const plan = createPlanFrom(basePayload({ current_state: state }));
+    expect(validateApplyPlan(plan)).toEqual([]);
+    expect(plan.projectCreate.current_state.length).toBe(2631);
+  });
+
+  it("rejects current_state over 5000 with readable exceed message", () => {
+    const long = "c".repeat(FIELD_LIMITS.currentState + 234);
+    const plan = createPlanFrom(basePayload({ current_state: long }));
+    const errors = validateApplyPlan(plan);
+    expect(errors.some((e) => e.path.includes("current_state"))).toBe(true);
+    expect(
+      errors.some((e) =>
+        /Current State exceeds 5000 characters \(5234\)/i.test(e.message),
+      ),
+    ).toBe(true);
+    expect(plan.projectCreate.current_state.length).toBe(long.length);
+  });
+
   it("overlong short_description yields field error (no silent truncate)", () => {
     const long = "x".repeat(FIELD_LIMITS.shortDescription + 40);
     const plan = createPlanFrom(basePayload({ short_description: long }));
@@ -253,6 +274,13 @@ describe("blank template instructions", () => {
     );
     expect(PROJECT_EXCHANGE_JSON_INSTRUCTIONS).toContain(
       `short_description ≤ ${FIELD_LIMITS.shortDescription}`,
+    );
+    expect(PROJECT_EXCHANGE_JSON_INSTRUCTIONS).toContain(
+      `current_state ≤ ${FIELD_LIMITS.currentState}`,
+    );
+    expect(PROJECT_EXCHANGE_JSON_INSTRUCTIONS).toContain("current_state ≤ 5000");
+    expect(buildBlankProjectExchangeJson()._instructions).toContain(
+      "current_state ≤ 5000",
     );
     expect(PROJECT_EXCHANGE_JSON_INSTRUCTIONS).toMatch(/do not invent IDs/i);
     expect(PROJECT_EXCHANGE_JSON_INSTRUCTIONS).toMatch(/summarize/i);
