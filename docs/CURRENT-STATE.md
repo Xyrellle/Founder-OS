@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `94ef860` (PR #26 merge; project UX + layout + JARVIS v0.1) |
+| HEAD (at handoff) | `1085ec1` (PR #28 merge; JARVIS dashboard + Cover Finder) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `cc1fe6f0-f746-4984-af91-1b2687039b9e` (Project UX + layout + JARVIS v0.1; PR #26 → `94ef860`) |
+| Version (at handoff) | `d7306ba1-e6be-47cd-977a-b2a42dbba16b` (JARVIS dashboard + Cover Finder; PR #28 → `1085ec1`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
