@@ -195,21 +195,40 @@ export default function ImportProjectFileModal({
         parsed: state.parsed,
         diff: state.diff,
       });
-      if (plan.mode !== "update") return;
-      if (plan.projectPatch) {
-        await updateProject(state.project.id, plan.projectPatch);
+      if (plan.mode !== "update") {
+        setError("Could not build update plan.");
+        return;
       }
-      for (const t of plan.completeTasks) {
-        await updateTask(state.project.id, t.taskId, t.patch);
-      }
-      for (const t of plan.createTasks) {
-        await createTask(state.project.id, t);
-      }
-      for (const n of plan.createNotes) {
-        await createNote(state.project.id, n);
-      }
-      for (const l of plan.createLinks) {
-        await createLink(state.project.id, l);
+      const completed: string[] = [];
+      try {
+        if (plan.projectPatch) {
+          await updateProject(state.project.id, plan.projectPatch);
+          completed.push("project fields");
+        }
+        for (const t of plan.completeTasks) {
+          await updateTask(state.project.id, t.taskId, t.patch);
+          completed.push("complete task");
+        }
+        for (const t of plan.createTasks) {
+          await createTask(state.project.id, t);
+          completed.push("add task");
+        }
+        for (const n of plan.createNotes) {
+          await createNote(state.project.id, n);
+          completed.push("add note");
+        }
+        for (const l of plan.createLinks) {
+          await createLink(state.project.id, l);
+          completed.push("add link");
+        }
+      } catch (inner: unknown) {
+        const msg = inner instanceof Error ? inner.message : "Apply failed";
+        if (completed.length) {
+          throw new Error(
+            `Partially applied (${completed.length} step(s)), then failed: ${msg}. Review the project — full success was not claimed.`,
+          );
+        }
+        throw inner instanceof Error ? inner : new Error(msg);
       }
       await onApplied?.();
       onClose();

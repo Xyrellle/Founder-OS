@@ -62,7 +62,14 @@ export async function fetchCoverFinderStatus(): Promise<CoverFinderStatus> {
 export async function searchCoverPhotos(
   query: string,
   page = 1,
-): Promise<{ provider: string; photos: CoverFinderPhoto[]; tried?: string[] }> {
+): Promise<{
+  provider: string;
+  photos: CoverFinderPhoto[];
+  tried?: string[];
+  sources?: string[];
+  page?: number;
+  hasMore?: boolean;
+}> {
   const params = new URLSearchParams({
     q: query.trim(),
     page: String(page),
@@ -73,6 +80,9 @@ export async function searchCoverPhotos(
     provider: string;
     photos: CoverFinderPhoto[];
     tried?: string[];
+    sources?: string[];
+    page?: number;
+    hasMore?: boolean;
   };
 }
 
@@ -87,4 +97,19 @@ export async function fetchCoverImageBlob(url: string): Promise<Blob> {
   const ct = res.headers.get("content-type") || "image/jpeg";
   const buf = await res.arrayBuffer();
   return new Blob([buf], { type: ct });
+}
+
+
+/** Suggested chips from project name — never auto-sends private content. */
+export function coverSearchChips(projectName: string): string[] {
+  const raw = projectName.trim();
+  if (!raw) return ["landscape", "abstract", "workspace"];
+  const words = raw
+    .split(/[\s/_.:\-]+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 3 && w.length <= 24)
+    .slice(0, 4);
+  const chips = [...words];
+  if (!chips.some((c) => /landscape/i.test(c))) chips.push("landscape");
+  return chips.slice(0, 5);
 }

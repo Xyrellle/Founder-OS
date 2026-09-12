@@ -125,7 +125,8 @@ export function jarvisActionRisk(action: JarvisAction): JarvisActionRisk {
     case "openNote":
       return "auto";
     case "createNote":
-      return action.body.trim().length > 0 ? "auto" : "approval";
+      // Title-only (empty body) is valid and low-risk when title is present.
+      return action.title?.trim() || action.body.trim() ? "auto" : "approval";
     case "createTask":
       return action.title.trim().length > 0 ? "auto" : "approval";
     default:
@@ -197,16 +198,21 @@ function coerceAction(item: unknown): JarvisAction | null {
     const titleRaw = (item as { title?: unknown }).title;
     const kindRaw = (item as { kind?: unknown }).kind;
     const openAfter = (item as { openAfter?: unknown }).openAfter;
-    if (typeof bodyRaw !== "string" || !bodyRaw.trim()) return null;
+    // Body optional/empty allowed. Valid if title OR body is non-empty.
+    // Never invent enrichment — only use fields from the action payload.
+    const title =
+      typeof titleRaw === "string" && titleRaw.trim()
+        ? titleRaw.trim().slice(0, 200)
+        : "";
+    const body =
+      typeof bodyRaw === "string" ? bodyRaw.trim().slice(0, 20_000) : "";
+    if (!title && !body) return null;
     const kind =
       kindRaw === "IDEA" || kindRaw === "NOTE" ? kindRaw : "NOTE";
     return {
       type: "createNote",
-      body: bodyRaw.trim().slice(0, 20_000),
-      title:
-        typeof titleRaw === "string" && titleRaw.trim()
-          ? titleRaw.trim().slice(0, 200)
-          : undefined,
+      body,
+      title: title || undefined,
       kind,
       openAfter: openAfter === true,
     };
@@ -328,7 +334,7 @@ function actionKey(action: JarvisAction): string {
     case "navigate":
       return `nav:${action.path}`;
     case "createNote":
-      return `note:${action.title ?? ""}:${action.body.slice(0, 40)}`;
+      return `note:${action.title ?? ""}:${action.body.slice(0, 40) || "(empty)"}`;
     case "openNote":
       return `open:${action.noteId}`;
     case "createTask":

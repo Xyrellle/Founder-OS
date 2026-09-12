@@ -57,3 +57,53 @@ describe("jarvis action pipeline", () => {
     expect(stripJarvisActionJson(text)).toBe("Here are tasks.");
   });
 });
+
+describe("createNote title-only + empty body (exact actions)", () => {
+  it("parses title-only createNote with empty body", () => {
+    const text = `\`\`\`json\n{"actions":[{"type":"createNote","title":"TEST","body":""}]}\n\`\`\``;
+    const actions = parseJarvisActionPipeline(text);
+    expect(actions).toHaveLength(1);
+    expect(actions[0]).toMatchObject({
+      type: "createNote",
+      title: "TEST",
+      body: "",
+    });
+    expect(jarvisActionRisk(actions[0]!)).toBe("auto");
+  });
+
+  it("parses createNote with omitted body when title present", () => {
+    const text = `\`\`\`json\n{"actions":[{"type":"createNote","title":"TEST"}]}\n\`\`\``;
+    const actions = parseJarvisActionPipeline(text);
+    expect(actions).toHaveLength(1);
+    expect(actions[0]).toMatchObject({
+      type: "createNote",
+      title: "TEST",
+      body: "",
+    });
+  });
+
+  it("rejects createNote when both title and body empty", () => {
+    const text = `\`\`\`json\n{"actions":[{"type":"createNote","title":"","body":""}]}\n\`\`\``;
+    expect(parseJarvisActionPipeline(text)).toEqual([]);
+  });
+
+  it("context isolation: action payload is not enriched from surrounding prose/context", () => {
+    const text = `PAGE CONTEXT projectName: Secret Rocket
+DATA: confidential brief about launch windows
+Create a note called TEST
+\`\`\`json
+{"actions":[{"type":"createNote","title":"TEST","body":""}]}
+\`\`\``;
+    const actions = parseJarvisActionPipeline(text);
+    expect(actions).toHaveLength(1);
+    const note = actions[0]!;
+    expect(note.type).toBe("createNote");
+    if (note.type === "createNote") {
+      expect(note.title).toBe("TEST");
+      expect(note.body).toBe("");
+      expect(note.body).not.toContain("Secret");
+      expect(note.body).not.toContain("confidential");
+      expect(note.body).not.toContain("PAGE CONTEXT");
+    }
+  });
+});

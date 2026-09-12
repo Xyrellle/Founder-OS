@@ -55,15 +55,19 @@ export const commonsProvider: CoverSearchProvider = {
     const q = query.trim().slice(0, 120);
     if (!q) return { ok: false, status: 400, error: "Query required" };
     const pageSafe = Math.min(Math.max(1, Math.floor(page) || 1), 10);
-    const offset = (pageSafe - 1) * 20;
+    const offset = (pageSafe - 1) * 24;
+
+    // Prefer bitmap files (jpeg/png/webp) via MediaWiki search syntax — no HTML scrape.
+    const gsr =
+      /filetype:|filemime:/i.test(q) ? q : `${q} filetype:bitmap`;
 
     const url = new URL(MW_API);
     url.searchParams.set("action", "query");
     url.searchParams.set("format", "json");
     url.searchParams.set("generator", "search");
-    url.searchParams.set("gsrsearch", q);
+    url.searchParams.set("gsrsearch", gsr);
     url.searchParams.set("gsrnamespace", "6"); // File:
-    url.searchParams.set("gsrlimit", "20");
+    url.searchParams.set("gsrlimit", "24");
     url.searchParams.set("gsroffset", String(offset));
     url.searchParams.set(
       "prop",
@@ -111,7 +115,13 @@ export const commonsProvider: CoverSearchProvider = {
       const info = infos[0] as Record<string, unknown>;
       const mime = typeof info.mime === "string" ? info.mime : "";
       if (!mime.startsWith("image/")) continue;
-      if (mime.includes("svg") || mime.includes("gif")) continue;
+      if (mime.includes("svg") || mime.includes("gif") || mime.includes("tif"))
+        continue;
+      const width = typeof info.width === "number" ? info.width : 0;
+      const height = typeof info.height === "number" ? info.height : 0;
+      // Soft quality floor when MediaWiki returns dimensions
+      if (width > 0 && width < 400) continue;
+      if (height > 0 && height < 240) continue;
       const full =
         (typeof info.url === "string" && info.url) ||
         (typeof info.thumburl === "string" && info.thumburl) ||
@@ -148,8 +158,8 @@ export const commonsProvider: CoverSearchProvider = {
         provider: "commons",
         thumbUrl: thumb,
         fullUrl: full,
-        width: typeof info.width === "number" ? info.width : 0,
-        height: typeof info.height === "number" ? info.height : 0,
+        width,
+        height,
         alt: desc.slice(0, 200),
         photographer: artist,
         photographerUrl: "https://commons.wikimedia.org/",

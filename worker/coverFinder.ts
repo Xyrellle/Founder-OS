@@ -51,6 +51,9 @@ export async function searchCoverPhotos(
       photos: CoverFinderPhoto[];
       provider: string;
       tried?: string[];
+      sources?: string[];
+      page?: number;
+      hasMore?: boolean;
     }
   | { ok: false; status: number; error: string; code?: string; tried?: string[] }
 > {
@@ -69,6 +72,9 @@ export async function searchCoverPhotos(
     provider: result.provider,
     photos: result.photos,
     tried: result.tried,
+    sources: "sources" in result ? result.sources : undefined,
+    page: "page" in result ? result.page : undefined,
+    hasMore: "hasMore" in result ? result.hasMore : undefined,
   };
 }
 

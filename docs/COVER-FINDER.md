@@ -4,11 +4,13 @@ Search free / freely licensed images and set a **private R2** project cover (nev
 
 ## Architecture — CoverSearchProvider
 
-Router order (first configured provider with results wins):
+**Aggregate all available providers every search** (not first-result-wins):
 
-1. **Google Custom Search** (official API only) — optional; needs `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_CX` (not zero-budget forever)
-2. **Pexels** — optional; needs `PEXELS_API_KEY` (one adapter)
-3. **Wikimedia Commons** — keyless fallback via official MediaWiki API (licensing filter; **no HTML scraping**)
+1. **Google Custom Search** (official API only) — optional; needs `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_CX`
+2. **Pexels** — optional; needs `PEXELS_API_KEY`
+3. **Wikimedia Commons** — keyless via official MediaWiki API (bitmap preference; licensing filter; **no HTML scraping**)
+
+Results are normalized → quality-filtered → scored (landscape/quality soft prefs) → deduped → merged → ranked (aim **12–30**). Secondary query expansion (`… landscape`) only when page-1 results are thin. **Load More** pages providers.
 
 **Non-goals:** Google HTML scraping · arbitrary URL proxy · public hotlinked covers.
 
@@ -31,12 +33,12 @@ npx wrangler secret put GOOGLE_CSE_API_KEY
 npx wrangler secret put GOOGLE_CSE_CX
 ```
 
-`GET /api/cover-finder/status` returns **capability status without secret values** (`providers[].available`, `needsSecret` names only). Commons remains available without keys.
+`GET /api/cover-finder/status` returns **capability status without secret values** (`providers[].available`; UI shows Sources as available / not configured — no secret names in the modal). Commons remains available without keys.
 
 ## Flow
 
-1. Project cover hero → **Change Cover ▾** → Upload Photo | Search Images
-2. Search Images modal → query → provider grid (thumbnails)
+1. Project cover hero → **Cover ▾** (inset glass on image) → Upload | Search Images | Remove — or **Add Cover** (Upload + Search) when no cover
+2. Search Images modal → query / suggested chips (from project name; not auto-sent) → aggregated provider grid
 3. Select → **Use this image** → Worker SSRF-safe fetch (host allowlist only) → MIME/size/magic validation
 4. Client opens existing cover **cropper**
 5. Upload cropped blob via existing `PUT /api/projects/:id/cover` → private R2
@@ -50,7 +52,7 @@ Shown in the modal. Commons filters prefer CC / public-domain style licenses whe
 ## APIs (Access-gated)
 
 - `GET /api/cover-finder/status`
-- `GET /api/cover-finder/search?q=&page=`
+- `GET /api/cover-finder/search?q=&page=` → merged `photos`, `sources`, `hasMore`
 - `POST /api/cover-finder/fetch` `{ "url": "https://…" }` → image bytes
 
 **Not exposed on Public Gate.**
