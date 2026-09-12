@@ -47,93 +47,117 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
     };
   }, [menuOpen]);
 
+  function openUpload() {
+    setMenuOpen(false);
+    coverInputRef.current?.click();
+  }
+
+  function openSearch() {
+    setMenuOpen(false);
+    setFinderOpen(true);
+  }
+
+  async function removeCover() {
+    setMenuOpen(false);
+    setCoverBusy(true);
+    setError(null);
+    try {
+      onChange(await deleteProjectCover(project.id));
+      setAttributionHint(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Cover remove failed");
+    } finally {
+      setCoverBusy(false);
+    }
+  }
+
   return (
     <>
       <div
-        className={`project-cover-hero${cover ? " has-cover" : ""}`}
+        className={`project-cover-hero${cover ? " has-cover" : " no-cover"}`}
         style={cover ? { backgroundImage: `url("${cover}")` } : undefined}
       >
         <div className="project-cover-hero-overlay" aria-hidden="true" />
-        <div className="project-cover-hero-actions">
-          <input
-            ref={coverInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            id={`project-cover-${project.id}`}
-            disabled={coverBusy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              const url = URL.createObjectURL(file);
-              setAttributionHint(null);
-              setCoverCropUrl(url);
-              if (coverInputRef.current) coverInputRef.current.value = "";
-            }}
-          />
-          <div className="project-cover-menu-wrap" ref={menuWrapRef}>
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={coverBusy}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              aria-controls={menuId}
-              onClick={() => setMenuOpen((v) => !v)}
-            >
-              {coverBusy ? "Working…" : "Change Cover ▾"}
-            </button>
-            {menuOpen ? (
-              <div id={menuId} className="cover-menu" role="menu">
+        <input
+          ref={coverInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          id={`project-cover-${project.id}`}
+          disabled={coverBusy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            setAttributionHint(null);
+            setCoverCropUrl(url);
+            if (coverInputRef.current) coverInputRef.current.value = "";
+          }}
+        />
+
+        {cover ? (
+          <div
+            className="project-cover-hero-actions project-cover-hero-actions--inset"
+            ref={menuWrapRef}
+          >
+            <div className="project-cover-menu-wrap">
+              <button
+                type="button"
+                className="btn btn-sm project-cover-glass-btn"
+                disabled={coverBusy}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-controls={menuId}
+                onClick={() => setMenuOpen((v) => !v)}
+              >
+                {coverBusy ? "Working…" : "Cover ▾"}
+              </button>
+              {menuOpen ? (
+                <div id={menuId} className="cover-menu" role="menu">
+                  <button type="button" role="menuitem" onClick={openUpload}>
+                    Upload
+                  </button>
+                  <button type="button" role="menuitem" onClick={openSearch}>
+                    Search Images
+                  </button>
+                  {/* Reposition not supported for project covers (no focal storage). */}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="cover-menu-danger"
+                    onClick={() => void removeCover()}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <div className="project-cover-hero-empty">
+            <div className="project-cover-add-cover">
+              <span className="project-cover-add-label">Add Cover</span>
+              <div className="project-cover-add-actions">
                 <button
                   type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    coverInputRef.current?.click();
-                  }}
+                  className="btn btn-sm project-cover-glass-btn"
+                  disabled={coverBusy}
+                  onClick={openUpload}
                 >
-                  Upload Photo
+                  Upload
                 </button>
                 <button
                   type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setFinderOpen(true);
-                  }}
+                  className="btn btn-sm project-cover-glass-btn"
+                  disabled={coverBusy}
+                  onClick={openSearch}
                 >
-                  Search Images
+                  Search
                 </button>
               </div>
-            ) : null}
+            </div>
           </div>
-          {cover ? (
-            <button
-              type="button"
-              className="btn btn-sm"
-              disabled={coverBusy}
-              onClick={() => {
-                void (async () => {
-                  setCoverBusy(true);
-                  setError(null);
-                  try {
-                    onChange(await deleteProjectCover(project.id));
-                    setAttributionHint(null);
-                  } catch (err) {
-                    setError(
-                      err instanceof Error ? err.message : "Cover remove failed",
-                    );
-                  } finally {
-                    setCoverBusy(false);
-                  }
-                })();
-              }}
-            >
-              Remove
-            </button>
-          ) : null}
-        </div>
+        )}
       </div>
       {attributionHint ? (
         <p className="muted" style={{ fontSize: "0.75rem", marginTop: "0.35rem" }}>

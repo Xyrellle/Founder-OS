@@ -5,6 +5,7 @@ import {
   createNote,
   createProject,
   createTask,
+  fetchProject,
   updateProject,
   updateTask,
 } from "../lib/api";
@@ -13,6 +14,7 @@ import {
   buildApplyPlanFromDiff,
   diffProjectExchange,
   parseProjectExchangeAuto,
+  type ProjectExchangeApplyPlan,
   type ProjectExchangeDiff,
   type ProjectExchangePayload,
 } from "../lib/projectExchange";
@@ -28,6 +30,55 @@ type Props = {
   links: ProjectLinkDTO[];
   onApplied: () => void | Promise<void>;
 };
+
+type IdResolution =
+  | { kind: "match" }
+  | { kind: "missing" }
+  | { kind: "mismatch-existing"; matchingId: string }
+  | { kind: "unknown"; packetId: string };
+
+/**
+ * Apply exchange plan with useful errors. Never reports success on partial apply.
+ */
+export async function applyExchangePlan(
+  projectId: string,
+  plan: ProjectExchangeApplyPlan,
+): Promise<void> {
+  if (plan.mode !== "update") {
+    throw new Error("Expected update plan");
+  }
+  const completed: string[] = [];
+  try {
+    if (plan.projectPatch) {
+      await updateProject(projectId, plan.projectPatch);
+      completed.push("project fields");
+    }
+    for (const t of plan.completeTasks) {
+      await updateTask(projectId, t.taskId, t.patch);
+      completed.push(`complete task ${t.taskId}`);
+    }
+    for (const t of plan.createTasks) {
+      await createTask(projectId, t);
+      completed.push(`add task “${t.title}”`);
+    }
+    for (const n of plan.createNotes) {
+      await createNote(projectId, n);
+      completed.push(`add note`);
+    }
+    for (const l of plan.createLinks) {
+      await createLink(projectId, l);
+      completed.push(`add link`);
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Apply failed";
+    if (completed.length > 0) {
+      throw new Error(
+        `Partially applied (${completed.length} step${completed.length === 1 ? "" : "s"}: ${completed.slice(0, 3).join("; ")}${completed.length > 3 ? "…" : ""}), then failed: ${msg}. Review the project — full success was not claimed.`,
+      );
+    }
+    throw new Error(msg);
+  }
+}
 
 export default function ImportProjectModal({
   open,
@@ -46,8 +97,8 @@ export default function ImportProjectModal({
   const [parsed, setParsed] = useState<ProjectExchangePayload | null>(null);
   const [diff, setDiff] = useState<ProjectExchangeDiff | null>(null);
   const [busy, setBusy] = useState(false);
-  const [idMismatch, setIdMismatch] = useState(false);
-  const [missingId, setMissingId] = useState(false);
+  const [resolving, setResolving] = useState(false);
+  const [idResolution, setIdResolution] = useState<IdResolution | null>(null);
   const [confirmApplyCurrent, setConfirmApplyCurrent] = useState(false);
   const dialogRef = useModalA11y(open, onClose);
 
@@ -57,13 +108,14 @@ export default function ImportProjectModal({
     setError(null);
     setParsed(null);
     setDiff(null);
-    setIdMismatch(false);
-    setMissingId(false);
+    setIdResolution(null);
     setConfirmApplyCurrent(false);
+    setBusy(false);
+    setResolving(false);
     if (fileRef.current) fileRef.current.value = "";
   }, [open]);
 
-  const previewReady = Boolean(parsed && diff);
+  const previewReady = Boolean(parsed && diff && idResolution?.kind === "match");
 
   const summaryLines = useMemo(() => {
     if (!diff) return [];
@@ -87,58 +139,87 @@ export default function ImportProjectModal({
     return lines;
   }, [diff]);
 
-  function ingestText(raw: string) {
+  async function resolveId(
+    next: ProjectExchangePayload,
+  ): Promise<IdResolution> {
+    if (!next.projectId) return { kind: "missing" };
+    if (next.projectId === currentProject.id) return { kind: "match" };
+    try {
+      await fetchProject(next.projectId);
+      return { kind: "mismatch-existing", matchingId: next.projectId };
+    } catch {
+      return { kind: "unknown", packetId: next.projectId };
+    }
+  }
+
+  async function ingestText(raw: string) {
     setError(null);
     setConfirmApplyCurrent(false);
+    setResolving(true);
     try {
       const next = parseProjectExchangeAuto(raw);
       setParsed(next);
-      const mismatch =
-        Boolean(next.projectId) && next.projectId !== currentProject.id;
-      const missing = !next.projectId;
-      setIdMismatch(mismatch);
-      setMissingId(missing);
-      if (mismatch) {
-        setDiff(null);
+      const resolution = await resolveId(next);
+      setIdResolution(resolution);
+
+      if (resolution.kind === "match") {
+        const d = diffProjectExchange(
+          { project: currentProject, tasks, notes, links },
+          next,
+        );
+        setDiff(d);
         return;
       }
-      if (missing) {
-        setDiff(null);
-        return;
-      }
-      const d = diffProjectExchange(
-        {
-          project: currentProject,
-          tasks,
-          notes,
-          links,
-        },
-        next,
-      );
-      setDiff(d);
+
+      setDiff(null);
     } catch (err: unknown) {
       setParsed(null);
       setDiff(null);
+      setIdResolution(null);
       setError(err instanceof Error ? err.message : "Parse failed");
+    } finally {
+      setResolving(false);
     }
   }
 
   function onParse() {
-    ingestText(paste);
+    void ingestText(paste);
   }
 
   async function onUploadFile(file: File | null) {
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith(".json") && file.type && !file.type.includes("json") && !file.type.includes("text")) {
-      setError("Upload a .json founder-os-project/1 file (Markdown paste still works below).");
+    const name = file.name.toLowerCase();
+    const okExt =
+      name.endsWith(".json") ||
+      name.endsWith(".md") ||
+      name.endsWith(".markdown") ||
+      name.endsWith(".txt");
+    if (
+      !okExt &&
+      file.type &&
+      !file.type.includes("json") &&
+      !file.type.includes("text") &&
+      !file.type.includes("markdown")
+    ) {
+      setError(
+        "Upload a .json founder-os-project/1 file (Markdown paste still works below).",
+      );
       return;
     }
     try {
       const text = await file.text();
+      if (!text.trim()) {
+        setError("Uploaded file is empty.");
+        return;
+      }
       setPaste(text);
-      ingestText(text);
-    } catch {
-      setError("Could not read file");
+      await ingestText(text);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : "Could not read uploaded file",
+      );
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -160,15 +241,14 @@ export default function ImportProjectModal({
   function prepareApplyToCurrent() {
     if (!parsed) return;
     setConfirmApplyCurrent(true);
+    setIdResolution({ kind: "match" });
     setDiff(buildDiffForCurrent(parsed));
-    setMissingId(false);
   }
 
   async function applyUpdate(forceCurrentId = false) {
     if (!parsed) return;
     const effectiveDiff =
-      diff ??
-      (forceCurrentId ? buildDiffForCurrent(parsed) : null);
+      diff ?? (forceCurrentId ? buildDiffForCurrent(parsed) : null);
     if (!effectiveDiff) return;
     setBusy(true);
     setError(null);
@@ -181,22 +261,11 @@ export default function ImportProjectModal({
           : parsed,
         diff: effectiveDiff,
       });
-      if (plan.mode !== "update") return;
-      if (plan.projectPatch) {
-        await updateProject(currentProject.id, plan.projectPatch);
+      if (plan.mode !== "update") {
+        setError("Could not build update plan.");
+        return;
       }
-      for (const t of plan.completeTasks) {
-        await updateTask(currentProject.id, t.taskId, t.patch);
-      }
-      for (const t of plan.createTasks) {
-        await createTask(currentProject.id, t);
-      }
-      for (const n of plan.createNotes) {
-        await createNote(currentProject.id, n);
-      }
-      for (const l of plan.createLinks) {
-        await createLink(currentProject.id, l);
-      }
+      await applyExchangePlan(currentProject.id, plan);
       await onApplied();
       onClose();
     } catch (err: unknown) {
@@ -222,19 +291,33 @@ export default function ImportProjectModal({
       );
       const plan = buildApplyPlanFromDiff({
         mode: "create",
-        parsed,
+        parsed: { ...parsed, projectId: null },
         diff: emptyDiff,
       });
-      if (plan.mode !== "create") return;
+      if (plan.mode !== "create") {
+        setError("Could not build create plan.");
+        return;
+      }
       const created = await createProject(plan.projectCreate);
-      for (const t of plan.createTasks) {
-        await createTask(created.id, t);
-      }
-      for (const n of plan.createNotes) {
-        await createNote(created.id, n);
-      }
-      for (const l of plan.createLinks) {
-        await createLink(created.id, l);
+      const completed: string[] = ["project"];
+      try {
+        for (const t of plan.createTasks) {
+          await createTask(created.id, t);
+          completed.push("task");
+        }
+        for (const n of plan.createNotes) {
+          await createNote(created.id, n);
+          completed.push("note");
+        }
+        for (const l of plan.createLinks) {
+          await createLink(created.id, l);
+          completed.push("link");
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Create child failed";
+        throw new Error(
+          `Project created (${created.id}) but import partially failed after ${completed.length} step(s): ${msg}. Open the project to review — full success was not claimed.`,
+        );
       }
       onClose();
       navigate(`/projects/${created.id}`);
@@ -267,7 +350,7 @@ export default function ImportProjectModal({
           <input
             ref={fileRef}
             type="file"
-            accept=".json,application/json,text/plain,text/markdown"
+            accept=".json,.md,.markdown,.txt,application/json,text/plain,text/markdown"
             className="sr-only"
             id="import-update-json"
             onChange={(e) => {
@@ -278,6 +361,7 @@ export default function ImportProjectModal({
           <button
             type="button"
             className="btn btn-sm"
+            disabled={busy || resolving}
             onClick={() => fileRef.current?.click()}
           >
             Upload .json
@@ -291,8 +375,13 @@ export default function ImportProjectModal({
           spellCheck={false}
         />
         <div className="form-actions" style={{ marginTop: "0.75rem" }}>
-          <button type="button" className="btn btn-primary" onClick={onParse}>
-            Preview
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={busy || resolving || !paste.trim()}
+            onClick={onParse}
+          >
+            {resolving ? "Resolving…" : "Preview"}
           </button>
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
             Cancel
@@ -303,11 +392,43 @@ export default function ImportProjectModal({
             {error}
           </div>
         ) : null}
-        {idMismatch ? (
+
+        {idResolution?.kind === "mismatch-existing" ? (
           <div className="error-banner" role="alert" style={{ marginTop: "0.75rem" }}>
-            Project ID in the packet does not match this project (
-            {currentProject.id}). Import was not applied. Cancel, or import as a
-            new project.
+            Project ID in the packet belongs to a different existing project (
+            {idResolution.matchingId}). Not applied to{" "}
+            <strong>{currentProject.name}</strong>.
+            <div className="form-actions" style={{ marginTop: "0.6rem" }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={busy}
+                onClick={() => {
+                  onClose();
+                  navigate(`/projects/${idResolution.matchingId}`);
+                }}
+              >
+                Open Matching
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy || !parsed}
+                onClick={() => void applyCreate()}
+              >
+                Import as New
+              </button>
+              <button type="button" className="btn" disabled={busy} onClick={onClose}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {idResolution?.kind === "unknown" ? (
+          <div className="error-banner" role="alert" style={{ marginTop: "0.75rem" }}>
+            Project ID <code>{idResolution.packetId}</code> was not found in
+            Founder OS. Import as a new project, or Cancel.
             <div className="form-actions" style={{ marginTop: "0.6rem" }}>
               <button
                 type="button"
@@ -317,21 +438,17 @@ export default function ImportProjectModal({
               >
                 Import as New
               </button>
-              <button
-                type="button"
-                className="btn"
-                disabled={busy}
-                onClick={onClose}
-              >
+              <button type="button" className="btn" disabled={busy} onClick={onClose}>
                 Cancel
               </button>
             </div>
           </div>
         ) : null}
-        {missingId && parsed && !confirmApplyCurrent ? (
+
+        {idResolution?.kind === "missing" && parsed && !confirmApplyCurrent ? (
           <div className="info-banner card" style={{ marginTop: "0.75rem" }}>
-            No Project ID in packet (null). You can apply to this project after
-            confirm, or import as a new project.
+            No Project ID in packet (null). Preview apply to this project, import
+            as new, or Cancel.
             <div className="form-actions" style={{ marginTop: "0.6rem" }}>
               <button
                 type="button"
@@ -355,13 +472,15 @@ export default function ImportProjectModal({
             </div>
           </div>
         ) : null}
+
         {confirmApplyCurrent && parsed && diff ? (
           <div className="info-banner card" style={{ marginTop: "0.75rem" }}>
             Confirm: apply packet to <strong>{currentProject.name}</strong> (
             {currentProject.id})?
           </div>
         ) : null}
-        {previewReady && !idMismatch ? (
+
+        {previewReady ? (
           <div className="exchange-preview">
             <strong>Preview</strong>
             <ul>

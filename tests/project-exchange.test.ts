@@ -308,3 +308,53 @@ describe("project exchange JSON", () => {
     expect(() => parseProjectExchangeJson("{not json")).toThrow(/Invalid JSON/);
   });
 });
+
+describe("import update reliability (parse + plan)", () => {
+  it("matching ID packet produces update plan with changes", () => {
+    const json = serializeProjectExchangeJson({
+      project: { ...project, next_action: "Ship reliability" },
+      tasks,
+      notes,
+      links,
+      activity,
+    });
+    const parsed = parseProjectExchangeJson(json);
+    expect(parsed.projectId).toBe(project.id);
+    const diff = diffProjectExchange(
+      { project, tasks, notes, links },
+      parsed,
+    );
+    expect(diff.hasChanges).toBe(true);
+    const plan = buildApplyPlanFromDiff({
+      mode: "update",
+      projectId: project.id,
+      parsed,
+      diff,
+    });
+    expect(plan.mode).toBe("update");
+    if (plan.mode === "update") {
+      expect(plan.projectPatch?.next_action).toBe("Ship reliability");
+    }
+  });
+
+  it("null projectId parses for Apply to Current / Import as New path", () => {
+    const blank = buildBlankProjectExchangeJson();
+    const parsed = parseProjectExchangeJson(JSON.stringify(blank));
+    expect(parsed.projectId).toBeNull();
+  });
+
+  it("file-like JSON with BOM still parses (upload→preview)", () => {
+    const json =
+      "\uFEFF" +
+      serializeProjectExchangeJson({
+        project,
+        tasks,
+        notes,
+        links,
+        activity,
+      });
+    const parsed = parseProjectExchangeAuto(json);
+    expect(parsed.projectId).toBe(project.id);
+    expect(parsed.project.name).toBe("Founder OS");
+  });
+});

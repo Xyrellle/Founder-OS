@@ -33,7 +33,7 @@ JARVIS is the Founder’s concise in-app assistant for Founder OS.
 - Mobile: single-column full page
 - Sidebar polish: collapsed logo centering; Accent-aware orb (no white edge); focus ring; active on `/jarvis`
 
-## v0.3 — Action Engine + appearance + resilient UX (this batch)
+## v0.3 — Action Engine + appearance + resilient UX (shipped)
 
 - Typed allowlisted action/result pipeline (`src/lib/jarvisActions.ts`)
 - Never claim success until tool result `ok:true` (AI prose ≠ proof)
@@ -45,6 +45,16 @@ JARVIS is the Founder’s concise in-app assistant for Founder OS.
 - Transient AI failures → next free provider; friendly final error + **Retry**
 - Accent-aware JARVIS thread scrollbar (Dark + Soft Light)
 - **Out of scope still:** Gate exposure, delete/trash/bulk auto, wake-word
+
+## v0.3a — Exact createNote + Import/Cover polish (this batch)
+
+- Title-only `createNote` (`body: ""` allowed); valid if title OR body non-empty
+- Never invent note body from PAGE CONTEXT / DATA (prompt + coerceAction payload-only)
+- Regression tests: empty body + context isolation
+- Import Update reliability: matching / null / mismatch-existing (Open Matching) / unknown; paste+file same pipeline; no false success on partial apply
+- Cover Search aggregate (all providers) + rank/dedupe + Load More + Commons bitmap quality
+- Cover hero: **Cover ▾** inset glass inside image; no-cover centered **Add Cover**
+- **Out of scope still:** Gate exposure, wake-word, new D1 migration
 
 ## v0.3b — Deeper approval writes (next)
 

@@ -36,6 +36,9 @@ export async function handleCoverFinderSearch(
     provider: result.provider,
     photos: result.photos,
     tried: result.tried,
+    sources: result.sources,
+    page: result.page,
+    hasMore: result.hasMore,
   });
 }
 
