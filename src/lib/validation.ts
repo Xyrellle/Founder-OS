@@ -10,6 +10,23 @@ import {
 } from "./constants";
 import { isHttpUrl } from "./domain";
 
+/** Canonical string length limits — keep schemas + import template in sync. */
+export const FIELD_LIMITS = {
+  projectName: 200,
+  shortDescription: 500,
+  objective: 4000,
+  currentState: 2000,
+  blocker: 2000,
+  nextAction: 2000,
+  category: 100,
+  taskTitle: 500,
+  noteTitle: 300,
+  noteBody: 20000,
+  linkLabel: 200,
+  linkUrl: 2000,
+} as const;
+
+
 export const lifecycleStateSchema = z.enum(LIFECYCLE_STATES);
 export const prioritySchema = z.enum(PRIORITIES);
 export const decisionStatusSchema = z.enum(DECISION_STATUSES);
@@ -18,10 +35,10 @@ export const linkKindSchema = z.enum(LINK_KINDS);
 export const taskStatusSchema = z.enum(TASK_STATUSES);
 export const resumeLifecycleSchema = z.enum(RESUME_LIFECYCLE_STATES);
 
-const requiredName = z.string().trim().min(1, "Name is required").max(200);
+const requiredName = z.string().trim().min(1, "Name is required").max(FIELD_LIMITS.projectName);
 
 const categoryInput = z
-  .union([z.string().trim().min(1).max(100), z.literal(""), z.null()])
+  .union([z.string().trim().min(1).max(FIELD_LIMITS.category), z.literal(""), z.null()])
   .optional();
 
 function normalizeCategory(
@@ -36,33 +53,33 @@ export const httpUrlSchema = z
   .string()
   .trim()
   .min(1, "URL is required")
-  .max(2000)
+  .max(FIELD_LIMITS.linkUrl)
   .refine(isHttpUrl, { message: "URL must be http or https" });
 
 export const createProjectSchema = z.object({
   name: requiredName,
-  objective: z.string().max(4000).optional().default(""),
-  short_description: z.string().max(500).optional().default(""),
+  objective: z.string().max(FIELD_LIMITS.objective).optional().default(""),
+  short_description: z.string().max(FIELD_LIMITS.shortDescription).optional().default(""),
   lifecycle_state: lifecycleStateSchema.optional().default("PLANNING"),
   priority: prioritySchema.optional().default("NORMAL"),
-  current_state: z.string().max(2000).optional().default(""),
-  blocker: z.string().max(2000).optional().default(""),
+  current_state: z.string().max(FIELD_LIMITS.currentState).optional().default(""),
+  blocker: z.string().max(FIELD_LIMITS.blocker).optional().default(""),
   needs_attention: z.boolean().optional().default(false),
-  next_action: z.string().max(2000).optional().default(""),
+  next_action: z.string().max(FIELD_LIMITS.nextAction).optional().default(""),
   category: categoryInput.transform((v) => normalizeCategory(v) ?? null),
 });
 
 export const updateProjectSchema = z
   .object({
     name: requiredName.optional(),
-    objective: z.string().max(4000).optional(),
-    short_description: z.string().max(500).optional(),
+    objective: z.string().max(FIELD_LIMITS.objective).optional(),
+    short_description: z.string().max(FIELD_LIMITS.shortDescription).optional(),
     lifecycle_state: lifecycleStateSchema.optional(),
     priority: prioritySchema.optional(),
-    current_state: z.string().max(2000).optional(),
-    blocker: z.string().max(2000).optional(),
+    current_state: z.string().max(FIELD_LIMITS.currentState).optional(),
+    blocker: z.string().max(FIELD_LIMITS.blocker).optional(),
     needs_attention: z.boolean().optional(),
-    next_action: z.string().max(2000).optional(),
+    next_action: z.string().max(FIELD_LIMITS.nextAction).optional(),
     category: categoryInput.transform((v) => normalizeCategory(v)),
     pinned: z.boolean().optional(),
   })
@@ -122,22 +139,22 @@ export type DecisionDTO = {
 
 export const createNoteSchema = z.object({
   title: z
-    .union([z.string().trim().max(300), z.literal(""), z.null()])
+    .union([z.string().trim().max(FIELD_LIMITS.noteTitle), z.literal(""), z.null()])
     .optional()
     .transform((v) => (v === "" || v == null ? null : v)),
-  body: z.string().trim().min(1).max(20000),
+  body: z.string().trim().min(1).max(FIELD_LIMITS.noteBody),
   kind: noteKindSchema.optional().default("NOTE"),
 });
 
 export const updateNoteSchema = z
   .object({
     title: z
-      .union([z.string().trim().max(300), z.literal(""), z.null()])
+      .union([z.string().trim().max(FIELD_LIMITS.noteTitle), z.literal(""), z.null()])
       .optional()
       .transform((v) =>
         v === undefined ? undefined : v === "" || v === null ? null : v,
       ),
-    body: z.string().trim().min(1).max(20000).optional(),
+    body: z.string().trim().min(1).max(FIELD_LIMITS.noteBody).optional(),
     kind: noteKindSchema.optional(),
   })
   .strict();
@@ -159,7 +176,7 @@ export type NoteDTO = {
 export const createLinkSchema = z.object({
   kind: linkKindSchema,
   label: z
-    .union([z.string().trim().max(200), z.literal(""), z.null()])
+    .union([z.string().trim().max(FIELD_LIMITS.linkLabel), z.literal(""), z.null()])
     .optional()
     .transform((v) => (v === "" || v == null ? null : v)),
   url: httpUrlSchema,
@@ -170,7 +187,7 @@ export const updateLinkSchema = z
   .object({
     kind: linkKindSchema.optional(),
     label: z
-      .union([z.string().trim().max(200), z.literal(""), z.null()])
+      .union([z.string().trim().max(FIELD_LIMITS.linkLabel), z.literal(""), z.null()])
       .optional()
       .transform((v) =>
         v === undefined ? undefined : v === "" || v === null ? null : v,
@@ -244,14 +261,14 @@ export type ResumeItemDTO = {
 };
 
 export const createTaskSchema = z.object({
-  title: z.string().trim().min(1).max(500),
+  title: z.string().trim().min(1).max(FIELD_LIMITS.taskTitle),
   status: taskStatusSchema.optional().default("OPEN"),
   position: z.number().int().min(0).max(100000).optional(),
 });
 
 export const updateTaskSchema = z
   .object({
-    title: z.string().trim().min(1).max(500).optional(),
+    title: z.string().trim().min(1).max(FIELD_LIMITS.taskTitle).optional(),
     status: taskStatusSchema.optional(),
     position: z.number().int().min(0).max(100000).optional(),
   })

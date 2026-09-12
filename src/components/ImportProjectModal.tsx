@@ -18,6 +18,12 @@ import {
   type ProjectExchangeDiff,
   type ProjectExchangePayload,
 } from "../lib/projectExchange";
+import { joinFieldErrors } from "../lib/apiErrors";
+import {
+  normalizeCreatePlan,
+  normalizeUpdatePlan,
+  validateApplyPlan,
+} from "../lib/projectExchangeValidation";
 import type { NoteDTO, ProjectDTO, ProjectLinkDTO, TaskDTO } from "../lib/validation";
 import { useModalA11y } from "../lib/modalA11y";
 
@@ -265,7 +271,13 @@ export default function ImportProjectModal({
         setError("Could not build update plan.");
         return;
       }
-      await applyExchangePlan(currentProject.id, plan);
+      const normalized = normalizeUpdatePlan(plan);
+      const preflight = validateApplyPlan(normalized);
+      if (preflight.length) {
+        setError(joinFieldErrors(preflight));
+        return;
+      }
+      await applyExchangePlan(currentProject.id, normalized);
       await onApplied();
       onClose();
     } catch (err: unknown) {
@@ -298,18 +310,24 @@ export default function ImportProjectModal({
         setError("Could not build create plan.");
         return;
       }
-      const created = await createProject(plan.projectCreate);
+      const normalized = normalizeCreatePlan(plan);
+      const preflight = validateApplyPlan(normalized);
+      if (preflight.length) {
+        setError(joinFieldErrors(preflight));
+        return;
+      }
+      const created = await createProject(normalized.projectCreate);
       const completed: string[] = ["project"];
       try {
-        for (const t of plan.createTasks) {
+        for (const t of normalized.createTasks) {
           await createTask(created.id, t);
           completed.push("task");
         }
-        for (const n of plan.createNotes) {
+        for (const n of normalized.createNotes) {
           await createNote(created.id, n);
           completed.push("note");
         }
-        for (const l of plan.createLinks) {
+        for (const l of normalized.createLinks) {
           await createLink(created.id, l);
           completed.push("link");
         }

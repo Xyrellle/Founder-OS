@@ -35,6 +35,7 @@ import type {
 } from "./validation";
 import type { TrashItemDTO } from "./trash";
 import type { FocalPoint } from "./imageCrop";
+import { messageFromApiErrorBody } from "./apiErrors";
 
 async function parseJson<T>(res: Response): Promise<T> {
   if (res.status === 204) {
@@ -42,14 +43,7 @@ async function parseJson<T>(res: Response): Promise<T> {
   }
   const data: unknown = await res.json();
   if (!res.ok) {
-    const message =
-      typeof data === "object" &&
-      data !== null &&
-      "error" in data &&
-      typeof (data as { error: unknown }).error === "string"
-        ? (data as { error: string }).error
-        : `Request failed (${res.status})`;
-    throw new Error(message);
+    throw new Error(messageFromApiErrorBody(data, res.status));
   }
   return data as T;
 }

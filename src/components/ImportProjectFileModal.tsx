@@ -23,6 +23,14 @@ import {
   type ProjectExchangeDiff,
   type ProjectExchangePayload,
 } from "../lib/projectExchange";
+import {
+  joinFieldErrors,
+} from "../lib/apiErrors";
+import {
+  normalizeCreatePlan,
+  normalizeUpdatePlan,
+  validateApplyPlan,
+} from "../lib/projectExchangeValidation";
 import { downloadTextFile } from "../lib/downloadTextFile";
 import type { NoteDTO, ProjectDTO, ProjectLinkDTO, TaskDTO } from "../lib/validation";
 
@@ -199,25 +207,31 @@ export default function ImportProjectFileModal({
         setError("Could not build update plan.");
         return;
       }
+      const normalized = normalizeUpdatePlan(plan);
+      const preflight = validateApplyPlan(normalized);
+      if (preflight.length) {
+        setError(joinFieldErrors(preflight));
+        return;
+      }
       const completed: string[] = [];
       try {
-        if (plan.projectPatch) {
-          await updateProject(state.project.id, plan.projectPatch);
+        if (normalized.projectPatch) {
+          await updateProject(state.project.id, normalized.projectPatch);
           completed.push("project fields");
         }
-        for (const t of plan.completeTasks) {
+        for (const t of normalized.completeTasks) {
           await updateTask(state.project.id, t.taskId, t.patch);
           completed.push("complete task");
         }
-        for (const t of plan.createTasks) {
+        for (const t of normalized.createTasks) {
           await createTask(state.project.id, t);
           completed.push("add task");
         }
-        for (const n of plan.createNotes) {
+        for (const n of normalized.createNotes) {
           await createNote(state.project.id, n);
           completed.push("add note");
         }
-        for (const l of plan.createLinks) {
+        for (const l of normalized.createLinks) {
           await createLink(state.project.id, l);
           completed.push("add link");
         }
@@ -281,14 +295,20 @@ export default function ImportProjectFileModal({
         diff: emptyDiff,
       });
       if (plan.mode !== "create") return;
-      const created = await createProject(plan.projectCreate);
-      for (const t of plan.createTasks) {
+      const normalized = normalizeCreatePlan(plan);
+      const preflight = validateApplyPlan(normalized);
+      if (preflight.length) {
+        setError(joinFieldErrors(preflight));
+        return;
+      }
+      const created = await createProject(normalized.projectCreate);
+      for (const t of normalized.createTasks) {
         await createTask(created.id, t);
       }
-      for (const n of plan.createNotes) {
+      for (const n of normalized.createNotes) {
         await createNote(created.id, n);
       }
-      for (const l of plan.createLinks) {
+      for (const l of normalized.createLinks) {
         await createLink(created.id, l);
       }
       await onApplied?.();
