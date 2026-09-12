@@ -39,6 +39,7 @@ type AiAssistPanelProps = {
     area: string;
     projectId: string | null;
     projectName: string | null;
+    section?: string | null;
   } | null;
 };
 
@@ -304,6 +305,16 @@ export default function AiAssistPanel({
           message: mode === "ask" ? userContent : message,
           stream: true,
           history: historyForRequest,
+          pageContext: pageContext
+            ? {
+                route: pageContext.route,
+                area: pageContext.area,
+                projectId: pageContext.projectId,
+                projectName: pageContext.projectName,
+                section: pageContext.section ?? null,
+              }
+            : null,
+          surface: branding === "jarvis" ? "jarvis" : "assist",
         },
         {
           signal: ac.signal,
@@ -680,33 +691,72 @@ export default function AiAssistPanel({
                         ),
                       )}
                     </ul>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={
-                        item.adding ||
-                        busy ||
-                        !(item.taskSuggestions ?? []).some(
-                          (_, i) => item.selected?.[i],
-                        )
-                      }
-                      onClick={() => void addSelected(item)}
-                    >
-                      {item.adding ? "Adding…" : "Add selected"}
-                    </button>
+                    <div className="ai-assist-write-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={
+                          item.adding ||
+                          busy ||
+                          !(item.taskSuggestions ?? []).some(
+                            (_, i) => item.selected?.[i],
+                          )
+                        }
+                        onClick={() => void addSelected(item)}
+                      >
+                        {item.adding ? "Adding…" : "Approve"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={item.adding || busy}
+                        onClick={() =>
+                          setMessages((prev) =>
+                            prev.map((h) =>
+                              h.id === item.id
+                                ? {
+                                    ...h,
+                                    taskSuggestions: undefined,
+                                    selected: undefined,
+                                    actionMsg: "Cancelled.",
+                                  }
+                                : h,
+                            ),
+                          )
+                        }
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   </div>
                 ) : null}
                 {item.mode === "update" &&
                 selectedProjectId &&
                 !item.streaming ? (
-                  <div className="ai-assist-draft-actions">
+                  <div className="ai-assist-draft-actions ai-assist-write-actions">
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
                       disabled={item.savingDraft || busy}
                       onClick={() => void saveDraft(item)}
                     >
-                      {item.savingDraft ? "Saving…" : "Save as note"}
+                      {item.savingDraft ? "Saving…" : "Approve"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={item.savingDraft || busy}
+                      onClick={() =>
+                        setMessages((prev) =>
+                          prev.map((h) =>
+                            h.id === item.id
+                              ? { ...h, mode: "ask", actionMsg: "Cancelled." }
+                              : h,
+                          ),
+                        )
+                      }
+                    >
+                      Cancel
                     </button>
                   </div>
                 ) : null}

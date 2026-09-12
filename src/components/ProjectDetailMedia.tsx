@@ -7,6 +7,7 @@ import {
 } from "../lib/api";
 import { prepareImageForUpload, projectCoverUrl } from "../lib/mediaUpload";
 import type { ProjectDTO } from "../lib/validation";
+import CoverFinderModal from "./CoverFinderModal";
 import MediaCropModal from "./MediaCropModal";
 import ProjectIcon from "./ProjectIcon";
 
@@ -17,13 +18,34 @@ type MediaProps = {
 
 export function ProjectCoverHero({ project, onChange }: MediaProps) {
   const coverInputRef = useRef<HTMLInputElement | null>(null);
+  const menuWrapRef = useRef<HTMLDivElement | null>(null);
+  const menuId = useId();
   const [coverBusy, setCoverBusy] = useState(false);
   const [coverCropUrl, setCoverCropUrl] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [finderOpen, setFinderOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attributionHint, setAttributionHint] = useState<string | null>(null);
 
   const cover = project.cover_object_key
     ? projectCoverUrl(project.id, project.updated_at)
     : null;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDoc(e: MouseEvent) {
+      if (!menuWrapRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   return (
     <>
@@ -44,13 +66,48 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
               const file = e.target.files?.[0];
               if (!file) return;
               const url = URL.createObjectURL(file);
+              setAttributionHint(null);
               setCoverCropUrl(url);
               if (coverInputRef.current) coverInputRef.current.value = "";
             }}
           />
-          <label htmlFor={`project-cover-${project.id}`} className="btn btn-sm">
-            {coverBusy ? "Working…" : cover ? "Replace cover" : "Add cover"}
-          </label>
+          <div className="project-cover-menu-wrap" ref={menuWrapRef}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={coverBusy}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-controls={menuId}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {coverBusy ? "Working…" : cover ? "Replace cover" : "Add cover"}
+            </button>
+            {menuOpen ? (
+              <div id={menuId} className="cover-menu" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    coverInputRef.current?.click();
+                  }}
+                >
+                  Upload Photo
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setFinderOpen(true);
+                  }}
+                >
+                  Search Photos
+                </button>
+              </div>
+            ) : null}
+          </div>
           {cover ? (
             <button
               type="button"
@@ -62,6 +119,7 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
                   setError(null);
                   try {
                     onChange(await deleteProjectCover(project.id));
+                    setAttributionHint(null);
                   } catch (err) {
                     setError(
                       err instanceof Error ? err.message : "Cover remove failed",
@@ -77,10 +135,26 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
           ) : null}
         </div>
       </div>
+      {attributionHint ? (
+        <p className="muted" style={{ fontSize: "0.75rem", marginTop: "0.35rem" }}>
+          {attributionHint}
+        </p>
+      ) : null}
       {error ? (
         <div className="error-banner" role="alert">
           {error}
         </div>
+      ) : null}
+      {finderOpen ? (
+        <CoverFinderModal
+          open
+          initialQuery={project.name}
+          onClose={() => setFinderOpen(false)}
+          onUsePhoto={(objectUrl, meta) => {
+            setAttributionHint(meta.attribution);
+            setCoverCropUrl(objectUrl);
+          }}
+        />
       ) : null}
       {coverCropUrl ? (
         <MediaCropModal
@@ -99,6 +173,7 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
             setCoverBusy(true);
             setError(null);
             try {
+              // Replace safety: upload + meta then delete old (handled in Worker).
               onChange(await uploadProjectCover(project.id, blob));
               URL.revokeObjectURL(coverCropUrl);
               setCoverCropUrl(null);

@@ -17,6 +17,7 @@ import {
 } from "../lib/api";
 import { prepareImageForUpload } from "../lib/mediaUpload";
 import { projectCoverUrl } from "../lib/mediaUpload";
+import CoverFinderModal from "./CoverFinderModal";
 import MediaCropModal from "./MediaCropModal";
 import ProjectIcon from "./ProjectIcon";
 
@@ -103,6 +104,7 @@ export default function ProjectForm({
   const [iconBusy, setIconBusy] = useState(false);
   const [coverBusy, setCoverBusy] = useState(false);
   const [coverCropUrl, setCoverCropUrl] = useState<string | null>(null);
+  const [coverFinderOpen, setCoverFinderOpen] = useState(false);
   const [iconProject, setIconProject] = useState<ProjectDTO | null>(() =>
     initial && "id" in initial && typeof initial.id === "string"
       ? (initial as ProjectDTO)
@@ -504,13 +506,26 @@ export default function ProjectForm({
                   if (coverInputRef.current) coverInputRef.current.value = "";
                 }}
               />
-              <label htmlFor={`${iconFieldId}-cover`} className="btn btn-sm">
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={saving || coverBusy}
+                onClick={() => coverInputRef.current?.click()}
+              >
                 {coverBusy
                   ? "Working…"
                   : iconProject.cover_object_key
-                    ? "Change"
-                    : "Upload"}
-              </label>
+                    ? "Upload Photo"
+                    : "Upload Photo"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={saving || coverBusy}
+                onClick={() => setCoverFinderOpen(true)}
+              >
+                Search Photos
+              </button>
               {iconProject.cover_object_key ? (
                 <button
                   type="button"
@@ -540,6 +555,17 @@ export default function ProjectForm({
             </div>
           </div>
         </div>
+      ) : null}
+
+      {coverFinderOpen && projectId && iconProject ? (
+        <CoverFinderModal
+          open
+          initialQuery={iconProject.name || values.name || ""}
+          onClose={() => setCoverFinderOpen(false)}
+          onUsePhoto={(objectUrl) => {
+            setCoverCropUrl(objectUrl);
+          }}
+        />
       ) : null}
 
       {!hideMediaFields && coverCropUrl ? (

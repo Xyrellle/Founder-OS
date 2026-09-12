@@ -15,6 +15,7 @@ import {
 } from "../lib/ai";
 import {
   buildJarvisPageContext,
+  jarvisAreaFromPathname,
   type JarvisPageContext,
 } from "../lib/jarvis";
 import AiAssistPanel from "./AiAssistPanel";
@@ -25,8 +26,15 @@ type AiAssistContextValue = {
   aiPref: AiAssistPreference;
   open: boolean;
   surface: AssistSurface;
+  /** Live route context (updates every navigation). */
   pageContext: JarvisPageContext;
+  /**
+   * Working context for AI — last non-/jarvis page so the dashboard
+   * still sends real project/route grounding to the model.
+   */
+  workingContext: JarvisPageContext;
   openAssist: (projectId?: string | null) => void;
+  /** @deprecated Prefer navigate to /jarvis — kept for deep links. */
   openJarvis: (projectId?: string | null) => void;
   closeAssist: () => void;
 };
@@ -51,7 +59,7 @@ type AiAssistProviderProps = {
 };
 
 export default function AiAssistProvider({ children }: AiAssistProviderProps) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [aiPref, setAiPref] = useState<AiAssistPreference>(() =>
     typeof window === "undefined" ? "on" : readStoredAiAssistPreference(),
   );
@@ -59,6 +67,9 @@ export default function AiAssistProvider({ children }: AiAssistProviderProps) {
   const [surface, setSurface] = useState<AssistSurface>("assist");
   const [forcedProjectId, setForcedProjectId] = useState<string | null>(null);
   const [projectName, setProjectName] = useState<string | null>(null);
+  const [workingContext, setWorkingContext] = useState<JarvisPageContext>(() =>
+    buildJarvisPageContext({ pathname: "/", search: "" }),
+  );
 
   useEffect(() => {
     function refreshPref() {
@@ -93,11 +104,18 @@ export default function AiAssistProvider({ children }: AiAssistProviderProps) {
         pathname,
         projectId: contextProjectId,
         projectName,
+        search,
       }),
-    [pathname, contextProjectId, projectName],
+    [pathname, contextProjectId, projectName, search],
   );
 
-  // Soft-resolve project name for context chip (minimal payload; UI only).
+  // Preserve last non-JARVIS page as working context for the dashboard AI.
+  useEffect(() => {
+    if (jarvisAreaFromPathname(pathname) === "jarvis") return;
+    setWorkingContext(pageContext);
+  }, [pathname, pageContext]);
+
+  // Soft-resolve project name for context chip (minimal payload).
   useEffect(() => {
     if (!routeProjectId) {
       setProjectName(null);
@@ -131,6 +149,7 @@ export default function AiAssistProvider({ children }: AiAssistProviderProps) {
   }, []);
 
   const openJarvis = useCallback((projectId?: string | null) => {
+    // Legacy: open assist drawer with jarvis branding only if explicitly called.
     if (projectId != null && projectId !== "") {
       setForcedProjectId(projectId);
     } else {
@@ -155,6 +174,7 @@ export default function AiAssistProvider({ children }: AiAssistProviderProps) {
       open,
       surface,
       pageContext,
+      workingContext,
       openAssist,
       openJarvis,
       closeAssist,
@@ -164,6 +184,7 @@ export default function AiAssistProvider({ children }: AiAssistProviderProps) {
       open,
       surface,
       pageContext,
+      workingContext,
       openAssist,
       openJarvis,
       closeAssist,
@@ -179,7 +200,7 @@ export default function AiAssistProvider({ children }: AiAssistProviderProps) {
           onClose={closeAssist}
           routeProjectId={routeProjectId}
           initialProjectId={contextProjectId}
-          branding={surface}
+          branding={surface === "jarvis" ? "jarvis" : "assist"}
           pageContext={pageContext}
         />
       ) : null}

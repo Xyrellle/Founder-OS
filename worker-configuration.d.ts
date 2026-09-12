@@ -15,4 +15,6 @@ interface Env {
   GROQ_API_KEY?: string;
   /** Optional OpenRouter API key (Worker secret only; free models only). */
   OPENROUTER_API_KEY?: string;
+  /** Optional Pexels API key for Cover Finder (Worker secret only). */
+  PEXELS_API_KEY?: string;
 }

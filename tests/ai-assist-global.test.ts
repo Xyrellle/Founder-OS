@@ -171,6 +171,27 @@ describe("parseAssistRequestBody — global + stream", () => {
     expect(parsed.ok).toBe(true);
     if (parsed.ok) expect(parsed.stream).toBe(true);
   });
+
+  it("pageContext reaches parse for model grounding", () => {
+    const parsed = parseAssistRequestBody({
+      scope: "global",
+      mode: "ask",
+      message: "Where am I?",
+      surface: "jarvis",
+      pageContext: {
+        route: "/projects/p1",
+        area: "project",
+        projectId: "p1",
+        projectName: "Founder OS",
+        section: "Tasks",
+      },
+    });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.surface).toBe("jarvis");
+    expect(parsed.pageContext?.area).toBe("project");
+    expect(parsed.pageContext?.section).toBe("Tasks");
+  });
 });
 
 describe("handleAssist — global read-only", () => {

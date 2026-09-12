@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-12** (Project header UX + background stability + sticky utility bar + responsive sidebar rail + JARVIS v0.1 foundation; D1 `0007`/`0008` APPLIED — do not re-run `0009`; prefer no new migration) by FOUNDER OS BUILDER.
+Last verified: **2026-09-12** (JARVIS Dashboard v0.2 + sidebar polish + Project Cover Finder; D1 `0007`/`0008` APPLIED — do not re-run `0009`; prefer no new migration) by FOUNDER OS BUILDER.
 
 ---
 
@@ -145,7 +145,7 @@ Optional probe var (code exists; **must stay unset in prod** unless a deliberate
 - Home
 - Projects
 - Notes
-- **JARVIS** (assistant entry; Accent orb; opens side panel — not a route)
+- **JARVIS** (Accent orb → `/jarvis` dashboard — not the AI Assist drawer; AI Assist remains top-right ✦)
 
 Search is **not** a permanent left-sidebar item. Entry is the **top global search field** (click/focus → `/search`; typing searches). `/search` route preserved. Cmd/Ctrl+K opens Command Palette (separate).
 
@@ -473,6 +473,16 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 - Implementation baseline commit: `01221e4`; merge `94ef860` / PR #26; Worker `cc1fe6f0-f746-4984-af91-1b2687039b9e`.
 
+
+### 14l. JARVIS Dashboard + sidebar polish + Cover Finder (implementation baseline)
+
+- **JARVIS `/jarvis`:** First-class Founder OS glass/HUD dashboard (not Marvel, not AI Assist drawer). Header identity/status/working context + animated orb; conversation console (stream/Stop/markdown/nav proposals); real widgets only (current context, next action, active projects, open tasks, recent project); composer Enter/Send/Stop; ephemeral session chat.
+- **Context in the model:** `pageContext` + `surface` on `POST /api/ai/assist` (route/area/projectId/name/section). Working context preserved when viewing `/jarvis`. JARVIS system prompt + allowlisted navigate JSON actions. Writes Approve/Cancel only.
+- **Sidebar:** JARVIS NavLink to `/jarvis` (active highlight); collapsed logo perfectly centered; orb Accent-aware (no white edge) + Accent focus ring; rail tooltip.
+- **Cover Finder:** Cover menu Upload Photo | Search Photos. Pexels provider (`PEXELS_API_KEY` Worker secret). Search modal → select → Worker SSRF-safe fetch → cropper → private R2 via existing cover PUT. No permanent hotlinks. Clear UX if secret missing. Docs: `docs/COVER-FINDER.md`.
+- Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. Do **not** expose JARVIS on Public Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+- Roadmap: `docs/jarvis/JARVIS-ROADMAP.md` (v0.2 dashboard shipped).
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
@@ -589,7 +599,9 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Project UX + layout stability + JARVIS v0.1** shipped (see §14k). Protected Worker version `cc1fe6f0-f746-4984-af91-1b2687039b9e` (PR #26 → `94ef860`). Public Gate unchanged — **do not expose JARVIS via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**JARVIS Dashboard v0.2 + sidebar polish + Cover Finder** shipped (see §14l). Public Gate unchanged — **do not expose JARVIS via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+
+**Optional:** set Worker secret `PEXELS_API_KEY` for Search Photos (`docs/COVER-FINDER.md`).
 
 **Public URLs:**
 - Gate: https://founder-os-gate.pandak.workers.dev
@@ -597,7 +609,8 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - App: https://founder-os.pandak.workers.dev (Access-gated)
 
 **Next (optional):**
-- JARVIS v0.2+ per `docs/jarvis/JARVIS-ROADMAP.md` only when Founder requests
+- JARVIS v0.3+ per `docs/jarvis/JARVIS-ROADMAP.md` only when Founder requests
+- Configure `PEXELS_API_KEY` if Cover Finder search desired
 - Apply Access login Logo URL + branding via Zero Trust Dashboard (`docs/access-branding/README.md`) if API token lacks org write
 - `0009` still pending remote apply if not yet applied — do not re-run earlier migrations
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
