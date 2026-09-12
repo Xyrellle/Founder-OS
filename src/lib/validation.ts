@@ -15,7 +15,7 @@ export const FIELD_LIMITS = {
   projectName: 200,
   shortDescription: 500,
   objective: 4000,
-  currentState: 2000,
+  currentState: 5000,
   blocker: 2000,
   nextAction: 2000,
   category: 100,
