@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | see latest `main` after Exact JARVIS + Import + Cover PR (§14n) |
+| HEAD (at handoff) | `2bc6c2f` (PR #32 merge; Exact JARVIS + Import + Cover) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `3ef6b4b3-1ab1-4251-8930-d181224bfcc5` (JARVIS Action Engine + Cover Search + Import; PR #30 → `48f0547`) |
+| Version (at handoff) | `e4fb0559-2c8e-463d-8bea-26ccf0148e04` (Exact JARVIS + Import + Cover; PR #32 → `2bc6c2f`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
@@ -502,6 +502,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **Cover hero UX:** **Cover ▾** inset glass **inside** the image (top/bottom-right); menu Upload / Search Images / Remove (Reposition not supported — no project cover focal). No-cover: centered **Add Cover** Upload+Search. ~390px no clip.
 - Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. Do **not** expose JARVIS/cover on Public Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
 - Roadmap: `docs/jarvis/JARVIS-ROADMAP.md` (v0.3a). Cover: `docs/COVER-FINDER.md`.
+- Implementation baseline: merge `2bc6c2f` / PR #32; Worker `e4fb0559-2c8e-463d-8bea-26ccf0148e04`.
 
 ## 15. Data / Backup
 
@@ -619,7 +620,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Exact JARVIS createNote + Import Update reliability + Cover Search aggregate + Cover hero UX** shipped (see §14n). Public Gate unchanged — **do not expose JARVIS / cover search via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009` (all APPLIED). Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
+**Exact JARVIS createNote + Import Update reliability + Cover Search aggregate + Cover hero UX** shipped (see §14n). Protected Worker version `e4fb0559-2c8e-463d-8bea-26ccf0148e04` (PR #32 → `2bc6c2f`). Public Gate unchanged — **do not expose JARVIS / cover search via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009` (all APPLIED). Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
