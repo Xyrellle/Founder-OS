@@ -46,6 +46,8 @@ type ProjectFormProps = {
   projectId?: string;
   /** Called after icon upload/remove so parent can refresh project state. */
   onProjectMediaChange?: (project: ProjectDTO) => void;
+  /** When true, Overview Edit shows text fields only (icon/cover live in header). */
+  hideMediaFields?: boolean;
 };
 
 const CREATE_STATUS_OPTIONS: LifecycleState[] = [
@@ -88,6 +90,7 @@ export default function ProjectForm({
   mode = "edit",
   projectId,
   onProjectMediaChange,
+  hideMediaFields = false,
 }: ProjectFormProps) {
   const [values, setValues] = useState<ProjectFormValues>(() =>
     toValues(initial, mode),
@@ -396,7 +399,7 @@ export default function ProjectForm({
       )}
 
 
-      {!isCreate && projectId && iconProject ? (
+      {!hideMediaFields && !isCreate && projectId && iconProject ? (
         <div className="form-row project-icon-field">
           <span className="field-label" id={iconFieldId}>
             Project icon
@@ -468,7 +471,7 @@ export default function ProjectForm({
         </div>
       ) : null}
 
-      {!isCreate && projectId && iconProject ? (
+      {!hideMediaFields && !isCreate && projectId && iconProject ? (
         <div className="form-row project-cover-field">
           <span className="field-label">Project cover</span>
           <div className="project-cover-editor">
@@ -539,7 +542,7 @@ export default function ProjectForm({
         </div>
       ) : null}
 
-      {coverCropUrl ? (
+      {!hideMediaFields && coverCropUrl ? (
         <MediaCropModal
           open
           title="Crop project cover"

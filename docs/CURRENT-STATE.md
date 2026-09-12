@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-12** (Media backgrounds MP4 + Cyber Notes reliability + Search neon + Project JSON import; D1 `0007`/`0008` APPLIED — do not re-run `0009`; prefer no new migration) by FOUNDER OS BUILDER.
+Last verified: **2026-09-12** (Project header UX + background stability + sticky utility bar + responsive sidebar rail + JARVIS v0.1 foundation; D1 `0007`/`0008` APPLIED — do not re-run `0009`; prefer no new migration) by FOUNDER OS BUILDER.
 
 ---
 
@@ -145,10 +145,11 @@ Optional probe var (code exists; **must stay unset in prod** unless a deliberate
 - Home
 - Projects
 - Notes
+- **JARVIS** (assistant entry; Accent orb; opens side panel — not a route)
 
 Search is **not** a permanent left-sidebar item. Entry is the **top global search field** (click/focus → `/search`; typing searches). `/search` route preserved. Cmd/Ctrl+K opens Command Palette (separate).
 
-Desktop sidebar can **collapse** (localStorage); reveal chip on left edge. Settings / Appearance / Command palette are **not** in the sidebar. **Quick Capture product UI removed** (FAB / modal / shortcut / palette entries). Legacy `inbox_items` table retained unused — do not drop.
+Desktop sidebar can **collapse to icon rail** (localStorage); `--sidebar-width` is the single layout source (expanded token ↔ `--sidebar-rail`); main margin reclaims with ~220ms transition (`prefers-reduced-motion` → instant). Settings / Appearance / Command palette are **not** in the sidebar. **Quick Capture product UI removed** (FAB / modal / shortcut / palette entries). Legacy `inbox_items` table retained unused — do not drop. **Do not expose JARVIS via Public Gate.**
 
 **Founder identity menu (top-right):**
 
@@ -461,6 +462,16 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 - Implementation baseline commit: `4598d14`; merge `4e5e529` / PR #24; Worker `64317be7-75b2-4445-b31f-ed8c5b146dc4`.
 
+### 14k. Project UX + layout stability + JARVIS v0.1 (implementation baseline)
+
+- **MP4 background zoom fix:** Root cause was `.custom-bg-video` as `position: absolute` inside growing `.app-shell`, so route height / layout shifts changed the cover box. Fix: **viewport-fixed** `inset: 0` video (same persistence as photographic `::before`); mounted once in app shell (no remount on route). Sidebar collapse must not rescale bg. Matrix/Liquid still mute (not delete) video.
+- **Scroll architecture:** `.app-shell` / `.app-frame` contain height; **`.main` is the scroll container**; Top Utility Bar stays pinned above content.
+- **Sticky Top Utility Bar:** Search + Profile (+ theme / AI / palette / date). Glass elevates on `.main` scroll (`is-scrolled`). z-index `--z-topbar` (above content/bg, below modals/palette/cropper).
+- **Sidebar reclaim:** ONE source `--sidebar-width` (collapsed → `--sidebar-rail`); `.app-frame` margin transitions ~180–280ms; reduced-motion instant; all pages respond.
+- **Project Detail header:** Clickable icon (upload/replace/remove) in header; cover Add/Replace/Remove on cover hero + existing crop; Overview Edit = **text fields only** (`hideMediaFields`). Action declutter: essentials visible; secondary (Copy for AI, Download MD/JSON, Import Update) + **Move to Trash** (separator) in `…` overflow. ~390px safe.
+- **JARVIS v0.1:** Sidebar orb entry; side panel reuses `POST /api/ai/assist` (no second backend); minimal page context (route/area/projectId/name); text chat + Send + Stop; ephemeral session chat; Approve/Cancel write path remains the existing AI Assist scaffolding (no fake buttons). Roadmap: `docs/jarvis/JARVIS-ROADMAP.md` (v0.1–v0.7). No wake-word / voice this batch. Not exposed on Gate.
+- Prefer **no new D1 migration**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
@@ -577,7 +588,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Media + Cyber Notes + Search neon + Project JSON import** shipped (see §14j). Protected Worker version `64317be7-75b2-4445-b31f-ed8c5b146dc4` (PR #24 → `4e5e529`). Public Gate unchanged. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+**Project UX + layout stability + JARVIS v0.1** shipped (see §14k). Protected Worker version will be recorded after deploy of this batch. Public Gate unchanged — **do not expose JARVIS via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch AI secrets/router / Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 **Public URLs:**
 - Gate: https://founder-os-gate.pandak.workers.dev
@@ -585,6 +596,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - App: https://founder-os.pandak.workers.dev (Access-gated)
 
 **Next (optional):**
+- JARVIS v0.2+ per `docs/jarvis/JARVIS-ROADMAP.md` only when Founder requests
 - Apply Access login Logo URL + branding via Zero Trust Dashboard (`docs/access-branding/README.md`) if API token lacks org write
 - `0009` still pending remote apply if not yet applied — do not re-run earlier migrations
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
