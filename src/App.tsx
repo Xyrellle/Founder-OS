@@ -18,6 +18,7 @@ import {
   IconNotes,
   IconProjects,
 } from "./components/NavIcons";
+import { JarvisOrb } from "./components/JarvisOrb";
 import CommandPalette, {
   type CommandItem,
 } from "./components/CommandPalette";
@@ -35,7 +36,9 @@ import TasksPage from "./routes/TasksPage";
 import TrashPage from "./routes/TrashPage";
 import ThemeToggle from "./components/ThemeToggle";
 import IdentityMenu from "./components/IdentityMenu";
-import AiAssistProvider, { useAiAssist } from "./components/AiAssistProvider";
+import AiAssistProvider, {
+  useAiAssist,
+} from "./components/AiAssistProvider";
 import ProfilePage from "./routes/ProfilePage";
 import { useAppearance } from "./components/AppearanceProvider";
 import {
@@ -103,6 +106,30 @@ type NavItem = {
   title?: string;
   match?: (pathname: string) => boolean;
 };
+
+function JarvisNavButton({ collapsed }: { collapsed: boolean }) {
+  const { aiPref, open, surface, openJarvis, closeAssist } = useAiAssist();
+  if (aiPref !== "on") return null;
+  const pressed = open && surface === "jarvis";
+  return (
+    <button
+      type="button"
+      className={`sidebar-link jarvis-link${pressed ? " active" : ""}`}
+      aria-pressed={pressed}
+      title="JARVIS"
+      onClick={() => {
+        if (pressed) closeAssist();
+        else openJarvis();
+      }}
+    >
+      <span className="sidebar-link-icon" aria-hidden="true">
+        <JarvisOrb />
+      </span>
+      <span className="sidebar-link-label">JARVIS</span>
+      {collapsed ? <span className="sr-only">JARVIS</span> : null}
+    </button>
+  );
+}
 
 function AppSidebar({
   collapsed,
@@ -203,6 +230,9 @@ function AppSidebar({
                 </li>
               );
             })}
+            <li>
+              <JarvisNavButton collapsed={collapsed} />
+            </li>
           </ul>
         </nav>
 
@@ -266,9 +296,19 @@ function TopbarAiButton() {
 function TopUtilityBar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const hint = shortcutHint();
   const dateLabel = useMemo(() => formatTopbarDate(), []);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const main = document.querySelector(".main");
+    if (!(main instanceof HTMLElement)) return;
+    const onScroll = () => setScrolled(main.scrollTop > 6);
+    onScroll();
+    main.addEventListener("scroll", onScroll, { passive: true });
+    return () => main.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <header className="top-utility-bar">
+    <header className={`top-utility-bar${scrolled ? " is-scrolled" : ""}`}>
       <PremiumSearchField />
 
       <div className="topbar-trailing">
@@ -494,20 +534,18 @@ function ShellChrome() {
   }, [collapsed]);
 
   return (
-    <div className={`app-shell${collapsed ? " sidebar-collapsed" : ""}`}>
-      <CustomBackgroundVideo />
-      <BackgroundEffectLayer />
-      <MatrixThemeBackground />
-      <AppSidebar
-        collapsed={collapsed}
-        onToggle={() => persistCollapsed(!collapsed)}
-      />
-      <SidebarRevealChip
-        visible={collapsed}
-        onClick={() => persistCollapsed(false)}
-      />
-      <div className="app-frame">
-        <AiAssistProvider>
+    <AiAssistProvider>
+      <div className={`app-shell${collapsed ? " sidebar-collapsed" : ""}`}>
+        <CustomBackgroundVideo />
+        <BackgroundEffectLayer />
+        <MatrixThemeBackground />
+        <AppSidebar
+          collapsed={collapsed}
+          onToggle={() => persistCollapsed(!collapsed)}
+        />
+        {/* Icon-rail collapse keeps nav visible; chip unused */}
+        <SidebarRevealChip visible={false} onClick={() => persistCollapsed(false)} />
+        <div className="app-frame">
           <MobileTopNav />
           <TopUtilityBar onOpenPalette={() => setPaletteOpen(true)} />
           <main className="main">
@@ -537,9 +575,9 @@ function ShellChrome() {
             open={shortcutOpen}
             onClose={() => setShortcutOpen(false)}
           />
-        </AiAssistProvider>
+        </div>
       </div>
-    </div>
+    </AiAssistProvider>
   );
 }
 

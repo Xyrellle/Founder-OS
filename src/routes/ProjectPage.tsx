@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import CloseModal from "../components/CloseModal";
 import ImportProjectModal from "../components/ImportProjectModal";
@@ -18,13 +18,13 @@ import {
   slugJsonFilename,
 } from "../lib/projectExchange";
 import { downloadTextFile } from "../lib/downloadTextFile";
-import ProjectIcon from "../components/ProjectIcon";
+import {
+  ProjectCoverHero,
+  ProjectIconEditor,
+} from "../components/ProjectDetailMedia";
 import {
   IconArrowLeft,
   IconCheckCircle,
-  IconCopy,
-  IconDownload,
-  IconImport,
   IconMore,
   IconPause,
   IconPencil,
@@ -44,6 +44,7 @@ import {
   fetchProject,
   reopenProject,
   resumeProject,
+  softDeleteProject,
   updateProject,
 } from "../lib/api";
 import type { ActivityEventDTO } from "../lib/activity";
@@ -114,11 +115,32 @@ export default function ProjectPage() {
   const [tasks, setTasks] = useState<TaskDTO[]>([]);
   const [postCloseBanner, setPostCloseBanner] = useState(false);
   const [tasksRefreshKey, setTasksRefreshKey] = useState(0);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const [trashBusy, setTrashBusy] = useState(false);
+  const overflowRef = useRef<HTMLDivElement | null>(null);
   const { aiPref, openAssist } = useAiAssist();
 
   useEffect(() => {
     setTab(tabFromParam(searchParams.get("tab")));
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!overflowOpen) return;
+    function onDoc(e: MouseEvent) {
+      if (!overflowRef.current?.contains(e.target as Node)) {
+        setOverflowOpen(false);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOverflowOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [overflowOpen]);
 
   useEffect(() => {
     function onTasksAdded() {
@@ -327,6 +349,24 @@ export default function ProjectPage() {
     }
   }
 
+  async function handleMoveToTrash() {
+    if (!id || !project) return;
+    const ok = window.confirm(
+      `Move “${project.name}” to Trash? You can restore it from Trash within 30 days.`,
+    );
+    if (!ok) return;
+    setTrashBusy(true);
+    setOverflowOpen(false);
+    try {
+      await softDeleteProject(id);
+      navigate("/projects");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not move to Trash");
+    } finally {
+      setTrashBusy(false);
+    }
+  }
+
   async function refreshExchangeData() {
     if (!id) return;
     const [proj, t, n, l, a] = await Promise.all([
@@ -398,8 +438,15 @@ export default function ProjectPage() {
     <>
       <div className="page-header project-page-header">
         <div className="project-page-header-main">
+          <ProjectCoverHero
+            project={project}
+            onChange={(next) => setProject(next)}
+          />
           <div className="project-page-title-row">
-            <ProjectIcon project={project} size="lg" />
+            <ProjectIconEditor
+              project={project}
+              onChange={(next) => setProject(next)}
+            />
             <h1>{project.name}</h1>
           </div>
           {project.short_description.trim() ? (
@@ -472,35 +519,19 @@ export default function ProjectPage() {
               />
             ) : null}
             {isOperational ? (
-              <>
-                <IconActionButton
-                  label="Pause project"
-                  icon={<IconPause />}
-                  onClick={() => setPauseOpen(true)}
-                />
-                <IconActionButton
-                  label="Finish project"
-                  variant="danger"
-                  icon={<IconCheckCircle />}
-                  onClick={() => setCloseOpen(true)}
-                />
-              </>
+              <IconActionButton
+                label="Pause project"
+                icon={<IconPause />}
+                onClick={() => setPauseOpen(true)}
+              />
             ) : null}
             {isPaused ? (
-              <>
-                <IconActionButton
-                  label="Resume project"
-                  variant="resume"
-                  icon={<IconPlay />}
-                  onClick={() => setResumeOpen(true)}
-                />
-                <IconActionButton
-                  label="Finish project"
-                  variant="danger"
-                  icon={<IconCheckCircle />}
-                  onClick={() => setCloseOpen(true)}
-                />
-              </>
+              <IconActionButton
+                label="Resume project"
+                variant="resume"
+                icon={<IconPlay />}
+                onClick={() => setResumeOpen(true)}
+              />
             ) : null}
             {isClosed ? (
               <IconActionButton
@@ -509,101 +540,84 @@ export default function ProjectPage() {
                 onClick={() => setReopenOpen(true)}
               />
             ) : null}
-          </div>
-          <div className="project-actions-secondary">
-            <IconActionButton
-              label="Copy for AI"
-              icon={<IconCopy />}
-              disabled={exportBusy}
-              onClick={() => void handleCopyForAi()}
-            />
-            <IconActionButton
-              label="Download Markdown"
-              icon={<IconDownload />}
-              disabled={exportBusy}
-              onClick={() => void handleMarkdownExport()}
-            />
-            <IconActionButton
-              label="Download JSON"
-              icon={<IconDownload />}
-              disabled={exportBusy}
-              onClick={() => handleJsonExport()}
-            />
-            <IconActionButton
-              label="Import Project Update"
-              icon={<IconImport />}
-              onClick={() => setImportOpen(true)}
-            />
+            {!isClosed ? (
+              <IconActionButton
+                label="Finish project"
+                variant="danger"
+                icon={<IconCheckCircle />}
+                onClick={() => setCloseOpen(true)}
+              />
+            ) : null}
             <IconActionButton
               label="Back to Projects"
               icon={<IconArrowLeft />}
               onClick={() => navigate("/projects")}
             />
-          </div>
-          <details className="mobile-more project-actions-more">
-            <summary
-              className="icon-action project-actions-more-summary"
-              aria-label="More actions"
-              title="More actions"
-              data-tooltip="More actions"
-            >
-              <span className="icon-action-glyph" aria-hidden="true">
-                <IconMore />
-              </span>
-              <span className="icon-action-tooltip" role="tooltip" aria-hidden="true">
-                More actions
-              </span>
-            </summary>
-            <div className="mobile-more-menu">
-              {aiPref === "on" ? (
-                <button
-                  type="button"
-                  className="btn ai-assist-entry"
-                  onClick={() => openAssist(project.id)}
-                >
-                  ✦ AI Assist
-                </button>
+            <div className="project-overflow" ref={overflowRef}>
+              <IconActionButton
+                label="More actions"
+                icon={<IconMore />}
+                onClick={() => setOverflowOpen((v) => !v)}
+              />
+              {overflowOpen ? (
+                <div className="project-overflow-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={exportBusy}
+                    onClick={() => {
+                      setOverflowOpen(false);
+                      void handleCopyForAi();
+                    }}
+                  >
+                    Copy for AI
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={exportBusy}
+                    onClick={() => {
+                      setOverflowOpen(false);
+                      void handleMarkdownExport();
+                    }}
+                  >
+                    Download Markdown
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={exportBusy}
+                    onClick={() => {
+                      setOverflowOpen(false);
+                      handleJsonExport();
+                    }}
+                  >
+                    Download JSON
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOverflowOpen(false);
+                      setImportOpen(true);
+                    }}
+                  >
+                    Import Update
+                  </button>
+                  <div className="menu-sep" role="separator" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="is-danger"
+                    disabled={trashBusy}
+                    onClick={() => void handleMoveToTrash()}
+                  >
+                    {trashBusy ? "Moving…" : "Move to Trash"}
+                  </button>
+                </div>
               ) : null}
-              <button
-                type="button"
-                className="btn"
-                disabled={exportBusy}
-                onClick={() => void handleCopyForAi()}
-              >
-                Copy for AI
-              </button>
-              <button
-                type="button"
-                className="btn"
-                disabled={exportBusy}
-                onClick={() => void handleMarkdownExport()}
-              >
-                {exportBusy ? "Exporting…" : "Download Markdown"}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                disabled={exportBusy}
-                onClick={() => handleJsonExport()}
-              >
-                Download JSON
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setImportOpen(true)}
-              >
-                Import Project Update
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => navigate("/projects")}
-              >
-                Back to Projects
-              </button>
             </div>
-          </details>
+          </div>
         </div>
       </div>
 
@@ -693,6 +707,7 @@ export default function ProjectPage() {
                 initial={project}
                 projectId={project.id}
                 onProjectMediaChange={(next) => setProject(next)}
+                hideMediaFields
                 submitLabel="Save changes"
                 onSubmit={handleSubmit}
                 onCancel={() => setEditing(false)}

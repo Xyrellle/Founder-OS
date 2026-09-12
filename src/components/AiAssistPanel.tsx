@@ -32,6 +32,14 @@ type AiAssistPanelProps = {
   initialProjectId?: string | null;
   onTasksAdded?: () => void;
   onNoteSaved?: () => void;
+  /** assist = classic drawer; jarvis = JARVIS v0.1 foundation chrome */
+  branding?: "assist" | "jarvis";
+  pageContext?: {
+    route: string;
+    area: string;
+    projectId: string | null;
+    projectName: string | null;
+  } | null;
 };
 
 type ChatMsg = {
@@ -117,6 +125,8 @@ export default function AiAssistPanel({
   initialProjectId = null,
   onTasksAdded,
   onNoteSaved,
+  branding = "assist",
+  pageContext = null,
 }: AiAssistPanelProps) {
   const titleId = useId();
   const askId = useId();
@@ -499,7 +509,7 @@ export default function AiAssistPanel({
     >
       <div
         ref={dialogRef}
-        className="modal card ai-assist-panel glass-panel"
+        className={`modal card ai-assist-panel glass-panel${branding === "jarvis" ? " is-jarvis" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -509,15 +519,31 @@ export default function AiAssistPanel({
         <div className="ai-assist-header">
           <div>
             <h2 id={titleId} className="ai-assist-title">
-              <span className="ai-assist-spark" aria-hidden="true">
-                ✦
-              </span>{" "}
-              AI Assist
+              {branding === "jarvis" ? (
+                <>
+                  <span className="jarvis-orb" aria-hidden="true" /> JARVIS
+                </>
+              ) : (
+                <>
+                  <span className="ai-assist-spark" aria-hidden="true">
+                    ✦
+                  </span>{" "}
+                  AI Assist
+                </>
+              )}
             </h2>
             <p className="muted ai-assist-sub ai-assist-context-line">
-              <span className="ai-assist-context-label">Context</span>{" "}
+              <span className="ai-assist-context-label">
+                {branding === "jarvis" ? "Page" : "Context"}
+              </span>{" "}
               <strong>{contextLabel}</strong>
             </p>
+            {branding === "jarvis" && pageContext ? (
+              <p className="jarvis-context-chip" title={`${pageContext.area} · ${pageContext.route}`}>
+                {pageContext.area}
+                {pageContext.projectName ? ` · ${pageContext.projectName}` : ""}
+              </p>
+            ) : null}
           </div>
           <div className="ai-assist-header-actions">
             <button
