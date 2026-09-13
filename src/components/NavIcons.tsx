@@ -157,6 +157,24 @@ export function IconClock({ className, title }: IconProps) {
   );
 }
 
+
+export function IconPrompt({ className, title }: IconProps) {
+  return (
+    <svg {...size} className={className} aria-hidden={title ? undefined : true} role={title ? "img" : undefined}>
+      {title ? <title>{title}</title> : null}
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M5 5h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+      />
+      <path fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" d="M8 9h6M8 12h4" />
+    </svg>
+  );
+}
+
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span className={`brand-mark ${className ?? ""}`.trim()}>

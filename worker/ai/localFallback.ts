@@ -21,6 +21,10 @@ export type LocalFallbackInput = {
 
 /** Build a calm, operational answer from canonical Founder OS data only. */
 export function buildLocalFallbackText(input: LocalFallbackInput): string {
+  if (input.mode === "prompt_enhance") {
+    return buildPromptEnhanceFallback(input.message ?? "");
+  }
+
   const follow = tryConversationalFollowUp(input);
   if (follow) return follow;
 
@@ -35,6 +39,24 @@ export function buildLocalFallbackText(input: LocalFallbackInput): string {
     "",
     "Open a project or retry once your library has loaded.",
   ].join("\n");
+}
+
+/** Offline enhancer: light structure only — preserve intent, no invented requirements. */
+function buildPromptEnhanceFallback(message: string): string {
+  const originalMatch = message.match(
+    /ORIGINAL PROMPT:\s*([\s\S]*?)(?:\n\nOPTIONAL CONTEXT:|\s*$)/i,
+  );
+  const original = (originalMatch?.[1] ?? message).trim();
+  if (!original) {
+    return "Provide a prompt to enhance.";
+  }
+  const lines = [
+    original,
+    "",
+    "---",
+    "Assumptions (optional): Live AI providers were unavailable; this is a structured local pass that preserves your wording. Re-run Enhance when a free provider is available for a fuller rewrite.",
+  ];
+  return lines.join("\n");
 }
 
 function lastAssistant(history?: AssistHistoryTurn[]): string {

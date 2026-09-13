@@ -28,6 +28,7 @@ import {
   handleNoteLabels,
 } from "./routes/productivity";
 import { handleTrash } from "./routes/trash";
+import { handlePrompts } from "./routes/prompts";
 import {
   handleCoverFinderFetch,
   handleCoverFinderSearch,
@@ -89,6 +90,10 @@ export default {
 
     if (parts[0] === "trash") {
       return handleTrash(request, env, parts);
+    }
+
+    if (parts[0] === "prompts") {
+      return handlePrompts(request, env, parts);
     }
 
     if (

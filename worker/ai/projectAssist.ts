@@ -32,6 +32,7 @@ export type { GlobalIndexProject };
 
 const MAX_CONTEXT_CHARS = 18_000;
 const MAX_ASK_MESSAGE = 2000;
+const MAX_PROMPT_ENHANCE_MESSAGE = 12000;
 
 /** Light in-isolate rate limit (single-user OK). */
 const RATE_WINDOW_MS = 60_000;
@@ -100,6 +101,16 @@ export const MODE_CONTEXT_PROFILES: Record<AiAssistMode, ContextProfile> = {
     includeCheckpoint: true,
     includeObjective: true,
     includeShortDescription: true,
+  },
+  prompt_enhance: {
+    openTasks: 0,
+    doneTasks: 0,
+    notes: 0,
+    noteBodyChars: 0,
+    updates: 0,
+    includeCheckpoint: false,
+    includeObjective: false,
+    includeShortDescription: false,
   },
 };
 
@@ -340,6 +351,15 @@ export type ParsedAssistRequest =
     }
   | { ok: false; details: unknown };
 
+export const PROMPT_ENHANCE_SYSTEM = `You are a Prompt Enhancer for Founder OS Prompt Lab.
+Rules (strict):
+- Preserve the user's intent. Do not invent requirements they did not imply.
+- Improve clarity, structure, and usefulness for the chosen enhance mode and target AI.
+- If you make assumptions, mark them clearly as Assumptions (optional).
+- Do NOT inject unrelated Founder OS project data, inventory, tasks, notes, or secrets.
+- Output ONLY the enhanced prompt text (no preamble like "Here is the enhanced prompt").
+- Keep the enhanced prompt ready to paste into the target AI.`;
+
 export function parseAssistRequestBody(body: unknown): ParsedAssistRequest {
   if (body == null || typeof body !== "object" || Array.isArray(body)) {
     return { ok: false, details: { body: "Expected object" } };
@@ -399,13 +419,27 @@ export function parseAssistRequestBody(body: unknown): ParsedAssistRequest {
     if (typeof messageRaw !== "string") {
       return { ok: false, details: { message: "Must be a string" } };
     }
-    message = messageRaw.trim().slice(0, MAX_ASK_MESSAGE);
+    const maxLen =
+      mode === "prompt_enhance" ? MAX_PROMPT_ENHANCE_MESSAGE : MAX_ASK_MESSAGE;
+    const trimmed = messageRaw.trim();
+    if (trimmed.length > maxLen) {
+      return {
+        ok: false,
+        details: {
+          message: `Must be at most ${maxLen} characters`,
+        },
+      };
+    }
+    message = trimmed;
   }
 
-  if (mode === "ask" && (!message || message.length === 0)) {
+  if (
+    (mode === "ask" || mode === "prompt_enhance") &&
+    (!message || message.length === 0)
+  ) {
     return {
       ok: false,
-      details: { message: "Required for ask mode" },
+      details: { message: `Required for ${mode} mode` },
     };
   }
 
@@ -495,6 +529,8 @@ export function userPromptForMode(
       return `${scopeHint}\nDraft a short status update I could save as a note.`;
     case "ask":
       return `${scopeHint}\n${message ?? ""}`;
+    case "prompt_enhance":
+      return message ?? "";
   }
 }
 
@@ -686,6 +722,20 @@ function buildMessages(
   pageContext: AssistPageContext | null = null,
   surface: "assist" | "jarvis" = "assist",
 ): { role: "system" | "user" | "assistant"; content: string }[] {
+  if (mode === "prompt_enhance") {
+    // Prompt Lab only — no project/global inventory, no assist framing turns.
+    const messages: { role: "system" | "user" | "assistant"; content: string }[] =
+      [{ role: "system", content: PROMPT_ENHANCE_SYSTEM }];
+    for (const turn of history.slice(-AI_ASSIST_HISTORY_LIMIT)) {
+      messages.push({ role: turn.role, content: turn.content });
+    }
+    messages.push({
+      role: "user",
+      content: userPromptForMode(mode, message, scope),
+    });
+    return messages;
+  }
+
   const system =
     surface === "jarvis" ? JARVIS_ASSIST_SYSTEM : PROJECT_ASSIST_SYSTEM;
   const pageBlock = formatPageContextBlock(pageContext);
@@ -754,7 +804,11 @@ export async function handleAssist(
   let projectBundle: LocalProjectBundle | null = null;
   let globalProjects: GlobalIndexProject[] | undefined;
 
-  if (parsed.scope === "project" || parsed.projectId) {
+  if (parsed.mode === "prompt_enhance") {
+    // Prompt Lab enhancer: never inject project/global inventory.
+    dataBlock = "PROMPT ENHANCE — no project inventory attached.";
+    scope = "global";
+  } else if (parsed.scope === "project" || parsed.projectId) {
     const projectId = parsed.projectId!;
     const loaded = await loadProjectDataBlock(env, projectId, parsed.mode);
     if (loaded instanceof Response) return loaded;

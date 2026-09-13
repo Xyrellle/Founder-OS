@@ -17,6 +17,7 @@ import {
   IconHome,
   IconNotes,
   IconProjects,
+  IconPrompt,
 } from "./components/NavIcons";
 import { JarvisOrb } from "./components/JarvisOrb";
 import CommandPalette, {
@@ -26,6 +27,7 @@ import ShortcutCenter from "./components/ShortcutCenter";
 import HomePage from "./routes/HomePage";
 import NewProjectPage from "./routes/NewProjectPage";
 import NotesPage from "./routes/NotesPage";
+import PromptLabPage from "./routes/PromptLabPage";
 import ProjectsPage from "./routes/ProjectsPage";
 import ProjectPage from "./routes/ProjectPage";
 import ResumeCenterPage from "./routes/ResumeCenterPage";
@@ -163,6 +165,13 @@ function AppSidebar({
         icon: <IconNotes />,
         title: "Notes and ideas",
         match: (p) => p === "/notes" || p.startsWith("/notes/"),
+      },
+      {
+        to: "/prompt-lab",
+        label: "Prompt Lab",
+        icon: <IconPrompt />,
+        title: "Prompt Lab",
+        match: (p) => p === "/prompt-lab" || p.startsWith("/prompt-lab/"),
       },
     ],
     [],
@@ -337,6 +346,8 @@ function MobileTopNav() {
     pathname === "/projects" || pathname.startsWith("/projects/");
   const homeActive = pathname === "/";
   const notesActive = pathname === "/notes" || pathname.startsWith("/notes/");
+  const promptLabActive =
+    pathname === "/prompt-lab" || pathname.startsWith("/prompt-lab/");
 
   return (
     <header className="mobile-top-nav">
@@ -372,6 +383,15 @@ function MobileTopNav() {
               aria-current={notesActive ? "page" : undefined}
             >
               Notes
+            </NavLink>
+          </li>
+          <li>
+            <NavLink
+              to="/prompt-lab"
+              className={promptLabActive ? "active" : undefined}
+              aria-current={promptLabActive ? "page" : undefined}
+            >
+              Prompts
             </NavLink>
           </li>
         </ul>
@@ -416,6 +436,12 @@ function ShellChrome() {
         label: "Notes",
         group: "Go",
         run: () => navigate("/notes"),
+      },
+      {
+        id: "prompt-lab",
+        label: "Prompt Lab",
+        group: "Go",
+        run: () => navigate("/prompt-lab"),
       },
       {
         id: "jarvis",
@@ -561,6 +587,7 @@ function ShellChrome() {
                 <Route path="/projects/:id" element={<ProjectPage />} />
                 <Route path="/tasks" element={<TasksPage />} />
                 <Route path="/notes" element={<NotesPage />} />
+                <Route path="/prompt-lab" element={<PromptLabPage />} />
                 <Route path="/resume" element={<ResumeCenterPage />} />
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/profile" element={<ProfilePage />} />

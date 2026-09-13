@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-12** (Exact JARVIS createNote + Import Update reliability + Cover Search aggregate + Cover hero UX; D1 `0007`/`0008`/`0009` APPLIED — do not re-run; prefer no new migration) by FOUNDER OS BUILDER.
+Last verified: **2026-09-13** (Prompt Lab + Prompt Enhancer + Cover ▾ menu fix; D1 `0010_prompts` additive; `0007`/`0008`/`0009` APPLIED — do not re-run) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `2bc6c2f` (PR #32 merge; Exact JARVIS + Import + Cover) |
+| HEAD (at handoff) | see latest `main` after Prompt Lab merge |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -145,6 +145,7 @@ Optional probe var (code exists; **must stay unset in prod** unless a deliberate
 - Home
 - Projects
 - Notes
+- **Prompt Lab** → `/prompt-lab` (Library | Enhancer tabs on page — not sidebar subs). **Not** on Public Gate.
 - **JARVIS** (Accent orb → `/jarvis` dashboard — not the AI Assist drawer; AI Assist remains top-right ✦)
 
 Search is **not** a permanent left-sidebar item. Entry is the **top global search field** (click/focus → `/search`; typing searches). `/search` route preserved. Cmd/Ctrl+K opens Command Palette (separate).
@@ -504,6 +505,16 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Roadmap: `docs/jarvis/JARVIS-ROADMAP.md` (v0.3a). Cover: `docs/COVER-FINDER.md`.
 - Implementation baseline: merge `2bc6c2f` / PR #32; Worker `e4fb0559-2c8e-463d-8bea-26ccf0148e04`.
 
+
+### 14o. Prompt Lab + Prompt Enhancer + Cover menu fix (this batch)
+
+- **Prompt Lab `/prompt-lab`:** sidebar + mobile + palette entry. Page tabs Library | Enhancer (glass/Accent/themes/~390px/reduced-motion). CRUD: create/edit/view/copy/duplicate/pin/archive/soft-delete. Search/filter: text, target AI, category, tags, pinned, archived. Soft-delete → Trash (`kind: prompt`). Unsaved-change warn. Empty states: New / Enhance / Import.
+- **Enhancer:** reuses `POST /api/ai/assist` only (`mode: prompt_enhance`) — **no** project/global inventory injection. Modes: clarity/detailed/concise/structure/constraints/output_format/coding/research/image/agent_system. Side-by-side Original vs Enhanced. Copy / Save as New / Replace Existing (explicit) / Replace in editor / Regenerate.
+- **Exchange:** `founder-os-prompt/1` (JSON + MD/Copy for AI); blank template; parse/preview/validate/save; create assigns IDs. Separate from `founder-os-project/1`.
+- **Cover ▾ fix:** root cause was `.project-cover-hero { overflow: hidden }` clipping the inset menu. Inner `.project-cover-hero-media` clips the image; hero overflow visible; menu opens above the button. Actions Upload / Search Images / Remove. No-cover Add Cover unchanged.
+- Migration **`0010_prompts.sql`**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. Do **not** expose Prompt Lab on Public Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. `FIELD_LIMITS.currentState` remains **5000**.
+- Docs: `docs/PROMPT-LAB.md`.
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
@@ -531,8 +542,9 @@ Checked-in order (`migrations/`):
 | `0007_productivity.sql` | `projects.pinned`, `projects.cover_object_key`; profile background focals; `global_notes`; `inbox_items` |
 | `0008_notes_experience.sql` | `global_notes.cover_object_key`, `global_notes.appearance` (default `default`); `note_labels`; `global_note_labels` join. Non-destructive; preserves existing notes. `inbox_items` untouched. **APPLIED.** |
 | `0009_notes_reliability_trash.sql` | `global_notes.appearance_custom_color`; soft-delete `deleted_at` + `trash_expires_at` on `global_notes`, `tasks`, `projects`. Non-destructive. **APPLIED.** Do **not** re-run `0007`/`0008`/`0009`. |
+| `0010_prompts.sql` | Prompt Lab `prompts` table (title/body/target_ai/category/tags_json/notes/pinned/archived + soft-delete). Additive. Soft-delete integrates with Trash (`kind: prompt`). |
 
-Remote status: migrations `0001`–`0009` **APPLIED** in production. Do **not** re-run `0007`/`0008`/`0009` from agents. Prefer **no new migration**. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+Remote status: migrations `0001`–`0009` **APPLIED**; `0010_prompts` applied with Prompt Lab deploy (if Dashboard 7403, see Remaining). Do **not** re-run `0007`/`0008`/`0009`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -620,7 +632,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Exact JARVIS createNote + Import Update reliability + Cover Search aggregate + Cover hero UX** shipped (see §14n). Protected Worker version `e4fb0559-2c8e-463d-8bea-26ccf0148e04` (PR #32 → `2bc6c2f`). Public Gate unchanged — **do not expose JARVIS / cover search via Gate**. **No new D1 migration.** Do **not** re-run `0007`/`0008`/`0009` (all APPLIED). Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
+**Prompt Lab + Prompt Enhancer + Cover ▾ menu fix** shipped (see §14o + `docs/PROMPT-LAB.md`). Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009` (APPLIED). Apply only `0010_prompts` if not yet remote. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
@@ -640,3 +652,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0009` APPLIED — do not re-run.
 
 *End of CURRENT-STATE handoff.*
+
+### Remaining / Dashboard only
+
+- If `wrangler d1 migrations apply` returns **7403**, paste exact `0010_prompts.sql` into Cloudflare Dashboard D1 console and mark applied here. Do **not** re-run `0007`/`0008`/`0009`.
