@@ -92,7 +92,7 @@ export default function TrashPage() {
         <div>
           <h1>Trash</h1>
           <p className="page-subtitle">
-            Soft-deleted notes, tasks, and projects. Archive is separate. Items
+            Soft-deleted notes, tasks, projects, and prompts. Archive is separate. Items
             keep metadata on restore. R2 media is not removed on soft-delete.
             Expired items are cleaned when Trash is opened ({TRASH_RETENTION_DAYS}
             -day retention · {cleanup}).

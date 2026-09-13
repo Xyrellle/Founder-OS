@@ -2,7 +2,7 @@
 
 export const TRASH_RETENTION_DAYS = 30;
 
-export type TrashEntityKind = "note" | "task" | "project";
+export type TrashEntityKind = "note" | "task" | "project" | "prompt";
 
 export type TrashItemDTO = {
   id: string;

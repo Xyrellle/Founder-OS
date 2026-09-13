@@ -13,6 +13,12 @@ import {
   restoreProject,
 } from "./projects";
 import {
+  hardDeletePrompt,
+  listDeletedPrompts,
+  listExpiredDeletedPrompts,
+  restorePrompt,
+} from "./prompts";
+import {
   hardDeleteTask,
   listDeletedTasks,
   restoreTask,
@@ -20,10 +26,11 @@ import {
 import { nowIso } from "./ids";
 
 export async function listTrashItems(db: D1Database): Promise<TrashItemDTO[]> {
-  const [notes, tasks, projects] = await Promise.all([
+  const [notes, tasks, projects, prompts] = await Promise.all([
     listGlobalNotes(db, { deletedOnly: true, limit: 200 }),
     listDeletedTasks(db),
     listDeletedProjects(db),
+    listDeletedPrompts(db),
   ]);
   const items: TrashItemDTO[] = [];
   for (const n of notes) {
@@ -57,6 +64,17 @@ export async function listTrashItems(db: D1Database): Promise<TrashItemDTO[]> {
       deleted_at: p.deleted_at,
       trash_expires_at: p.trash_expires_at,
       meta: p.lifecycle_state,
+    });
+  }
+  for (const pr of prompts) {
+    if (!pr.deleted_at) continue;
+    items.push({
+      id: pr.id,
+      kind: "prompt",
+      title: pr.title.trim() || "(untitled prompt)",
+      deleted_at: pr.deleted_at,
+      trash_expires_at: pr.trash_expires_at,
+      meta: pr.target_ai,
     });
   }
   items.sort((a, b) => (a.deleted_at < b.deleted_at ? 1 : -1));
@@ -93,12 +111,18 @@ export async function lazyCleanupExpiredTrash(
     if (!isTrashExpired(p.deleted_at, p.trash_expires_at, new Date(now))) continue;
     if (await hardDeleteProject(db, p.id)) removed += 1;
   }
+  const expiredPrompts = await listExpiredDeletedPrompts(db, now);
+  for (const pr of expiredPrompts) {
+    if (await hardDeletePrompt(db, pr.id)) removed += 1;
+  }
   return removed;
 }
 
+export type TrashKind = "note" | "task" | "project" | "prompt";
+
 export async function restoreTrashItem(
   db: D1Database,
-  kind: "note" | "task" | "project",
+  kind: TrashKind,
   id: string,
   projectId?: string | null,
 ): Promise<boolean> {
@@ -107,6 +131,9 @@ export async function restoreTrashItem(
   }
   if (kind === "project") {
     return Boolean(await restoreProject(db, id));
+  }
+  if (kind === "prompt") {
+    return Boolean(await restorePrompt(db, id));
   }
   if (kind === "task") {
     const pid = projectId;
@@ -123,7 +150,7 @@ export async function restoreTrashItem(
 
 export async function permanentDeleteTrashItem(
   db: D1Database,
-  kind: "note" | "task" | "project",
+  kind: TrashKind,
   id: string,
   media?: R2Bucket | null,
   projectId?: string | null,
@@ -142,6 +169,9 @@ export async function permanentDeleteTrashItem(
   }
   if (kind === "project") {
     return hardDeleteProject(db, id);
+  }
+  if (kind === "prompt") {
+    return hardDeletePrompt(db, id);
   }
   if (kind === "task") {
     const pid = projectId;

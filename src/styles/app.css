@@ -8834,16 +8834,29 @@ html[data-neon-edge="off"] .premium-search-perimeter {
   min-height: 7.5rem;
   max-height: 11rem;
   border-radius: var(--radius-lg);
-  overflow: hidden;
+  /* Root cause fix: overflow:hidden here clipped Cover ▾ menu.
+     Clip the image on an inner media layer; keep hero overflow visible for the menu. */
+  overflow: visible;
   border: 1px solid var(--accent-border, var(--border));
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%),
     var(--surface-2, rgba(10, 14, 12, 0.55));
   margin-bottom: 0.85rem;
+  z-index: 1;
 }
-.project-cover-hero.has-cover {
+.project-cover-hero-media {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
   background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+.project-cover-hero.has-cover {
+  background: transparent;
 }
 .project-cover-hero.no-cover {
   display: flex;
@@ -8853,8 +8866,10 @@ html[data-neon-edge="off"] .premium-search-perimeter {
 .project-cover-hero-overlay {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.55) 100%);
   pointer-events: none;
+  z-index: 1;
 }
 .project-cover-hero.no-cover .project-cover-hero-overlay {
   background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.28) 100%);
@@ -8869,7 +8884,7 @@ html[data-neon-edge="off"] .premium-search-perimeter {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  z-index: 2;
+  z-index: 5;
   max-width: calc(100% - 1.2rem);
 }
 .project-cover-hero-actions .btn,
@@ -9413,6 +9428,9 @@ html[data-neon-edge="off"] .premium-search-perimeter {
 /* Cover finder */
 .cover-menu {
   position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.35rem);
+  top: auto;
   z-index: var(--z-dropdown, 40);
   min-width: 11rem;
   padding: 0.35rem;
@@ -9510,5 +9528,190 @@ html[data-neon-edge="off"] .premium-search-perimeter {
 @media (max-width: 390px) {
   .cover-finder-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* —— Prompt Lab —— */
+.prompt-lab-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.prompt-lab-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.prompt-lab-tabs {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.prompt-lab-toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.55rem;
+  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+  align-items: end;
+}
+.prompt-lab-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  grid-column: 1 / -1;
+}
+.prompt-lab-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  min-height: 2.25rem;
+}
+.prompt-lab-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+.prompt-lab-list,
+.prompt-lab-editor,
+.prompt-lab-enhancer {
+  padding: 0.85rem;
+  min-width: 0;
+}
+.prompt-lab-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: min(70vh, 42rem);
+  overflow: auto;
+}
+.prompt-lab-card {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--accent-border, var(--border));
+  background: color-mix(in srgb, var(--glass-bg, rgba(8, 12, 10, 0.55)) 90%, transparent);
+  color: inherit;
+  border-radius: 12px;
+  padding: 0.65rem 0.75rem;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+.prompt-lab-card:hover,
+.prompt-lab-card:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+.prompt-lab-card.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.prompt-lab-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.prompt-lab-card-preview {
+  margin: 0.35rem 0 0.25rem;
+  font-size: 0.85rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.prompt-lab-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+}
+.prompt-lab-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.prompt-lab-form-actions,
+.prompt-lab-enhance-actions,
+.prompt-lab-enhance-footer,
+.prompt-lab-import-actions,
+.prompt-lab-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.prompt-lab-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+.prompt-lab-body {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  resize: vertical;
+  min-height: 8rem;
+}
+.prompt-lab-enhance-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.55rem;
+  align-items: end;
+  margin-bottom: 0.75rem;
+}
+.prompt-lab-enhance-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.prompt-lab-empty {
+  text-align: center;
+  padding: 1.5rem 0.75rem;
+}
+.prompt-lab-import {
+  width: min(36rem, calc(100vw - 1.5rem));
+  max-height: min(90vh, 40rem);
+  overflow: auto;
+}
+.prompt-lab-preview-body {
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+  max-height: 12rem;
+  overflow: auto;
+  padding: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2, #0a0e0c) 80%, transparent);
+}
+.btn-danger {
+  color: var(--danger, #f87171);
+}
+@media (max-width: 900px) {
+  .prompt-lab-split,
+  .prompt-lab-enhance-compare,
+  .prompt-lab-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 430px) {
+  .prompt-lab-toolbar {
+    grid-template-columns: 1fr;
+  }
+  .prompt-lab-body {
+    min-height: 6.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-lab-card {
+    transition: none;
   }
 }

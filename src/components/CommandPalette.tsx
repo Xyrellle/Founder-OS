@@ -145,6 +145,12 @@ export function useCommandItems(
         run: () => navigate("/notes"),
       },
       {
+        id: "prompt-lab",
+        label: "Prompt Lab",
+        group: "Go",
+        run: () => navigate("/prompt-lab"),
+      },
+      {
         id: "search",
         label: "Search",
         hint: "/",

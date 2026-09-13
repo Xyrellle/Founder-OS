@@ -75,8 +75,12 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
     <>
       <div
         className={`project-cover-hero${cover ? " has-cover" : " no-cover"}`}
-        style={cover ? { backgroundImage: `url("${cover}")` } : undefined}
       >
+        <div
+          className="project-cover-hero-media"
+          style={cover ? { backgroundImage: `url("${cover}")` } : undefined}
+          aria-hidden="true"
+        />
         <div className="project-cover-hero-overlay" aria-hidden="true" />
         <input
           ref={coverInputRef}

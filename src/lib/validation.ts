@@ -24,6 +24,11 @@ export const FIELD_LIMITS = {
   noteBody: 20000,
   linkLabel: 200,
   linkUrl: 2000,
+  promptTitle: 200,
+  promptBody: 20000,
+  promptNotes: 2000,
+  promptTag: 40,
+  promptTagsMax: 20,
 } as const;
 
 
@@ -504,3 +509,110 @@ export const updateBackgroundFocalSchema = z
 export type UpdateBackgroundFocalParsed = z.infer<
   typeof updateBackgroundFocalSchema
 >;
+
+
+/* —— Prompt Lab —— */
+
+const promptTargetAiSchema = z.enum([
+  "Generic",
+  "ChatGPT",
+  "Claude",
+  "Gemini",
+  "Grok",
+  "Codex",
+  "Image",
+  "Video",
+  "Other",
+] as const);
+
+const promptCategorySchema = z.enum([
+  "Coding",
+  "Research",
+  "Writing",
+  "Business",
+  "Image",
+  "Video",
+  "Agent",
+  "System",
+  "Productivity",
+  "Other",
+] as const);
+
+function dedupePromptTags(tags: string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of tags) {
+    const t = item.trim();
+    if (!t) continue;
+    const key = t.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(t);
+  }
+  return out;
+}
+
+const promptTagItemSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(FIELD_LIMITS.promptTag, `Tag must be at most ${FIELD_LIMITS.promptTag} characters`);
+
+export const createPromptSchema = z
+  .object({
+    title: z.string().trim().max(FIELD_LIMITS.promptTitle).optional().default(""),
+    body: z
+      .string()
+      .trim()
+      .min(1, "Prompt body is required")
+      .max(FIELD_LIMITS.promptBody),
+    target_ai: promptTargetAiSchema.optional().default("Generic"),
+    category: promptCategorySchema.optional().default("Other"),
+    tags: z
+      .array(promptTagItemSchema)
+      .max(FIELD_LIMITS.promptTagsMax)
+      .optional()
+      .default([])
+      .transform((v) => dedupePromptTags(v)),
+    notes: z.string().trim().max(FIELD_LIMITS.promptNotes).optional().default(""),
+    pinned: z.boolean().optional().default(false),
+    archived: z.boolean().optional().default(false),
+  })
+  .strict();
+
+export const updatePromptSchema = z
+  .object({
+    title: z.string().trim().max(FIELD_LIMITS.promptTitle).optional(),
+    body: z.string().trim().min(1).max(FIELD_LIMITS.promptBody).optional(),
+    target_ai: promptTargetAiSchema.optional(),
+    category: promptCategorySchema.optional(),
+    tags: z
+      .array(promptTagItemSchema)
+      .max(FIELD_LIMITS.promptTagsMax)
+      .optional()
+      .transform((v) => (v === undefined ? undefined : dedupePromptTags(v))),
+    notes: z.string().trim().max(FIELD_LIMITS.promptNotes).optional(),
+    pinned: z.boolean().optional(),
+    archived: z.boolean().optional(),
+  })
+  .strict();
+
+export type CreatePromptInput = z.input<typeof createPromptSchema>;
+export type CreatePromptParsed = z.infer<typeof createPromptSchema>;
+export type UpdatePromptParsed = z.infer<typeof updatePromptSchema>;
+
+export type PromptDTO = {
+  id: string;
+  title: string;
+  body: string;
+  target_ai: z.infer<typeof promptTargetAiSchema>;
+  category: z.infer<typeof promptCategorySchema>;
+  tags: string[];
+  notes: string;
+  pinned: boolean;
+  archived: boolean;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  trash_expires_at: string | null;
+};

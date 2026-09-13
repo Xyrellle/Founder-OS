@@ -14,6 +14,7 @@ export type JarvisArea =
   | "appearance"
   | "settings"
   | "trash"
+  | "prompt-lab"
   | "jarvis"
   | "other";
 
@@ -39,6 +40,7 @@ export function jarvisAreaFromPathname(pathname: string): JarvisArea {
   if (pathname.startsWith("/appearance")) return "appearance";
   if (pathname.startsWith("/settings")) return "settings";
   if (pathname.startsWith("/trash")) return "trash";
+  if (pathname.startsWith("/prompt-lab")) return "prompt-lab";
   return "other";
 }
 

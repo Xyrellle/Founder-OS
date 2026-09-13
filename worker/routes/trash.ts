@@ -9,7 +9,7 @@ import { methodNotAllowed, notFound, readJson, validationError } from "./http";
 
 const restoreSchema = z
   .object({
-    kind: z.enum(["note", "task", "project"]),
+    kind: z.enum(["note", "task", "project", "prompt"]),
     id: z.string().uuid(),
     project_id: z.string().uuid().optional().nullable(),
   })
