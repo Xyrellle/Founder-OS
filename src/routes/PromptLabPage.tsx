@@ -413,7 +413,7 @@ export default function PromptLabPage() {
     setEnhancing(false);
   }
 
-  function useEnhancedInEditor(replace: boolean) {
+  function applyEnhancedToEditor(replace: boolean) {
     if (!enhanced.trim()) return;
     if (replace) {
       setOriginal(enhanced);
@@ -1132,7 +1132,7 @@ export default function PromptLabPage() {
               type="button"
               className="btn btn-sm"
               disabled={!enhanced.trim()}
-              onClick={() => useEnhancedInEditor(true)}
+              onClick={() => applyEnhancedToEditor(true)}
             >
               Replace in editor
             </button>
