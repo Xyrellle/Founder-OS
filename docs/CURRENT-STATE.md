@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | see latest `main` after Prompt Lab merge |
+| HEAD (at handoff) | `901c4db` (PR #36 merge; Prompt Lab + Enhancer + Cover menu) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -632,7 +632,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Prompt Lab + Prompt Enhancer + Cover ▾ menu fix** shipped (see §14o + `docs/PROMPT-LAB.md`). Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009` (APPLIED). Apply only `0010_prompts` if not yet remote. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
+**Prompt Lab + Prompt Enhancer + Cover ▾ menu fix** merged to `main` (PR #36 → `901c4db`; see §14o + `docs/PROMPT-LAB.md`). **Production Worker deploy + D1 `0010` pending** — `CLOUDFLARE_API_TOKEN` expired (see Remaining). Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
@@ -655,4 +655,44 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### Remaining / Dashboard only
 
-- If `wrangler d1 migrations apply` returns **7403**, paste exact `0010_prompts.sql` into Cloudflare Dashboard D1 console and mark applied here. Do **not** re-run `0007`/`0008`/`0009`.
+**D1 `0010_prompts`:** `wrangler d1 migrations apply founder-os --remote` returned **7403** (and token verify → **expired**). Apply via Cloudflare Dashboard → D1 → `founder-os` → Console, then mark migration applied. Do **not** re-run `0007`/`0008`/`0009`.
+
+Exact SQL:
+
+```sql
+-- Prompt Lab: saved prompts library (+ soft-delete for Trash)
+-- Additive only. Do not re-run 0007/0008/0009.
+
+CREATE TABLE prompts (
+  id TEXT PRIMARY KEY NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  target_ai TEXT NOT NULL DEFAULT 'Generic',
+  category TEXT NOT NULL DEFAULT 'Other',
+  tags_json TEXT NOT NULL DEFAULT '[]',
+  notes TEXT NOT NULL DEFAULT '',
+  pinned INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT NULL,
+  trash_expires_at TEXT NULL
+);
+
+CREATE INDEX idx_prompts_updated ON prompts(updated_at DESC);
+CREATE INDEX idx_prompts_pinned ON prompts(pinned DESC, updated_at DESC);
+CREATE INDEX idx_prompts_archived ON prompts(archived, deleted_at);
+CREATE INDEX idx_prompts_deleted ON prompts(deleted_at);
+CREATE INDEX idx_prompts_target_ai ON prompts(target_ai);
+CREATE INDEX idx_prompts_category ON prompts(category);
+```
+
+**Worker deploy:** blocked — `card.CLOUDFLARE_API_TOKEN` from `/home/box/agent-data/box-secrets.json` verifies as **expired** (Cloudflare tokens/verify). Refresh the token (Workers Scripts Edit + Account read as needed), then from `main`:
+
+```bash
+export CLOUDFLARE_API_TOKEN=…   # never commit
+export XDG_CACHE_HOME=/workspace/.cache
+npx wrangler deploy
+```
+
+Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`, `ALLOW_PAID_AI=false`. Deploy **Worker only** (not Gate). Code merged: PR #36 → `901c4db`.
