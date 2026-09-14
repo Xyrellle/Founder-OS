@@ -513,7 +513,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **Exchange:** `founder-os-prompt/1` (JSON + MD/Copy for AI); blank template; parse/preview/validate/save; create assigns IDs. Separate from `founder-os-project/1`.
 - **Cover ▾ (interim):** hero `overflow:hidden` root cause fixed via inner media clip (PR #36). Always-upward CSS was wrong — superseded by §14p adaptive portal.
 - Migration **`0010_prompts.sql`** — **APPLIED** in production. Do **not** re-run `0007`/`0008`/`0009`/`0010`. Do **not** recreate Worker/D1/R2/Access or touch Gate. Do **not** expose Prompt Lab on Public Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. `FIELD_LIMITS.currentState` remains **5000**.
-- Docs: `docs/PROMPT-LAB.md`. Merged: PR #36 → `901c4db`; docs Remaining PR #37 → `510fd89`. Production Worker at handoff of this cleanup: **`f9b5ec14`** (update after Batch 1 deploy).
+- Docs: `docs/PROMPT-LAB.md`. Merged: PR #36 → `901c4db`; docs Remaining PR #37 → `510fd89`. Production Worker after Batch 1 deploy: **`4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`** (prior `f9b5ec14` historical).
 
 ### 14p. Cover ▾ adaptive portal menu (Batch 1 — this batch)
 
