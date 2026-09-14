@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-14** (Batch 2 — Prompt Lab V2 core; Batch 1 Cover adaptive complete; D1 `0010` **APPLIED**; `0011` pending apply then deploy; `0007`–`0010` do not re-run) by FOUNDER OS BUILDER.
+Last verified: **2026-09-14** (Batch 2 Prompt Lab V2 **LIVE**; D1 `0011` **APPLIED** (d1_migrations id=10); Worker `c0d947d8-bb2d-4bb4-ab56-27054f462c2e`; Gate untouched; `0007`–`0011` do not re-run) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `8c9329c` (PR #41 Batch 2 Prompt Lab V2 merged; prior Batch 1 `a448473` / docs `b7aa354`) |
+| HEAD (at handoff) | Batch 2 code `8c9329c` (PR #41) + docs `3456422` (PR #42); this docs update records live deploy |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062` (Batch 1; update after Batch 2 deploy) |
+| Version (at handoff) | `c0d947d8-bb2d-4bb4-ab56-27054f462c2e` (Batch 2 Prompt Lab V2 **live**; prior Batch 1 `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
@@ -541,7 +541,7 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **2K Bulk:** archive/unarchive/trash/tag/move/export with confirm for destructive.
 - **2L Import/export:** `founder-os-prompt/1` single + multi-prompt `bundle: true`; preview; Replace vs Save as New; never trust imported IDs for create.
 - **2M** Contextual Save to Prompt Lab from Generator/Enhancer.
-- Migration **`0011_prompt_lab_v2.sql`** — additive. Apply **before** deploying Worker that reads new columns. Do **not** re-run `0007`–`0010`. Do **not** recreate infra / touch Gate. `FIELD_LIMITS.currentState=5000`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
+- Migration **`0011_prompt_lab_v2.sql`** — additive. **APPLIED** remotely 2026-09-14 (verified: `prompt_collections`, `prompt_versions`; prompts columns `collection_id`/`use_count`/`last_used_at`/`last_copied_at`/`variants_json`; recorded in `d1_migrations` as id=10). Worker Batch 2 deployed. Do **not** re-run `0007`–`0011`. Do **not** recreate infra / touch Gate. `FIELD_LIMITS.currentState=5000`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
 - Docs: `docs/PROMPT-LAB.md`. Next safe after this ship: **Batch 3 JARVIS+Search**.
 
 ## 15. Data / Backup
@@ -572,9 +572,9 @@ Checked-in order (`migrations/`):
 | `0008_notes_experience.sql` | `global_notes.cover_object_key`, `global_notes.appearance` (default `default`); `note_labels`; `global_note_labels` join. Non-destructive; preserves existing notes. `inbox_items` untouched. **APPLIED.** |
 | `0009_notes_reliability_trash.sql` | `global_notes.appearance_custom_color`; soft-delete `deleted_at` + `trash_expires_at` on `global_notes`, `tasks`, `projects`. Non-destructive. **APPLIED.** Do **not** re-run `0007`/`0008`/`0009`. |
 | `0010_prompts.sql` | Prompt Lab `prompts` table (title/body/target_ai/category/tags_json/notes/pinned/archived + soft-delete). Additive. Soft-delete integrates with Trash (`kind: prompt`). **APPLIED.** |
-| `0011_prompt_lab_v2.sql` | Prompt Lab V2: `prompt_collections`, prompt `collection_id`/`use_count`/`last_*`/`variants_json`, `prompt_versions`. Additive only. **PENDING Dashboard apply** (wrangler/API token returns D1 7403). Apply before Batch 2 Worker deploy. |
+| `0011_prompt_lab_v2.sql` | Prompt Lab V2: `prompt_collections`, prompt `collection_id`/`use_count`/`last_*`/`variants_json`, `prompt_versions`. Additive only. **APPLIED** 2026-09-14 (`d1_migrations` id=10). Do **not** re-run. |
 
-Remote status: migrations `0001`–`0010` **APPLIED**. `0011` **pending**. Do **not** re-run `0007`/`0008`/`0009`/`0010`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+Remote status: migrations `0001`–`0011` **APPLIED**. Do **not** re-run `0007`/`0008`/`0009`/`0010`/`0011`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -662,13 +662,13 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Batch 3 — JARVIS+Search** (Improvement Program) after Batch 2 merge + `0011` apply + Worker deploy. Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`/`0010`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
+**Batch 3 — JARVIS+Search** (Improvement Program). Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`/`0010`/`0011`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
 
 **Shipped (production truth):**
 - Batch 1 Cover ▾ adaptive — PR #38 → `a448473`; docs #39/#40 → `b7aa354`
 - Prompt Lab v1 — PR #36 → `901c4db`; D1 `0010` **APPLIED**
-- Worker (pre–Batch 2) — `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`
-- Batch 2 Prompt Lab V2 — PR #41 → `8c9329c` **merged**; D1 **`0011` NOT YET APPLIED** (API token lacks D1 — apply via Dashboard); Worker deploy **held** until `0011` applies (current prod still `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`)
+- Batch 1 Worker (historical) — `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`
+- Batch 2 Prompt Lab V2 — PR #41 → `8c9329c` **merged**; docs PR #42 → `3456422`; D1 **`0011` APPLIED** 2026-09-14 (`d1_migrations` id=10); Worker **live** `c0d947d8-bb2d-4bb4-ab56-27054f462c2e` (deployed from main including `8c9329c` / `3456422`). Gate **untouched** (`e3256bec-6475-4b19-bd53-fad02a815a5f`, last 2026-09-11).
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
@@ -682,14 +682,12 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - App: https://founder-os.pandak.workers.dev (Access-gated)
 
 **Next:**
-1. **Founder:** apply D1 `0011` via Cloudflare Dashboard → D1 `founder-os` → Console (exact SQL in §22 details / `migrations/0011_prompt_lab_v2.sql`)
-2. Deploy `founder-os` Worker from `8c9329c` → record version in this file
-3. Then **Batch 3 — JARVIS+Search**
+1. **Batch 3 — JARVIS+Search** (do not start until this handoff is the resume point)
 - Batches 4–6 deferred
-- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0010` APPLIED — do not re-run; `0011` once.
+- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0011` APPLIED — do not re-run.
 
 <details>
-<summary>0011 SQL to paste in Dashboard (additive — run once)</summary>
+<summary>Historical 0011 SQL (already applied 2026-09-14 — do not re-run)</summary>
 
 ```sql
 -- Prompt Lab V2: collections, variants overlay, usage counters, version history
@@ -740,7 +738,7 @@ CREATE UNIQUE INDEX idx_prompt_versions_unique ON prompt_versions(prompt_id, ver
 
 ### Historical blockers (resolved — do not treat as current)
 
-> **Historical (2026-09-13):** Prompt Lab code merged while `CLOUDFLARE_API_TOKEN` briefly **expired** and remote `0010` apply returned Dashboard **7403**. Those blockers are **cleared**: `0010` is **APPLIED**, Prompt Lab shipped, Batch 1 deployed as Worker `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062` (Prompt Lab-era `f9b5ec14` historical), and deploy credentials remain active. Keep the Dashboard SQL below only as forensic reference — **do not re-apply**.
+> **Historical (2026-09-13 / 2026-09-14):** Prompt Lab / Batch 2 briefly blocked by token expiry and D1 Dashboard **7403** on remote migrate. **Cleared:** `0010`+`0011` **APPLIED**, Batch 1 Worker `4e1a7fd9…` historical, Batch 2 Worker **`c0d947d8-bb2d-4bb4-ab56-27054f462c2e` live**, Gate untouched. Keep SQL below as forensic reference only — **do not re-apply** `0010` or `0011`.
 
 <details>
 <summary>Historical 0010 SQL (already applied — do not re-run)</summary>
