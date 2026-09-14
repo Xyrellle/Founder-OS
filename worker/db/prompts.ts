@@ -21,6 +21,23 @@ import type {
 } from "../../src/lib/validation";
 import { generateId, nowIso } from "./ids";
 
+let _promptsProjectIdColumn: boolean | null = null;
+
+/** True when migration 0012 has been applied (prompts.project_id exists). */
+export async function promptsHasProjectIdColumn(db: D1Database): Promise<boolean> {
+  if (_promptsProjectIdColumn != null) return _promptsProjectIdColumn;
+  try {
+    const { results } = await db
+      .prepare(`PRAGMA table_info(prompts)`)
+      .all<{ name: string }>();
+    _promptsProjectIdColumn = (results ?? []).some((r) => r.name === "project_id");
+  } catch {
+    _promptsProjectIdColumn = false;
+  }
+  return _promptsProjectIdColumn;
+}
+
+
 type PromptRow = {
   id: string;
   title: string;
@@ -175,10 +192,11 @@ export async function listPrompts(
   } else if (opts.uncategorized) {
     whereParts.push("collection_id IS NULL");
   }
-  if (opts.projectId) {
+  const hasProjectCol = await promptsHasProjectIdColumn(db);
+  if (hasProjectCol && opts.projectId) {
     whereParts.push("project_id = ?");
     binds.push(opts.projectId);
-  } else if (opts.unlinked) {
+  } else if (hasProjectCol && opts.unlinked) {
     whereParts.push("project_id IS NULL");
   }
   if (opts.tag) {
@@ -238,31 +256,59 @@ export async function createPrompt(
   const variantsJson = serializeVariantsJson(
     (input.variants ?? {}) as Parameters<typeof serializeVariantsJson>[0],
   );
-  await db
-    .prepare(
-      `INSERT INTO prompts (
-        id, title, body, target_ai, category, tags_json, notes,
-        pinned, archived, collection_id, project_id, use_count, last_used_at, last_copied_at,
-        variants_json, created_at, updated_at, deleted_at, trash_expires_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, ?, NULL, NULL)`,
-    )
-    .bind(
-      id,
-      input.title,
-      input.body,
-      input.target_ai,
-      input.category,
-      serializeTagsJson(input.tags),
-      input.notes,
-      input.pinned ? 1 : 0,
-      input.archived ? 1 : 0,
-      input.collection_id ?? null,
-      input.project_id ?? null,
-      variantsJson,
-      ts,
-      ts,
-    )
-    .run();
+  const hasProjectCol = await promptsHasProjectIdColumn(db);
+  if (hasProjectCol) {
+    await db
+      .prepare(
+        `INSERT INTO prompts (
+          id, title, body, target_ai, category, tags_json, notes,
+          pinned, archived, collection_id, project_id, use_count, last_used_at, last_copied_at,
+          variants_json, created_at, updated_at, deleted_at, trash_expires_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, ?, NULL, NULL)`,
+      )
+      .bind(
+        id,
+        input.title,
+        input.body,
+        input.target_ai,
+        input.category,
+        serializeTagsJson(input.tags),
+        input.notes,
+        input.pinned ? 1 : 0,
+        input.archived ? 1 : 0,
+        input.collection_id ?? null,
+        input.project_id ?? null,
+        variantsJson,
+        ts,
+        ts,
+      )
+      .run();
+  } else {
+    await db
+      .prepare(
+        `INSERT INTO prompts (
+          id, title, body, target_ai, category, tags_json, notes,
+          pinned, archived, collection_id, use_count, last_used_at, last_copied_at,
+          variants_json, created_at, updated_at, deleted_at, trash_expires_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, ?, NULL, NULL)`,
+      )
+      .bind(
+        id,
+        input.title,
+        input.body,
+        input.target_ai,
+        input.category,
+        serializeTagsJson(input.tags),
+        input.notes,
+        input.pinned ? 1 : 0,
+        input.archived ? 1 : 0,
+        input.collection_id ?? null,
+        variantsJson,
+        ts,
+        ts,
+      )
+      .run();
+  }
   // Snapshot v1
   await insertVersionSnapshot(db, id, "manual");
   const created = await getPrompt(db, id);
@@ -311,32 +357,61 @@ export async function updatePrompt(
     notes !== existing.notes ||
     JSON.stringify(variants) !== JSON.stringify(existing.variants);
 
-  await db
-    .prepare(
-      `UPDATE prompts SET
-        title = ?, body = ?, target_ai = ?, category = ?, tags_json = ?,
-        notes = ?, pinned = ?, archived = ?, collection_id = ?, project_id = ?, variants_json = ?,
-        updated_at = ?
-       WHERE id = ? AND deleted_at IS NULL`,
-    )
-    .bind(
-      title,
-      body,
-      target_ai,
-      category,
-      serializeTagsJson(tags),
-      notes,
-      pinned ? 1 : 0,
-      archived ? 1 : 0,
-      collection_id,
-      project_id,
-      serializeVariantsJson(
-        variants as Parameters<typeof serializeVariantsJson>[0],
-      ),
-      ts,
-      id,
-    )
-    .run();
+  const hasProjectCol = await promptsHasProjectIdColumn(db);
+  if (hasProjectCol) {
+    await db
+      .prepare(
+        `UPDATE prompts SET
+          title = ?, body = ?, target_ai = ?, category = ?, tags_json = ?,
+          notes = ?, pinned = ?, archived = ?, collection_id = ?, project_id = ?, variants_json = ?,
+          updated_at = ?
+         WHERE id = ? AND deleted_at IS NULL`,
+      )
+      .bind(
+        title,
+        body,
+        target_ai,
+        category,
+        serializeTagsJson(tags),
+        notes,
+        pinned ? 1 : 0,
+        archived ? 1 : 0,
+        collection_id,
+        project_id,
+        serializeVariantsJson(
+          variants as Parameters<typeof serializeVariantsJson>[0],
+        ),
+        ts,
+        id,
+      )
+      .run();
+  } else {
+    await db
+      .prepare(
+        `UPDATE prompts SET
+          title = ?, body = ?, target_ai = ?, category = ?, tags_json = ?,
+          notes = ?, pinned = ?, archived = ?, collection_id = ?, variants_json = ?,
+          updated_at = ?
+         WHERE id = ? AND deleted_at IS NULL`,
+      )
+      .bind(
+        title,
+        body,
+        target_ai,
+        category,
+        serializeTagsJson(tags),
+        notes,
+        pinned ? 1 : 0,
+        archived ? 1 : 0,
+        collection_id,
+        serializeVariantsJson(
+          variants as Parameters<typeof serializeVariantsJson>[0],
+        ),
+        ts,
+        id,
+      )
+      .run();
+  }
 
   if (opts?.snapshot !== false && contentChanged) {
     await insertVersionSnapshot(db, id, opts?.source ?? "manual");

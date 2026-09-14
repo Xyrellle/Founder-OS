@@ -359,15 +359,35 @@ export async function runSearch(
 
   async function searchPrompts(): Promise<void> {
     if (typeFilter && typeFilter !== "prompt") return;
-    const projectPromptClause = projectFilter ? "AND pr.project_id = ?" : "";
+    let hasProjectCol = false;
+    try {
+      const { results: cols } = await db
+        .prepare(`PRAGMA table_info(prompts)`)
+        .all<{ name: string }>();
+      hasProjectCol = (cols ?? []).some((c) => c.name === "project_id");
+    } catch {
+      hasProjectCol = false;
+    }
+    if (projectFilter && !hasProjectCol) return;
+    const projectPromptClause =
+      hasProjectCol && projectFilter ? "AND pr.project_id = ?" : "";
+    const projectIdSelect = hasProjectCol
+      ? "IFNULL(pr.project_id,'') AS project_id"
+      : "'' AS project_id";
+    const projectNameSelect = hasProjectCol
+      ? "IFNULL(p.name, 'Prompt Lab') AS project_name"
+      : "'Prompt Lab' AS project_name";
+    const projectJoin = hasProjectCol
+      ? "LEFT JOIN projects p ON p.id = pr.project_id"
+      : "";
     const sql = `
-      SELECT pr.id, IFNULL(pr.project_id,'') AS project_id,
-        IFNULL(p.name, 'Prompt Lab') AS project_name,
+      SELECT pr.id, ${projectIdSelect},
+        ${projectNameSelect},
         pr.title, pr.body, pr.tags_json, pr.notes,
         c.name AS collection_name,
         COALESCE(pr.last_used_at, pr.last_copied_at, pr.updated_at) AS recent_at
       FROM prompts pr
-      LEFT JOIN projects p ON p.id = pr.project_id
+      ${projectJoin}
       LEFT JOIN prompt_collections c ON c.id = pr.collection_id
       WHERE pr.deleted_at IS NULL
         AND pr.archived = 0
@@ -382,7 +402,7 @@ export async function runSearch(
       ORDER BY pr.updated_at DESC
       LIMIT ?
     `;
-    const binds = projectFilter
+    const binds = hasProjectCol && projectFilter
       ? [pattern, pattern, pattern, pattern, pattern, projectFilter, perEntity]
       : [pattern, pattern, pattern, pattern, pattern, perEntity];
     const { results: rows } = await db
