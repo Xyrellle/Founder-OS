@@ -1,10 +1,25 @@
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import {
   deleteProjectCover,
   deleteProjectIcon,
   uploadProjectCover,
   uploadProjectIcon,
 } from "../lib/api";
+import {
+  COVER_MENU_ESTIMATED_HEIGHT,
+  COVER_MENU_MIN_WIDTH,
+  computeCoverMenuPosition,
+  readTopbarInset,
+  type CoverMenuPosition,
+} from "../lib/coverMenuPosition";
 import { prepareImageForUpload, projectCoverUrl } from "../lib/mediaUpload";
 import type { ProjectDTO } from "../lib/validation";
 import CoverFinderModal from "./CoverFinderModal";
@@ -18,11 +33,13 @@ type MediaProps = {
 
 export function ProjectCoverHero({ project, onChange }: MediaProps) {
   const coverInputRef = useRef<HTMLInputElement | null>(null);
-  const menuWrapRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const menuId = useId();
   const [coverBusy, setCoverBusy] = useState(false);
   const [coverCropUrl, setCoverCropUrl] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<CoverMenuPosition | null>(null);
   const [finderOpen, setFinderOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attributionHint, setAttributionHint] = useState<string | null>(null);
@@ -31,21 +48,74 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
     ? projectCoverUrl(project.id, project.updated_at)
     : null;
 
+  const updateMenuPos = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const measured = menuRef.current?.getBoundingClientRect();
+    const menuW = Math.max(
+      COVER_MENU_MIN_WIDTH,
+      measured?.width ?? COVER_MENU_MIN_WIDTH,
+    );
+    const menuH = measured?.height ?? COVER_MENU_ESTIMATED_HEIGHT;
+    setMenuPos(
+      computeCoverMenuPosition({
+        trigger: {
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+          width: rect.width,
+          height: rect.height,
+        },
+        menu: { width: menuW, height: menuH },
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        topbarInset: readTopbarInset(),
+      }),
+    );
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!menuOpen) {
+      setMenuPos(null);
+      return;
+    }
+    // Estimate first (menu not mounted yet), then refine after portal paint.
+    updateMenuPos();
+    const id = requestAnimationFrame(() => updateMenuPos());
+    return () => cancelAnimationFrame(id);
+  }, [menuOpen, updateMenuPos]);
+
   useEffect(() => {
     if (!menuOpen) return;
     function onDoc(e: MouseEvent) {
-      if (!menuWrapRef.current?.contains(e.target as Node)) setMenuOpen(false);
+      const t = e.target as Node;
+      if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) {
+        return;
+      }
+      setMenuOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMenuOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    function onReposition() {
+      updateMenuPos();
     }
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
     return () => {
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
     };
-  }, [menuOpen]);
+  }, [menuOpen, updateMenuPos]);
 
   function openUpload() {
     setMenuOpen(false);
@@ -70,6 +140,40 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
       setCoverBusy(false);
     }
   }
+
+  const coverMenu =
+    menuOpen && menuPos && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            className={`cover-menu cover-menu--floating cover-menu--${menuPos.placement}`}
+            role="menu"
+            style={{
+              top: menuPos.top,
+              left: menuPos.left,
+              maxHeight: menuPos.maxHeight,
+            }}
+          >
+            <button type="button" role="menuitem" onClick={openUpload}>
+              Upload
+            </button>
+            <button type="button" role="menuitem" onClick={openSearch}>
+              Search Images
+            </button>
+            {/* Reposition not supported for project covers (no focal storage). */}
+            <button
+              type="button"
+              role="menuitem"
+              className="cover-menu-danger"
+              onClick={() => void removeCover()}
+            >
+              Remove
+            </button>
+          </div>,
+          document.body,
+        )
+      : null;
 
   return (
     <>
@@ -100,12 +204,10 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
         />
 
         {cover ? (
-          <div
-            className="project-cover-hero-actions project-cover-hero-actions--inset"
-            ref={menuWrapRef}
-          >
+          <div className="project-cover-hero-actions project-cover-hero-actions--inset">
             <div className="project-cover-menu-wrap">
               <button
+                ref={triggerRef}
                 type="button"
                 className="btn btn-sm project-cover-glass-btn"
                 disabled={coverBusy}
@@ -116,25 +218,7 @@ export function ProjectCoverHero({ project, onChange }: MediaProps) {
               >
                 {coverBusy ? "Working…" : "Cover ▾"}
               </button>
-              {menuOpen ? (
-                <div id={menuId} className="cover-menu" role="menu">
-                  <button type="button" role="menuitem" onClick={openUpload}>
-                    Upload
-                  </button>
-                  <button type="button" role="menuitem" onClick={openSearch}>
-                    Search Images
-                  </button>
-                  {/* Reposition not supported for project covers (no focal storage). */}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="cover-menu-danger"
-                    onClick={() => void removeCover()}
-                  >
-                    Remove
-                  </button>
-                </div>
-              ) : null}
+              {coverMenu}
             </div>
           </div>
         ) : (
