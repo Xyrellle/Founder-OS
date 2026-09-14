@@ -29,12 +29,13 @@ import {
   type CSSProperties,
   type ChangeEvent,
 } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import MediaCropModal from "../components/MediaCropModal";
 import NoteAssistModal from "../components/NoteAssistModal";
 import {
   createGlobalNote,
   createNoteLabel,
+  createPrompt,
   deleteGlobalNote,
   deleteGlobalNoteCover,
   deleteNoteLabel,
@@ -102,6 +103,7 @@ function NoteLabelChips({
 export default function NotesPage() {
   const reduceMotion = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [notes, setNotes] = useState<GlobalNoteDTO[] | null>(null);
   const [labels, setLabels] = useState<NoteLabelDTO[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -475,6 +477,44 @@ export default function NotesPage() {
       setBusy(false);
     }
   }
+
+  async function saveOpenAsPrompt() {
+    if (!openNote) return;
+    const title = (draftTitle || openNote.title || "").trim();
+    const body = (draftBody ?? openNote.body ?? "").trim();
+    if (!title && !body) {
+      setError("Note is empty — nothing to save as prompt");
+      return;
+    }
+    if (
+      !window.confirm(
+        "Save this note as a Prompt Lab prompt? The original note stays intact.",
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setMoreMenuOpen(false);
+    setError(null);
+    try {
+      const prompt = await createPrompt({
+        title: title || "Untitled prompt",
+        body: body || title,
+        target_ai: "Generic",
+        category: "Other",
+        tags: [],
+        notes: "Saved from Note (original note left intact)",
+        pinned: false,
+        archived: false,
+      });
+      navigate(`/prompt-lab?prompt=${encodeURIComponent(prompt.id)}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save as prompt");
+    } finally {
+      setBusy(false);
+    }
+  }
+
 
   async function onCreateLabel() {
     const name = newLabelName.trim();
@@ -1255,6 +1295,15 @@ export default function NotesPage() {
                     onClick={() => void duplicateOpen()}
                   >
                     <Copy size={14} aria-hidden="true" /> Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    role="menuitem"
+                    disabled={busy}
+                    onClick={() => void saveOpenAsPrompt()}
+                  >
+                    <Sparkles size={14} aria-hidden="true" /> Save as Prompt
                   </button>
                   {openNote.cover_object_key ? (
                     <button

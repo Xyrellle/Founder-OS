@@ -3,16 +3,21 @@ import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import PremiumSearchField from "../components/PremiumSearchField";
 import { fetchProjects, fetchSearch } from "../lib/api";
-import { SEARCH_RESULT_TYPES, type SearchResultDTO } from "../lib/search";
+import {
+  SEARCH_RESULT_TYPES,
+  highlightSegments,
+  type SearchResultDTO,
+} from "../lib/search";
 import type { ProjectDTO } from "../lib/validation";
 
-const PRIMARY_TYPES = ["project", "task", "note"] as const;
+const PRIMARY_TYPES = ["project", "task", "note", "prompt"] as const;
 const ADVANCED_TYPES = ["decision", "checkpoint", "link"] as const;
 
 const TYPE_LABELS: Record<(typeof SEARCH_RESULT_TYPES)[number], string> = {
   project: "Project",
   task: "Task",
   note: "Note",
+  prompt: "Prompt",
   decision: "Decision",
   checkpoint: "Checkpoint",
   link: "Update",
@@ -127,7 +132,7 @@ export default function SearchPage() {
         <div>
           <h1>Search</h1>
           <p className="page-subtitle">
-            Find projects, tasks, notes, and updates.
+            Find projects, tasks, notes, prompts, and updates.
           </p>
         </div>
       </div>
@@ -209,13 +214,39 @@ export default function SearchPage() {
               <div className="item-card-head">
                 <div>
                   <span className="badge">{resultTypeLabel(r.type)}</span>{" "}
-                  <Link to={r.href}>{r.title}</Link>
+                  <Link to={r.href}>
+                    {highlightSegments(r.title, activeQuery.q).map((seg, j) =>
+                      seg.hit ? (
+                        <mark key={j} className="search-hit">
+                          {seg.text}
+                        </mark>
+                      ) : (
+                        <span key={j}>{seg.text}</span>
+                      ),
+                    )}
+                  </Link>
                 </div>
-                <Link className="muted" to={`/projects/${r.projectId}`}>
-                  {r.projectName}
-                </Link>
+                {r.projectId ? (
+                  <Link className="muted" to={`/projects/${r.projectId}`}>
+                    {r.projectName}
+                  </Link>
+                ) : (
+                  <span className="muted">{r.projectName}</span>
+                )}
               </div>
-              {r.snippet ? <p className="item-body muted">{r.snippet}</p> : null}
+              {r.snippet ? (
+                <p className="item-body muted">
+                  {highlightSegments(r.snippet, activeQuery.q).map((seg, j) =>
+                    seg.hit ? (
+                      <mark key={j} className="search-hit">
+                        {seg.text}
+                      </mark>
+                    ) : (
+                      <span key={j}>{seg.text}</span>
+                    ),
+                  )}
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>

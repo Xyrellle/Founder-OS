@@ -9856,3 +9856,12 @@ html[data-neon-edge="off"] .premium-search-perimeter {
 @media (max-width: 900px) {
   .prompt-lab-split-v2 { grid-template-columns: 1fr; }
 }
+
+
+/* Batch 3 — Global Search highlight */
+mark.search-hit {
+  background: color-mix(in oklab, var(--accent, #34d399) 35%, transparent);
+  color: inherit;
+  padding: 0 0.1em;
+  border-radius: 0.15em;
+}

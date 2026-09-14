@@ -93,6 +93,8 @@ export async function handlePrompts(
         : null;
       const collectionId = url.searchParams.get("collectionId");
       const uncategorized = url.searchParams.get("uncategorized") === "1";
+      const projectId = url.searchParams.get("projectId");
+      const unlinked = url.searchParams.get("unlinked") === "1";
       const q = url.searchParams.get("q");
       const sortRaw = url.searchParams.get("sort");
       const sort =
@@ -118,6 +120,8 @@ export async function handlePrompts(
         tags,
         collectionId: collectionId || null,
         uncategorized: uncategorized || undefined,
+        projectId: projectId || null,
+        unlinked: unlinked || undefined,
         q: q || null,
         sort,
         limit,

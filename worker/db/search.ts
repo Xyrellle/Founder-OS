@@ -1,11 +1,14 @@
 import { sqlExcludeArchivedProjects } from "../../src/lib/archive";
 import {
+  compareSearchResults,
   escapeLikePattern,
+  scoreSearchMatch,
   snippetAround,
   type SearchQueryInput,
   type SearchResultDTO,
   type SearchResultType,
 } from "../../src/lib/search";
+import { parseTagsJson } from "../../src/lib/prompts";
 
 type NamedRow = {
   id: string;
@@ -13,33 +16,61 @@ type NamedRow = {
   project_name: string;
   title: string | null;
   body: string | null;
+  tags_json?: string | null;
+  notes?: string | null;
+  collection_name?: string | null;
+  recent_at?: string | null;
 };
 
 function likeBind(q: string): string {
   return `%${escapeLikePattern(q)}%`;
 }
 
-function pushResult(
+function pushScored(
   out: SearchResultDTO[],
   args: {
     type: SearchResultType;
     projectId: string;
     projectName: string;
     title: string;
-    text: string;
+    body?: string;
+    tags?: string[];
+    notes?: string;
+    collection?: string;
+    recentAt?: string | null;
     query: string;
     href: string;
-    limit: number;
   },
 ): void {
-  if (out.length >= args.limit) return;
+  const { score, matchField } = scoreSearchMatch({
+    query: args.query,
+    title: args.title,
+    body: args.body,
+    tags: args.tags,
+    notes: args.notes,
+    collection: args.collection,
+    recentAt: args.recentAt,
+  });
+  if (score <= 0) return;
+  const textForSnippet =
+    matchField === "title"
+      ? args.title
+      : matchField === "tags"
+        ? (args.tags ?? []).join(", ")
+        : matchField === "notes"
+          ? args.notes ?? ""
+          : matchField === "collection"
+            ? args.collection ?? ""
+            : `${args.title} ${args.body ?? ""} ${args.notes ?? ""}`;
   out.push({
     type: args.type,
     projectId: args.projectId,
     projectName: args.projectName,
     title: args.title,
-    snippet: snippetAround(args.text, args.query),
+    snippet: snippetAround(textForSnippet || args.title, args.query),
     href: args.href,
+    score,
+    matchField,
   });
 }
 
@@ -60,6 +91,8 @@ export async function runSearch(
 
   const projectClause = projectFilter ? "AND p.id = ?" : "";
   const projectBinds = projectFilter ? [projectFilter] : [];
+  // Over-fetch per entity then rank globally.
+  const perEntity = Math.min(Math.max(limit * 2, 20), 80);
 
   async function searchProjects(): Promise<void> {
     if (typeFilter && typeFilter !== "project") return;
@@ -67,7 +100,8 @@ export async function runSearch(
       SELECT id, id AS project_id, name AS project_name, name AS title,
         COALESCE(objective,'') || ' ' || COALESCE(short_description,'') || ' ' ||
         COALESCE(current_state,'') || ' ' || COALESCE(blocker,'') || ' ' ||
-        COALESCE(next_action,'') || ' ' || COALESCE(category,'') AS body
+        COALESCE(next_action,'') || ' ' || COALESCE(category,'') AS body,
+        p.updated_at AS recent_at
       FROM projects p
       WHERE (
         p.name LIKE ? ESCAPE '\\' OR
@@ -84,31 +118,31 @@ export async function runSearch(
       LIMIT ?
     `;
     const binds = projectFilter
-      ? [pattern, pattern, pattern, pattern, pattern, pattern, pattern, projectFilter, limit]
-      : [pattern, pattern, pattern, pattern, pattern, pattern, pattern, limit];
+      ? [pattern, pattern, pattern, pattern, pattern, pattern, pattern, projectFilter, perEntity]
+      : [pattern, pattern, pattern, pattern, pattern, pattern, pattern, perEntity];
     const { results: rows } = await db
       .prepare(sql)
       .bind(...binds)
       .all<NamedRow>();
     for (const row of rows ?? []) {
-      pushResult(results, {
+      pushScored(results, {
         type: "project",
         projectId: row.project_id,
         projectName: row.project_name,
         title: row.title ?? row.project_name,
-        text: `${row.title ?? ""} ${row.body ?? ""}`,
+        body: row.body ?? "",
+        recentAt: row.recent_at,
         query: query.q,
         href: `/projects/${row.project_id}`,
-        limit,
       });
     }
   }
 
-  async function searchNotes(): Promise<void> {
+  async function searchProjectNotes(): Promise<void> {
     if (typeFilter && typeFilter !== "note") return;
     const sql = `
       SELECT n.id, n.project_id, p.name AS project_name, n.title,
-        n.body AS body
+        n.body AS body, n.updated_at AS recent_at
       FROM notes n
       JOIN projects p ON p.id = n.project_id
       WHERE (
@@ -119,21 +153,56 @@ export async function runSearch(
       ORDER BY n.updated_at DESC
       LIMIT ?
     `;
-    const binds = [...[pattern, pattern], ...projectBinds, limit];
+    const binds = [...[pattern, pattern], ...projectBinds, perEntity];
     const { results: rows } = await db
       .prepare(sql)
       .bind(...binds)
       .all<NamedRow>();
     for (const row of rows ?? []) {
-      pushResult(results, {
+      pushScored(results, {
         type: "note",
         projectId: row.project_id,
         projectName: row.project_name,
         title: row.title || "(untitled note)",
-        text: `${row.title ?? ""} ${row.body ?? ""}`,
+        body: row.body ?? "",
+        recentAt: row.recent_at,
         query: query.q,
         href: `/projects/${row.project_id}?tab=Notes`,
-        limit,
+      });
+    }
+  }
+
+  async function searchGlobalNotes(): Promise<void> {
+    if (typeFilter && typeFilter !== "note") return;
+    // Global notes are not project-scoped; skip when filtering by project.
+    if (projectFilter) return;
+    const sql = `
+      SELECT id, '' AS project_id, 'Notes' AS project_name,
+        title, body, updated_at AS recent_at
+      FROM global_notes
+      WHERE deleted_at IS NULL
+        AND archived = 0
+        AND (
+          IFNULL(title,'') LIKE ? ESCAPE '\\' OR
+          body LIKE ? ESCAPE '\\'
+        )
+      ORDER BY updated_at DESC
+      LIMIT ?
+    `;
+    const { results: rows } = await db
+      .prepare(sql)
+      .bind(pattern, pattern, perEntity)
+      .all<NamedRow>();
+    for (const row of rows ?? []) {
+      pushScored(results, {
+        type: "note",
+        projectId: "",
+        projectName: "Notes",
+        title: row.title || "(untitled note)",
+        body: row.body ?? "",
+        recentAt: row.recent_at,
+        query: query.q,
+        href: `/notes?note=${encodeURIComponent(row.id)}`,
       });
     }
   }
@@ -142,7 +211,8 @@ export async function runSearch(
     if (typeFilter && typeFilter !== "decision") return;
     const sql = `
       SELECT d.id, d.project_id, p.name AS project_name, d.title,
-        COALESCE(d.decision,'') || ' ' || COALESCE(d.rationale,'') AS body
+        COALESCE(d.decision,'') || ' ' || COALESCE(d.rationale,'') AS body,
+        d.decided_at AS recent_at
       FROM decisions d
       JOIN projects p ON p.id = d.project_id
       WHERE (
@@ -154,21 +224,21 @@ export async function runSearch(
       ORDER BY d.decided_at DESC
       LIMIT ?
     `;
-    const binds = [...[pattern, pattern, pattern], ...projectBinds, limit];
+    const binds = [...[pattern, pattern, pattern], ...projectBinds, perEntity];
     const { results: rows } = await db
       .prepare(sql)
       .bind(...binds)
       .all<NamedRow>();
     for (const row of rows ?? []) {
-      pushResult(results, {
+      pushScored(results, {
         type: "decision",
         projectId: row.project_id,
         projectName: row.project_name,
         title: row.title ?? "Decision",
-        text: `${row.title ?? ""} ${row.body ?? ""}`,
+        body: row.body ?? "",
+        recentAt: row.recent_at,
         query: query.q,
         href: `/projects/${row.project_id}?tab=Decisions`,
-        limit,
       });
     }
   }
@@ -180,7 +250,8 @@ export async function runSearch(
         CASE WHEN TRIM(c.summary) = '' THEN 'Checkpoint' ELSE c.summary END AS title,
         COALESCE(c.summary,'') || ' ' || COALESCE(c.last_verified_state,'') || ' ' ||
         COALESCE(c.current_decision_summary,'') || ' ' || COALESCE(c.unresolved_items,'') || ' ' ||
-        COALESCE(c.exact_next_action,'') AS body
+        COALESCE(c.exact_next_action,'') AS body,
+        c.checkpoint_at AS recent_at
       FROM checkpoints c
       JOIN projects p ON p.id = c.project_id
       WHERE (
@@ -197,22 +268,22 @@ export async function runSearch(
     const binds = [
       ...[pattern, pattern, pattern, pattern, pattern],
       ...projectBinds,
-      limit,
+      perEntity,
     ];
     const { results: rows } = await db
       .prepare(sql)
       .bind(...binds)
       .all<NamedRow>();
     for (const row of rows ?? []) {
-      pushResult(results, {
+      pushScored(results, {
         type: "checkpoint",
         projectId: row.project_id,
         projectName: row.project_name,
         title: row.title || "Checkpoint",
-        text: `${row.title ?? ""} ${row.body ?? ""}`,
+        body: row.body ?? "",
+        recentAt: row.recent_at,
         query: query.q,
         href: `/projects/${row.project_id}?tab=Checkpoints`,
-        limit,
       });
     }
   }
@@ -220,29 +291,31 @@ export async function runSearch(
   async function searchTasks(): Promise<void> {
     if (typeFilter && typeFilter !== "task") return;
     const sql = `
-      SELECT t.id, t.project_id, p.name AS project_name, t.title, '' AS body
+      SELECT t.id, t.project_id, p.name AS project_name, t.title, '' AS body,
+        t.created_at AS recent_at
       FROM tasks t
       JOIN projects p ON p.id = t.project_id
-      WHERE t.title LIKE ? ESCAPE '\\'
+      WHERE t.deleted_at IS NULL
+        AND t.title LIKE ? ESCAPE '\\'
       ${archiveClause} ${projectClause}
       ORDER BY t.created_at DESC
       LIMIT ?
     `;
-    const binds = [pattern, ...projectBinds, limit];
+    const binds = [pattern, ...projectBinds, perEntity];
     const { results: rows } = await db
       .prepare(sql)
       .bind(...binds)
       .all<NamedRow>();
     for (const row of rows ?? []) {
-      pushResult(results, {
+      pushScored(results, {
         type: "task",
         projectId: row.project_id,
         projectName: row.project_name,
         title: row.title ?? "Task",
-        text: row.title ?? "",
+        body: "",
+        recentAt: row.recent_at,
         query: query.q,
         href: `/projects/${row.project_id}?tab=Tasks`,
-        limit,
       });
     }
   }
@@ -252,7 +325,8 @@ export async function runSearch(
     const sql = `
       SELECT l.id, l.project_id, p.name AS project_name,
         COALESCE(NULLIF(l.label,''), l.kind) AS title,
-        COALESCE(l.label,'') || ' ' || l.url AS body
+        COALESCE(l.label,'') || ' ' || l.url AS body,
+        l.created_at AS recent_at
       FROM project_links l
       JOIN projects p ON p.id = l.project_id
       WHERE (
@@ -264,32 +338,83 @@ export async function runSearch(
       ORDER BY l.created_at DESC
       LIMIT ?
     `;
-    const binds = [...[pattern, pattern, pattern], ...projectBinds, limit];
+    const binds = [...[pattern, pattern, pattern], ...projectBinds, perEntity];
     const { results: rows } = await db
       .prepare(sql)
       .bind(...binds)
       .all<NamedRow>();
     for (const row of rows ?? []) {
-      pushResult(results, {
+      pushScored(results, {
         type: "link",
         projectId: row.project_id,
         projectName: row.project_name,
         title: row.title ?? "Link",
-        text: `${row.title ?? ""} ${row.body ?? ""}`,
+        body: row.body ?? "",
+        recentAt: row.recent_at,
         query: query.q,
         href: `/projects/${row.project_id}?tab=Links`,
-        limit,
       });
     }
   }
 
-  // Run entity searches; stop early if limit reached to keep queries bounded.
-  await searchProjects();
-  if (results.length < limit) await searchNotes();
-  if (results.length < limit) await searchDecisions();
-  if (results.length < limit) await searchCheckpoints();
-  if (results.length < limit) await searchTasks();
-  if (results.length < limit) await searchLinks();
+  async function searchPrompts(): Promise<void> {
+    if (typeFilter && typeFilter !== "prompt") return;
+    const projectPromptClause = projectFilter ? "AND pr.project_id = ?" : "";
+    const sql = `
+      SELECT pr.id, IFNULL(pr.project_id,'') AS project_id,
+        IFNULL(p.name, 'Prompt Lab') AS project_name,
+        pr.title, pr.body, pr.tags_json, pr.notes,
+        c.name AS collection_name,
+        COALESCE(pr.last_used_at, pr.last_copied_at, pr.updated_at) AS recent_at
+      FROM prompts pr
+      LEFT JOIN projects p ON p.id = pr.project_id
+      LEFT JOIN prompt_collections c ON c.id = pr.collection_id
+      WHERE pr.deleted_at IS NULL
+        AND pr.archived = 0
+        AND (
+          IFNULL(pr.title,'') LIKE ? ESCAPE '\\' OR
+          pr.body LIKE ? ESCAPE '\\' OR
+          IFNULL(pr.notes,'') LIKE ? ESCAPE '\\' OR
+          IFNULL(pr.tags_json,'') LIKE ? ESCAPE '\\' OR
+          IFNULL(c.name,'') LIKE ? ESCAPE '\\'
+        )
+        ${projectPromptClause}
+      ORDER BY pr.updated_at DESC
+      LIMIT ?
+    `;
+    const binds = projectFilter
+      ? [pattern, pattern, pattern, pattern, pattern, projectFilter, perEntity]
+      : [pattern, pattern, pattern, pattern, pattern, perEntity];
+    const { results: rows } = await db
+      .prepare(sql)
+      .bind(...binds)
+      .all<NamedRow>();
+    for (const row of rows ?? []) {
+      pushScored(results, {
+        type: "prompt",
+        projectId: row.project_id || "",
+        projectName: row.project_name || "Prompt Lab",
+        title: row.title || "(untitled prompt)",
+        body: row.body ?? "",
+        tags: parseTagsJson(row.tags_json),
+        notes: row.notes ?? "",
+        collection: row.collection_name ?? "",
+        recentAt: row.recent_at,
+        query: query.q,
+        href: `/prompt-lab?prompt=${encodeURIComponent(row.id)}`,
+      });
+    }
+  }
 
+  await searchProjects();
+  await searchTasks();
+  await searchProjectNotes();
+  await searchGlobalNotes();
+  await searchPrompts();
+  if (!typeFilter || typeFilter === "link") await searchLinks();
+  if (!typeFilter || typeFilter === "decision") await searchDecisions();
+  if (!typeFilter || typeFilter === "checkpoint") await searchCheckpoints();
+
+  results.sort(compareSearchResults);
   return results.slice(0, limit);
 }

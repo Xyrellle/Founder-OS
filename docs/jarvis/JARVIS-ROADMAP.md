@@ -56,7 +56,18 @@ JARVIS is the Founder’s concise in-app assistant for Founder OS.
 - Cover hero: **Cover ▾** inset glass inside image; no-cover centered **Add Cover**
 - **Out of scope still:** Gate exposure, wake-word, new D1 migration
 
-## v0.3b — Deeper approval writes (next)
+## v0.3b — Prompt Lab actions + search companion (Batch 3 — this batch)
+
+- Prompt read/search: `searchPrompts`, `openPrompt`, `copyPrompt`
+- Prompt mutations: `createPrompt`, `updatePrompt`, `duplicatePrompt`, `pinPrompt`, `archivePrompt`
+- More actions: `openProject`, `searchNotes`, `updateTask`, `pauseProject`/`resumeProject`, `pinProject`
+- Exact grounding: mutation fields from explicit payload / approved preview only — never PAGE CONTEXT leak
+- Higher-risk actions show exact mutation preview → Approve → API → success only on real `ok:true`
+- Global Search Prompts scope + ranking; Command Palette Prompt Lab entries
+- Notes ↔ Prompt Lab explicit bridges; optional Prompt ↔ Project link (`0012`)
+- **Out of scope still:** Gate exposure, wake-word, shell/arbitrary URLs, delete/trash bulk auto
+
+## v0.3c — Deeper approval writes (next)
 
 - Propose → preview → **Approve / Cancel** for: patch project text fields, bulk/overwrite
 - Audit-friendly activity events for applied proposals

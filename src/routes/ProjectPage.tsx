@@ -42,6 +42,7 @@ import {
   fetchTasks,
   pauseProject,
   fetchProject,
+  fetchPrompts,
   reopenProject,
   resumeProject,
   softDeleteProject,
@@ -64,6 +65,7 @@ import type {
   PauseProjectInput,
   ProjectDTO,
   ProjectLinkDTO,
+  PromptDTO,
   ReopenProjectInput,
   ResumeProjectInput,
   TaskDTO,
@@ -113,6 +115,7 @@ export default function ProjectPage() {
   const [copyToast, setCopyToast] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [tasks, setTasks] = useState<TaskDTO[]>([]);
+  const [linkedPrompts, setLinkedPrompts] = useState<PromptDTO[]>([]);
   const [postCloseBanner, setPostCloseBanner] = useState(false);
   const [tasksRefreshKey, setTasksRefreshKey] = useState(0);
   const [overflowOpen, setOverflowOpen] = useState(false);
@@ -205,6 +208,9 @@ export default function ProjectPage() {
         }
         if (tasksResult.status === "fulfilled") {
           setTasks(tasksResult.value);
+          void fetchPrompts({ projectId: id, limit: 20 })
+            .then(setLinkedPrompts)
+            .catch(() => setLinkedPrompts([]));
         }
       })
       .catch((err: unknown) => {
@@ -856,6 +862,37 @@ export default function ProjectPage() {
                       Done
                     </button>
                   </div>
+                )}
+              </section>
+
+              <section className="card overview-prompts-card" aria-label="Linked prompts">
+                <div className="overview-read-head">
+                  <h2>LINKED PROMPTS</h2>
+                  <Link
+                    className="btn btn-sm"
+                    to={`/prompt-lab?projectId=${encodeURIComponent(project.id)}`}
+                  >
+                    Open Prompt Lab
+                  </Link>
+                </div>
+                {linkedPrompts.length === 0 ? (
+                  <p className="muted">
+                    No prompts linked to this project. Optional — link from Prompt Lab.
+                  </p>
+                ) : (
+                  <ul className="overview-note-preview item-list">
+                    {linkedPrompts.map((p) => (
+                      <li key={p.id} className="overview-note-card">
+                        <Link to={`/prompt-lab?prompt=${encodeURIComponent(p.id)}`}>
+                          <strong>{p.pinned ? "📌 " : ""}{p.title.trim() || "Untitled prompt"}</strong>
+                        </Link>
+                        <p className="muted">
+                          {p.body.trim().slice(0, 120)}
+                          {p.body.trim().length > 120 ? "…" : ""}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </section>
 

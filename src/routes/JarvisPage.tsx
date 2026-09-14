@@ -16,9 +16,18 @@ import SafeMarkdown from "../components/SafeMarkdown";
 import { useTheme } from "../components/ThemeProvider";
 import {
   createGlobalNote,
+  createPrompt,
   createTask,
+  duplicatePrompt,
   fetchDashboard,
+  fetchPrompt,
   fetchProjects,
+  pauseProject,
+  recordPromptUse,
+  resumeProject,
+  updatePrompt,
+  updateProject,
+  updateTask,
 } from "../lib/api";
 import { ACCENT_PRESETS } from "../lib/appearance";
 import {
@@ -34,8 +43,10 @@ import {
   JARVIS_APPEARANCE_QUICK_COMMANDS,
   friendlyAssistError,
   jarvisActionLabel,
+  jarvisActionPreview,
   jarvisActionRisk,
   looksLikeFalseMutationClaim,
+  mutationPayloadHasContextLeak,
   parseJarvisActionPipeline,
   stripJarvisActionJson,
   type JarvisAction,
@@ -298,6 +309,15 @@ export default function JarvisPage() {
             };
           }
           case "createNote": {
+            const preview = jarvisActionPreview(action);
+            if (mutationPayloadHasContextLeak(preview)) {
+              return {
+                action,
+                ok: false,
+                message: "Blocked: mutation payload looked like PAGE CONTEXT leak",
+                preview,
+              };
+            }
             const note = await createGlobalNote({
               title: action.title ?? "",
               body: action.body,
@@ -333,12 +353,248 @@ export default function JarvisPage() {
                 message: "Need a project context to create a task",
               };
             }
+            const preview = jarvisActionPreview(action);
+            if (mutationPayloadHasContextLeak(preview)) {
+              return {
+                action,
+                ok: false,
+                message: "Blocked: mutation payload looked like PAGE CONTEXT leak",
+                preview,
+              };
+            }
             await createTask(projectId, { title: action.title });
             window.dispatchEvent(new Event("founder-os-ai-tasks-added"));
             return {
               action,
               ok: true,
               message: `Created task “${action.title}”`,
+              projectId,
+              preview,
+            };
+          }
+          case "updateTask": {
+            const preview = jarvisActionPreview(action);
+            if (mutationPayloadHasContextLeak(preview)) {
+              return {
+                action,
+                ok: false,
+                message: "Blocked: mutation payload looked like PAGE CONTEXT leak",
+                preview,
+              };
+            }
+            const status =
+              action.status === "done"
+                ? "DONE"
+                : action.status === "open"
+                  ? "OPEN"
+                  : undefined;
+            await updateTask(action.projectId, action.taskId, {
+              title: action.title,
+              status: status as "OPEN" | "DONE" | undefined,
+            });
+            window.dispatchEvent(new Event("founder-os-ai-tasks-added"));
+            return {
+              action,
+              ok: true,
+              message: "Updated task",
+              projectId: action.projectId,
+              preview,
+            };
+          }
+          case "searchPrompts": {
+            const q = encodeURIComponent(action.query);
+            const path = action.openLab
+              ? `/prompt-lab?q=${q}`
+              : `/search?type=prompt&q=${q}`;
+            navigate(path);
+            return {
+              action,
+              ok: true,
+              message: `Searching prompts for “${action.query}”`,
+              path,
+            };
+          }
+          case "openPrompt": {
+            const path = `/prompt-lab?prompt=${encodeURIComponent(action.promptId)}`;
+            navigate(path);
+            return {
+              action,
+              ok: true,
+              message: action.label?.trim() || "Opened prompt",
+              promptId: action.promptId,
+              path,
+            };
+          }
+          case "copyPrompt": {
+            const prompt = await fetchPrompt(action.promptId);
+            const text = prompt.body;
+            try {
+              await navigator.clipboard.writeText(text);
+            } catch {
+              return {
+                action,
+                ok: false,
+                message: "Clipboard unavailable",
+                promptId: action.promptId,
+              };
+            }
+            try {
+              await recordPromptUse(action.promptId, "copy");
+            } catch {
+              /* counters are best-effort */
+            }
+            return {
+              action,
+              ok: true,
+              message: `Copied “${prompt.title || "prompt"}”`,
+              promptId: action.promptId,
+            };
+          }
+          case "createPrompt": {
+            const preview = jarvisActionPreview(action);
+            if (mutationPayloadHasContextLeak(preview)) {
+              return {
+                action,
+                ok: false,
+                message: "Blocked: mutation payload looked like PAGE CONTEXT leak",
+                preview,
+              };
+            }
+            const created = await createPrompt({
+              title: action.title ?? "",
+              body: action.body,
+              target_ai: (action.target_ai as "Generic") || "Generic",
+              category: (action.category as "Other") || "Other",
+              tags: action.tags ?? [],
+              notes: action.notes ?? "",
+              project_id: action.projectId ?? null,
+            });
+            if (action.openAfter !== false) {
+              navigate(`/prompt-lab?prompt=${encodeURIComponent(created.id)}`);
+            }
+            return {
+              action,
+              ok: true,
+              message: `Created prompt${action.title ? ` “${action.title}”` : ""}`,
+              promptId: created.id,
+              preview,
+            };
+          }
+          case "updatePrompt": {
+            const preview = jarvisActionPreview(action);
+            if (mutationPayloadHasContextLeak(preview)) {
+              return {
+                action,
+                ok: false,
+                message: "Blocked: mutation payload looked like PAGE CONTEXT leak",
+                preview,
+              };
+            }
+            const patch: Record<string, unknown> = {};
+            if (action.title !== undefined) patch.title = action.title;
+            if (action.body !== undefined) patch.body = action.body;
+            if (action.target_ai !== undefined) patch.target_ai = action.target_ai;
+            if (action.category !== undefined) patch.category = action.category;
+            if (action.tags !== undefined) patch.tags = action.tags;
+            if (action.notes !== undefined) patch.notes = action.notes;
+            if (action.pinned !== undefined) patch.pinned = action.pinned;
+            if (action.archived !== undefined) patch.archived = action.archived;
+            if (action.projectId !== undefined) patch.project_id = action.projectId;
+            await updatePrompt(action.promptId, patch as Parameters<typeof updatePrompt>[1]);
+            return {
+              action,
+              ok: true,
+              message: "Updated prompt",
+              promptId: action.promptId,
+              preview,
+            };
+          }
+          case "duplicatePrompt": {
+            const dup = await duplicatePrompt(action.promptId);
+            if (action.openAfter) {
+              navigate(`/prompt-lab?prompt=${encodeURIComponent(dup.id)}`);
+            }
+            return {
+              action,
+              ok: true,
+              message: `Duplicated “${dup.title || "prompt"}”`,
+              promptId: dup.id,
+              preview: jarvisActionPreview(action),
+            };
+          }
+          case "pinPrompt": {
+            await updatePrompt(action.promptId, { pinned: action.pinned });
+            return {
+              action,
+              ok: true,
+              message: action.pinned ? "Pinned prompt" : "Unpinned prompt",
+              promptId: action.promptId,
+              preview: jarvisActionPreview(action),
+            };
+          }
+          case "archivePrompt": {
+            await updatePrompt(action.promptId, { archived: action.archived });
+            return {
+              action,
+              ok: true,
+              message: action.archived ? "Archived prompt" : "Unarchived prompt",
+              promptId: action.promptId,
+              preview: jarvisActionPreview(action),
+            };
+          }
+          case "openProject": {
+            const path = `/projects/${encodeURIComponent(action.projectId)}`;
+            navigate(path);
+            return {
+              action,
+              ok: true,
+              message: action.label?.trim() || "Opened project",
+              projectId: action.projectId,
+              path,
+            };
+          }
+          case "searchNotes": {
+            const path = `/search?type=note&q=${encodeURIComponent(action.query)}`;
+            navigate(path);
+            return {
+              action,
+              ok: true,
+              message: `Searching notes for “${action.query}”`,
+              path,
+            };
+          }
+          case "pauseProject": {
+            const preview = jarvisActionPreview(action);
+            await pauseProject(action.projectId, {
+              summary: "Paused via JARVIS",
+            });
+            return {
+              action,
+              ok: true,
+              message: "Paused project",
+              projectId: action.projectId,
+              preview,
+            };
+          }
+          case "resumeProject": {
+            const preview = jarvisActionPreview(action);
+            await resumeProject(action.projectId, { lifecycle_state: "ACTIVE" });
+            return {
+              action,
+              ok: true,
+              message: "Resumed project",
+              projectId: action.projectId,
+              preview,
+            };
+          }
+          case "pinProject": {
+            await updateProject(action.projectId, { pinned: action.pinned });
+            return {
+              action,
+              ok: true,
+              message: action.pinned ? "Pinned project" : "Unpinned project",
+              projectId: action.projectId,
+              preview: jarvisActionPreview(action),
             };
           }
           default:
@@ -370,6 +626,7 @@ export default function JarvisPage() {
             action,
             ok: false,
             message: "Needs approval",
+            preview: jarvisActionPreview(action),
           });
           continue;
         }
@@ -918,6 +1175,11 @@ export default function JarvisPage() {
                                   : `✗ ${result?.message ?? "Failed"}`}
                             </div>
                             {pending ? (
+                              <pre className="jarvis-action-preview muted" style={{ fontSize: "0.72rem", whiteSpace: "pre-wrap", margin: "0.35rem 0" }}>
+                                {JSON.stringify(jarvisActionPreview(a), null, 2)}
+                              </pre>
+                            ) : null}
+                            {pending ? (
                               <div className="ai-assist-write-actions">
                                 <button
                                   type="button"
@@ -952,6 +1214,23 @@ export default function JarvisPage() {
                                 }
                               >
                                 Open note
+                              </button>
+                            ) : null}
+                            {result?.ok &&
+                            result.promptId &&
+                            (a.type === "createPrompt" ||
+                              a.type === "duplicatePrompt" ||
+                              a.type === "openPrompt") ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() =>
+                                  navigate(
+                                    `/prompt-lab?prompt=${encodeURIComponent(result.promptId!)}`,
+                                  )
+                                }
+                              >
+                                Open prompt
                               </button>
                             ) : null}
                           </div>
