@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-14** (Batch 1 — Cover ▾ adaptive portal menu + CURRENT-STATE cleanup; Prompt Lab shipped; D1 `0010` **APPLIED**; `0007`/`0008`/`0009` APPLIED — do not re-run) by FOUNDER OS BUILDER.
+Last verified: **2026-09-14** (Batch 2 — Prompt Lab V2 core; Batch 1 Cover adaptive complete; D1 `0010` **APPLIED**; `0011` pending apply then deploy; `0007`–`0010` do not re-run) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `a448473` (PR #38 Batch 1 Cover adaptive + CURRENT-STATE; Prompt Lab #36/`901c4db`, docs #37/`510fd89`) |
+| HEAD (at handoff) | Batch 2 Prompt Lab V2 on `feat/prompt-lab-v2` (merge pending); prior main `b7aa354` / Batch 1 `a448473` |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062` (Batch 1 Cover adaptive + CURRENT-STATE; PR #38 → `a448473`; prior Prompt Lab `f9b5ec14` historical) |
+| Version (at handoff) | `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062` (Batch 1; update after Batch 2 deploy) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
@@ -525,6 +525,25 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Actions unchanged: Upload / Search Images / Remove. No-cover **Add Cover** unchanged.
 - Do **not** re-run `0007`/`0008`/`0009`/`0010`. Do **not** recreate infra. Do **not** touch Public Gate. `FIELD_LIMITS.currentState=5000`.
 
+### 14q. Prompt Lab V2 core (Batch 2 — this batch)
+
+- **Tabs:** Library | Generator | Enhancer on `/prompt-lab` (v1 route preserved; not Public Gate).
+- **2A Collections:** flat folders create/rename/filter/move (`prompt_collections` + `collection_id`).
+- **2B Variables:** deterministic `{{name}}`; Use Prompt resolve+copy; never mutates saved template; flags missing.
+- **2C Variants:** base body + `variants_json` overlays for ChatGPT/Claude/Gemini/Grok/Codex/Image/Video (not full duplicate records).
+- **2D Versions:** `prompt_versions` view/compare/restore; Enhancer replace snapshots; no silent overwrite.
+- **2E Generator:** goal → full prompt via `prompt_generate` on existing AI router; Copy/Edit/Enhance/Save.
+- **2F Enhancer V2:** multi-improvement; preserve-exact; optional suggestions; explain changes; never invent facts/credentials/project state.
+- **2G Diff:** readable added/removed/changed; Replace / Save as New; selective merge skipped when changed hunks.
+- **2H Quality:** deterministic warnings only (no fake scores).
+- **2I Favorites/recent/most used:** pin + D1 `use_count` / `last_used_at` / `last_copied_at`.
+- **2J Tags:** autocomplete, case-normalize, no dupes, multi-tag filter.
+- **2K Bulk:** archive/unarchive/trash/tag/move/export with confirm for destructive.
+- **2L Import/export:** `founder-os-prompt/1` single + multi-prompt `bundle: true`; preview; Replace vs Save as New; never trust imported IDs for create.
+- **2M** Contextual Save to Prompt Lab from Generator/Enhancer.
+- Migration **`0011_prompt_lab_v2.sql`** — additive. Apply **before** deploying Worker that reads new columns. Do **not** re-run `0007`–`0010`. Do **not** recreate infra / touch Gate. `FIELD_LIMITS.currentState=5000`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
+- Docs: `docs/PROMPT-LAB.md`. Next safe after this ship: **Batch 3 JARVIS+Search**.
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
@@ -553,8 +572,9 @@ Checked-in order (`migrations/`):
 | `0008_notes_experience.sql` | `global_notes.cover_object_key`, `global_notes.appearance` (default `default`); `note_labels`; `global_note_labels` join. Non-destructive; preserves existing notes. `inbox_items` untouched. **APPLIED.** |
 | `0009_notes_reliability_trash.sql` | `global_notes.appearance_custom_color`; soft-delete `deleted_at` + `trash_expires_at` on `global_notes`, `tasks`, `projects`. Non-destructive. **APPLIED.** Do **not** re-run `0007`/`0008`/`0009`. |
 | `0010_prompts.sql` | Prompt Lab `prompts` table (title/body/target_ai/category/tags_json/notes/pinned/archived + soft-delete). Additive. Soft-delete integrates with Trash (`kind: prompt`). **APPLIED.** |
+| `0011_prompt_lab_v2.sql` | Prompt Lab V2: `prompt_collections`, prompt `collection_id`/`use_count`/`last_*`/`variants_json`, `prompt_versions`. Additive only. **Apply before Batch 2 Worker deploy.** |
 
-Remote status: migrations `0001`–`0010` **APPLIED**. Do **not** re-run `0007`/`0008`/`0009`/`0010`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+Remote status: migrations `0001`–`0010` **APPLIED**. `0011` apply-then-deploy for Batch 2. Do **not** re-run `0007`/`0008`/`0009`/`0010`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -642,13 +662,13 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Batch 2 — Prompt Lab V2** (Improvement Program). Batch 1 (Cover adaptive + CURRENT-STATE) is the current ship. Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`/`0010`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
+**Batch 3 — JARVIS+Search** (Improvement Program) after Batch 2 merge + `0011` apply + Worker deploy. Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`/`0010`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
 
 **Shipped (production truth):**
-- Prompt Lab + Enhancer — PR #36 → `901c4db`; docs #37 → `510fd89`
-- D1 `0010_prompts` — **APPLIED**
-- Worker — `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062` (Batch 1 deploy; prior Prompt Lab `f9b5ec14` historical)
-- Cover ▾ adaptive portal — Batch 1 (this PR)
+- Batch 1 Cover ▾ adaptive — PR #38 → `a448473`; docs #39/#40 → `b7aa354`
+- Prompt Lab v1 — PR #36 → `901c4db`; D1 `0010` **APPLIED**
+- Worker (pre–Batch 2) — `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`
+- Batch 2 Prompt Lab V2 — this PR (`feat/prompt-lab-v2`); requires D1 **`0011`** then deploy (record Worker version here after deploy)
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
@@ -662,10 +682,10 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - App: https://founder-os.pandak.workers.dev (Access-gated)
 
 **Next:**
-- **Batch 2 — Prompt Lab V2** (Improvement Program) when Founder requests
-- Batches 3–6 deferred
-- JARVIS v0.3b+ per `docs/jarvis/JARVIS-ROADMAP.md` only when Founder requests
-- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0010` APPLIED — do not re-run.
+- Apply D1 `0011_prompt_lab_v2.sql` (additive) → deploy `founder-os` Worker → record version
+- **Batch 3 — JARVIS+Search** (Improvement Program)
+- Batches 4–6 deferred
+- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0010` APPLIED — do not re-run; `0011` once.
 
 *End of CURRENT-STATE handoff.*
 

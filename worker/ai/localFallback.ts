@@ -21,6 +21,9 @@ export type LocalFallbackInput = {
 
 /** Build a calm, operational answer from canonical Founder OS data only. */
 export function buildLocalFallbackText(input: LocalFallbackInput): string {
+  if (input.mode === "prompt_generate") {
+    return localPromptGenerate(input);
+  }
   if (input.mode === "prompt_enhance") {
     return buildPromptEnhanceFallback(input.message ?? "");
   }
@@ -57,6 +60,23 @@ function buildPromptEnhanceFallback(message: string): string {
     "Assumptions (optional): Live AI providers were unavailable; this is a structured local pass that preserves your wording. Re-run Enhance when a free provider is available for a fuller rewrite.",
   ];
   return lines.join("\n");
+}
+
+function localPromptGenerate(input: {
+  message?: string;
+}): string {
+  const msg = input.message?.trim() ?? "";
+  const goalMatch = msg.match(/GOAL:\s*([\s\S]*?)(?:\n\nOPTIONAL CONTEXT:|$)/i);
+  const goal = (goalMatch?.[1] ?? msg).trim() || "Achieve the stated goal";
+  return (
+    `You are an expert assistant.\n\n` +
+    `Goal: ${goal.slice(0, 800)}\n\n` +
+    `Instructions:\n` +
+    `- Be clear, structured, and actionable.\n` +
+    `- Ask for missing details via {{placeholders}} when needed.\n` +
+    `- Do not invent credentials or private project facts.\n` +
+    `\nDeliver the best response you can.`
+  );
 }
 
 function lastAssistant(history?: AssistHistoryTurn[]): string {
