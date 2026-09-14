@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-13** (Prompt Lab + Prompt Enhancer + Cover ▾ menu fix; D1 `0010_prompts` additive; `0007`/`0008`/`0009` APPLIED — do not re-run) by FOUNDER OS BUILDER.
+Last verified: **2026-09-14** (Batch 1 — Cover ▾ adaptive portal menu + CURRENT-STATE cleanup; Prompt Lab shipped; D1 `0010` **APPLIED**; `0007`/`0008`/`0009` APPLIED — do not re-run) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | `901c4db` (PR #36 merge; Prompt Lab + Enhancer + Cover menu) |
+| HEAD (at handoff) | Prompt Lab PR #36 → `901c4db` + docs #37 → `510fd89`; Batch 1 Cover adaptive on `fix/cover-menu-adaptive` (update SHA after merge) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `e4fb0559-2c8e-463d-8bea-26ccf0148e04` (Exact JARVIS + Import + Cover; PR #32 → `2bc6c2f`) |
+| Version (at handoff) | `f9b5ec14` (Prompt Lab live; Exact JARVIS/Import/Cover prior `e4fb0559…` historical — **update after Batch 1 deploy**) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
@@ -506,14 +506,24 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Implementation baseline: merge `2bc6c2f` / PR #32; Worker `e4fb0559-2c8e-463d-8bea-26ccf0148e04`.
 
 
-### 14o. Prompt Lab + Prompt Enhancer + Cover menu fix (this batch)
+### 14o. Prompt Lab + Prompt Enhancer + Cover menu fix (**shipped**)
 
 - **Prompt Lab `/prompt-lab`:** sidebar + mobile + palette entry. Page tabs Library | Enhancer (glass/Accent/themes/~390px/reduced-motion). CRUD: create/edit/view/copy/duplicate/pin/archive/soft-delete. Search/filter: text, target AI, category, tags, pinned, archived. Soft-delete → Trash (`kind: prompt`). Unsaved-change warn. Empty states: New / Enhance / Import.
 - **Enhancer:** reuses `POST /api/ai/assist` only (`mode: prompt_enhance`) — **no** project/global inventory injection. Modes: clarity/detailed/concise/structure/constraints/output_format/coding/research/image/agent_system. Side-by-side Original vs Enhanced. Copy / Save as New / Replace Existing (explicit) / Replace in editor / Regenerate.
 - **Exchange:** `founder-os-prompt/1` (JSON + MD/Copy for AI); blank template; parse/preview/validate/save; create assigns IDs. Separate from `founder-os-project/1`.
-- **Cover ▾ fix:** root cause was `.project-cover-hero { overflow: hidden }` clipping the inset menu. Inner `.project-cover-hero-media` clips the image; hero overflow visible; menu opens above the button. Actions Upload / Search Images / Remove. No-cover Add Cover unchanged.
-- Migration **`0010_prompts.sql`**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. Do **not** expose Prompt Lab on Public Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. `FIELD_LIMITS.currentState` remains **5000**.
-- Docs: `docs/PROMPT-LAB.md`.
+- **Cover ▾ (interim):** hero `overflow:hidden` root cause fixed via inner media clip (PR #36). Always-upward CSS was wrong — superseded by §14p adaptive portal.
+- Migration **`0010_prompts.sql`** — **APPLIED** in production. Do **not** re-run `0007`/`0008`/`0009`/`0010`. Do **not** recreate Worker/D1/R2/Access or touch Gate. Do **not** expose Prompt Lab on Public Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. `FIELD_LIMITS.currentState` remains **5000**.
+- Docs: `docs/PROMPT-LAB.md`. Merged: PR #36 → `901c4db`; docs Remaining PR #37 → `510fd89`. Production Worker at handoff of this cleanup: **`f9b5ec14`** (update after Batch 1 deploy).
+
+### 14p. Cover ▾ adaptive portal menu (Batch 1 — this batch)
+
+- **Cover ▾** floating dropdown: portal to `document.body` + `getBoundingClientRect` collision (same idea as FounderSelect).
+- Default **downward** when space; flip **upward** only if insufficient space below.
+- Respects sticky top utility bar inset — menu never under topbar; stays in viewport; repositions on resize/scroll.
+- Escapes hero overflow (no clip). Click-away, Escape, keyboard focus return, mobile, `prefers-reduced-motion`.
+- z-index: existing `--z-dropdown` token only (no random z-index).
+- Actions unchanged: Upload / Search Images / Remove. No-cover **Add Cover** unchanged.
+- Do **not** re-run `0007`/`0008`/`0009`/`0010`. Do **not** recreate infra. Do **not** touch Public Gate. `FIELD_LIMITS.currentState=5000`.
 
 ## 15. Data / Backup
 
@@ -542,9 +552,9 @@ Checked-in order (`migrations/`):
 | `0007_productivity.sql` | `projects.pinned`, `projects.cover_object_key`; profile background focals; `global_notes`; `inbox_items` |
 | `0008_notes_experience.sql` | `global_notes.cover_object_key`, `global_notes.appearance` (default `default`); `note_labels`; `global_note_labels` join. Non-destructive; preserves existing notes. `inbox_items` untouched. **APPLIED.** |
 | `0009_notes_reliability_trash.sql` | `global_notes.appearance_custom_color`; soft-delete `deleted_at` + `trash_expires_at` on `global_notes`, `tasks`, `projects`. Non-destructive. **APPLIED.** Do **not** re-run `0007`/`0008`/`0009`. |
-| `0010_prompts.sql` | Prompt Lab `prompts` table (title/body/target_ai/category/tags_json/notes/pinned/archived + soft-delete). Additive. Soft-delete integrates with Trash (`kind: prompt`). |
+| `0010_prompts.sql` | Prompt Lab `prompts` table (title/body/target_ai/category/tags_json/notes/pinned/archived + soft-delete). Additive. Soft-delete integrates with Trash (`kind: prompt`). **APPLIED.** |
 
-Remote status: migrations `0001`–`0009` **APPLIED**; `0010_prompts` applied with Prompt Lab deploy (if Dashboard 7403, see Remaining). Do **not** re-run `0007`/`0008`/`0009`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+Remote status: migrations `0001`–`0010` **APPLIED**. Do **not** re-run `0007`/`0008`/`0009`/`0010`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -632,7 +642,13 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Prompt Lab + Prompt Enhancer + Cover ▾ menu fix** merged to `main` (PR #36 → `901c4db`; see §14o + `docs/PROMPT-LAB.md`). **Production Worker deploy + D1 `0010` pending** — `CLOUDFLARE_API_TOKEN` expired (see Remaining). Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
+**Batch 2 — Prompt Lab V2** (Improvement Program). Batch 1 (Cover adaptive + CURRENT-STATE) is the current ship. Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`/`0010`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
+
+**Shipped (production truth):**
+- Prompt Lab + Enhancer — PR #36 → `901c4db`; docs #37 → `510fd89`
+- D1 `0010_prompts` — **APPLIED**
+- Worker (pre–Batch 1 deploy) — `f9b5ec14` (replace with new version id after Batch 1 `wrangler deploy`)
+- Cover ▾ adaptive portal — Batch 1 (this PR)
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
@@ -645,23 +661,24 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - Logo: https://founder-os-gate.pandak.workers.dev/founder-os-access-logo.svg
 - App: https://founder-os.pandak.workers.dev (Access-gated)
 
-**Next (optional):**
+**Next:**
+- **Batch 2 — Prompt Lab V2** (Improvement Program) when Founder requests
+- Batches 3–6 deferred
 - JARVIS v0.3b+ per `docs/jarvis/JARVIS-ROADMAP.md` only when Founder requests
-- Configure cover-search secrets if desired (`docs/COVER-FINDER.md`)
-- Apply Access login Logo URL + branding via Zero Trust Dashboard if API token lacks org write
-- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0009` APPLIED — do not re-run.
+- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0010` APPLIED — do not re-run.
 
 *End of CURRENT-STATE handoff.*
 
-### Remaining / Dashboard only
+### Historical blockers (resolved — do not treat as current)
 
-**D1 `0010_prompts`:** `wrangler d1 migrations apply founder-os --remote` returned **7403** (and token verify → **expired**). Apply via Cloudflare Dashboard → D1 → `founder-os` → Console, then mark migration applied. Do **not** re-run `0007`/`0008`/`0009`.
+> **Historical (2026-09-13):** Prompt Lab code merged while `CLOUDFLARE_API_TOKEN` briefly **expired** and remote `0010` apply returned Dashboard **7403**. Those blockers are **cleared**: `0010` is **APPLIED**, Prompt Lab is live on Worker `f9b5ec14`, and deploy credentials were refreshed for subsequent deploys. Keep the Dashboard SQL below only as forensic reference — **do not re-apply**.
 
-Exact SQL:
+<details>
+<summary>Historical 0010 SQL (already applied — do not re-run)</summary>
 
 ```sql
 -- Prompt Lab: saved prompts library (+ soft-delete for Trash)
--- Additive only. Do not re-run 0007/0008/0009.
+-- Additive only. Do not re-run 0007/0008/0009/0010.
 
 CREATE TABLE prompts (
   id TEXT PRIMARY KEY NOT NULL,
@@ -687,12 +704,4 @@ CREATE INDEX idx_prompts_target_ai ON prompts(target_ai);
 CREATE INDEX idx_prompts_category ON prompts(category);
 ```
 
-**Worker deploy:** blocked — `card.CLOUDFLARE_API_TOKEN` from `/home/box/agent-data/box-secrets.json` verifies as **expired** (Cloudflare tokens/verify). Refresh the token (Workers Scripts Edit + Account read as needed), then from `main`:
-
-```bash
-export CLOUDFLARE_API_TOKEN=…   # never commit
-export XDG_CACHE_HOME=/workspace/.cache
-npx wrangler deploy
-```
-
-Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`, `ALLOW_PAID_AI=false`. Deploy **Worker only** (not Gate). Code merged: PR #36 → `901c4db`.
+</details>

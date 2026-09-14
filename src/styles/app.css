@@ -8834,8 +8834,8 @@ html[data-neon-edge="off"] .premium-search-perimeter {
   min-height: 7.5rem;
   max-height: 11rem;
   border-radius: var(--radius-lg);
-  /* Root cause fix: overflow:hidden here clipped Cover ▾ menu.
-     Clip the image on an inner media layer; keep hero overflow visible for the menu. */
+  /* Cover ▾ menu portals to document.body (adaptive placement).
+     Keep inner media clip; hero overflow visible is harmless. */
   overflow: visible;
   border: 1px solid var(--accent-border, var(--border));
   background:
@@ -9425,13 +9425,8 @@ html[data-neon-edge="off"] .premium-search-perimeter {
   display: inline-block;
 }
 
-/* Cover finder */
+/* Cover ▾ menu — appearance; floating variant is portaled (fixed via JS) */
 .cover-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 0.35rem);
-  top: auto;
-  z-index: var(--z-dropdown, 40);
   min-width: 11rem;
   padding: 0.35rem;
   border-radius: 12px;
@@ -9441,6 +9436,25 @@ html[data-neon-edge="off"] .premium-search-perimeter {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.cover-menu--floating {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  z-index: var(--z-dropdown, 40);
+  pointer-events: auto;
+  transform-origin: top center;
+}
+.cover-menu--above {
+  transform-origin: bottom center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cover-menu--floating {
+    transition: none;
+  }
 }
 .cover-menu button {
   appearance: none;
