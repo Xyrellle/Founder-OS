@@ -13,6 +13,7 @@ export const AI_ASSIST_MODES = [
   "update",
   "ask",
   "prompt_enhance",
+  "prompt_generate",
 ] as const;
 
 export type AiAssistMode = (typeof AI_ASSIST_MODES)[number];

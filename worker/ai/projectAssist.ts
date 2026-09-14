@@ -112,6 +112,16 @@ export const MODE_CONTEXT_PROFILES: Record<AiAssistMode, ContextProfile> = {
     includeObjective: false,
     includeShortDescription: false,
   },
+  prompt_generate: {
+    openTasks: 0,
+    doneTasks: 0,
+    notes: 0,
+    noteBodyChars: 0,
+    updates: 0,
+    includeCheckpoint: false,
+    includeObjective: false,
+    includeShortDescription: false,
+  },
 };
 
 export const PROJECT_ASSIST_SYSTEM = `You are Founder OS AI Assist — a calm conversational helper for a private single-user founder operating system.
@@ -354,11 +364,24 @@ export type ParsedAssistRequest =
 export const PROMPT_ENHANCE_SYSTEM = `You are a Prompt Enhancer for Founder OS Prompt Lab.
 Rules (strict):
 - Preserve the user's intent. Do not invent requirements they did not imply.
-- Improve clarity, structure, and usefulness for the chosen enhance mode and target AI.
+- Improve clarity, structure, and usefulness for the chosen enhance mode(s) and target AI.
+- Never invent facts, credentials, API keys, tokens, or Founder OS project state.
+- If PRESERVE_EXACT_WORDING is yes, keep exact phrases where possible; only clarify/structure around them.
+- If EXPLAIN_CHANGES is yes, after the enhanced prompt add a short "EXPLAIN CHANGES" bullet section.
+- If ADD_SUGGESTIONS is yes, after that add "OPTIONAL SUGGESTIONS" bullets (not applied unless founder accepts).
 - If you make assumptions, mark them clearly as Assumptions (optional).
 - Do NOT inject unrelated Founder OS project data, inventory, tasks, notes, or secrets.
-- Output ONLY the enhanced prompt text (no preamble like "Here is the enhanced prompt").
+- Unless explain/suggestions requested, output ONLY the enhanced prompt text (no preamble).
 - Keep the enhanced prompt ready to paste into the target AI.`;
+
+export const PROMPT_GENERATE_SYSTEM = `You are a Prompt Generator for Founder OS Prompt Lab.
+Rules (strict):
+- Turn the founder's GOAL into a complete, ready-to-use prompt for the target AI.
+- Distinct from Enhancer: create a full prompt from a goal, do not merely rewrite an existing prompt.
+- Never invent facts, credentials, API keys, tokens, or Founder OS project inventory/state.
+- If details are missing, use clearly marked placeholders like {{variable_name}}.
+- Do NOT inject Founder OS project data.
+- Output ONLY the generated prompt text (no preamble like "Here is the prompt").`;
 
 export function parseAssistRequestBody(body: unknown): ParsedAssistRequest {
   if (body == null || typeof body !== "object" || Array.isArray(body)) {
@@ -420,7 +443,7 @@ export function parseAssistRequestBody(body: unknown): ParsedAssistRequest {
       return { ok: false, details: { message: "Must be a string" } };
     }
     const maxLen =
-      mode === "prompt_enhance" ? MAX_PROMPT_ENHANCE_MESSAGE : MAX_ASK_MESSAGE;
+      mode === "prompt_enhance" || mode === "prompt_generate" ? MAX_PROMPT_ENHANCE_MESSAGE : MAX_ASK_MESSAGE;
     const trimmed = messageRaw.trim();
     if (trimmed.length > maxLen) {
       return {
@@ -434,7 +457,7 @@ export function parseAssistRequestBody(body: unknown): ParsedAssistRequest {
   }
 
   if (
-    (mode === "ask" || mode === "prompt_enhance") &&
+    (mode === "ask" || mode === "prompt_enhance" || mode === "prompt_generate") &&
     (!message || message.length === 0)
   ) {
     return {
@@ -530,6 +553,8 @@ export function userPromptForMode(
     case "ask":
       return `${scopeHint}\n${message ?? ""}`;
     case "prompt_enhance":
+      return message ?? "";
+    case "prompt_generate":
       return message ?? "";
   }
 }
@@ -722,10 +747,12 @@ function buildMessages(
   pageContext: AssistPageContext | null = null,
   surface: "assist" | "jarvis" = "assist",
 ): { role: "system" | "user" | "assistant"; content: string }[] {
-  if (mode === "prompt_enhance") {
+  if (mode === "prompt_enhance" || mode === "prompt_generate") {
     // Prompt Lab only — no project/global inventory, no assist framing turns.
+    const system =
+      mode === "prompt_generate" ? PROMPT_GENERATE_SYSTEM : PROMPT_ENHANCE_SYSTEM;
     const messages: { role: "system" | "user" | "assistant"; content: string }[] =
-      [{ role: "system", content: PROMPT_ENHANCE_SYSTEM }];
+      [{ role: "system", content: system }];
     for (const turn of history.slice(-AI_ASSIST_HISTORY_LIMIT)) {
       messages.push({ role: turn.role, content: turn.content });
     }
@@ -804,9 +831,12 @@ export async function handleAssist(
   let projectBundle: LocalProjectBundle | null = null;
   let globalProjects: GlobalIndexProject[] | undefined;
 
-  if (parsed.mode === "prompt_enhance") {
-    // Prompt Lab enhancer: never inject project/global inventory.
-    dataBlock = "PROMPT ENHANCE — no project inventory attached.";
+  if (parsed.mode === "prompt_enhance" || parsed.mode === "prompt_generate") {
+    // Prompt Lab enhancer/generator: never inject project/global inventory.
+    dataBlock =
+      parsed.mode === "prompt_generate"
+        ? "PROMPT GENERATE — no project inventory attached."
+        : "PROMPT ENHANCE — no project inventory attached.";
     scope = "global";
   } else if (parsed.scope === "project" || parsed.projectId) {
     const projectId = parsed.projectId!;

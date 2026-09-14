@@ -32,9 +32,14 @@ import type {
   UpdateNoteInput,
   UpdateProjectInput,
   UpdateTaskInput,
+  BulkPromptsParsed,
+  CreatePromptCollectionParsed,
   CreatePromptInput,
   CreatePromptParsed,
+  PromptCollectionDTO,
   PromptDTO,
+  PromptVersionDTO,
+  UpdatePromptCollectionParsed,
   UpdatePromptParsed,
 } from "./validation";
 import type { TrashItemDTO } from "./trash";
@@ -841,7 +846,11 @@ export async function fetchPrompts(args?: {
   targetAi?: string | null;
   category?: string | null;
   tag?: string | null;
+  tags?: string[] | null;
+  collectionId?: string | null;
+  uncategorized?: boolean;
   q?: string | null;
+  sort?: "updated" | "recent" | "most_used" | "title";
   limit?: number;
 }): Promise<PromptDTO[]> {
   const params = new URLSearchParams();
@@ -851,7 +860,11 @@ export async function fetchPrompts(args?: {
   if (args?.targetAi) params.set("targetAi", args.targetAi);
   if (args?.category) params.set("category", args.category);
   if (args?.tag) params.set("tag", args.tag);
+  if (args?.tags?.length) params.set("tags", args.tags.join(","));
+  if (args?.collectionId) params.set("collectionId", args.collectionId);
+  if (args?.uncategorized) params.set("uncategorized", "1");
   if (args?.q) params.set("q", args.q);
+  if (args?.sort) params.set("sort", args.sort);
   if (args?.limit) params.set("limit", String(args.limit));
   const qs = params.toString();
   const res = await fetch(`/api/prompts${qs ? `?${qs}` : ""}`);
@@ -879,7 +892,7 @@ export async function createPrompt(
 
 export async function updatePrompt(
   id: string,
-  input: UpdatePromptParsed,
+  input: UpdatePromptParsed & { snapshot?: boolean; source?: string },
 ): Promise<PromptDTO> {
   const res = await fetch(`/api/prompts/${encodeURIComponent(id)}`, {
     method: "PATCH",
@@ -901,6 +914,118 @@ export async function deletePrompt(id: string): Promise<PromptDTO> {
 export async function duplicatePrompt(id: string): Promise<PromptDTO> {
   const res = await fetch(
     `/api/prompts/${encodeURIComponent(id)}/duplicate`,
+    { method: "POST" },
+  );
+  const data = await parseJson<{ prompt: PromptDTO }>(res);
+  return data.prompt;
+}
+
+export async function recordPromptUse(
+  id: string,
+  kind: "use" | "copy" = "use",
+): Promise<PromptDTO> {
+  const res = await fetch(`/api/prompts/${encodeURIComponent(id)}/use`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind }),
+  });
+  const data = await parseJson<{ prompt: PromptDTO }>(res);
+  return data.prompt;
+}
+
+export async function fetchPromptCollections(): Promise<PromptCollectionDTO[]> {
+  const res = await fetch("/api/prompts/collections");
+  const data = await parseJson<{ collections: PromptCollectionDTO[] }>(res);
+  return data.collections;
+}
+
+export async function createPromptCollection(
+  input: CreatePromptCollectionParsed,
+): Promise<PromptCollectionDTO> {
+  const res = await fetch("/api/prompts/collections", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ collection: PromptCollectionDTO }>(res);
+  return data.collection;
+}
+
+export async function updatePromptCollection(
+  id: string,
+  input: UpdatePromptCollectionParsed,
+): Promise<PromptCollectionDTO> {
+  const res = await fetch(`/api/prompts/collections/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parseJson<{ collection: PromptCollectionDTO }>(res);
+  return data.collection;
+}
+
+export async function deletePromptCollection(id: string): Promise<void> {
+  const res = await fetch(`/api/prompts/collections/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  await parseJson<{ ok: boolean }>(res);
+}
+
+export async function fetchPromptTags(): Promise<string[]> {
+  const res = await fetch("/api/prompts/tags");
+  const data = await parseJson<{ tags: string[] }>(res);
+  return data.tags;
+}
+
+export async function bulkPromptsAction(
+  input: BulkPromptsParsed,
+): Promise<{ affected: number }> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (input.action === "trash" || input.action === "restore") {
+    headers["x-confirm-destructive"] = "1";
+  }
+  const res = await fetch("/api/prompts/bulk", {
+    method: "POST",
+    headers,
+    body: JSON.stringify(input),
+  });
+  return parseJson<{ affected: number }>(res);
+}
+
+export async function fetchPromptVersions(
+  promptId: string,
+): Promise<PromptVersionDTO[]> {
+  const res = await fetch(
+    `/api/prompts/${encodeURIComponent(promptId)}/versions`,
+  );
+  const data = await parseJson<{ versions: PromptVersionDTO[] }>(res);
+  return data.versions;
+}
+
+export async function createPromptVersionSnapshot(
+  promptId: string,
+  source = "manual",
+): Promise<PromptVersionDTO> {
+  const res = await fetch(
+    `/api/prompts/${encodeURIComponent(promptId)}/versions`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source }),
+    },
+  );
+  const data = await parseJson<{ version: PromptVersionDTO }>(res);
+  return data.version;
+}
+
+export async function restorePromptVersion(
+  promptId: string,
+  versionId: string,
+): Promise<PromptDTO> {
+  const res = await fetch(
+    `/api/prompts/${encodeURIComponent(promptId)}/versions/${encodeURIComponent(versionId)}/restore`,
     { method: "POST" },
   );
   const data = await parseJson<{ prompt: PromptDTO }>(res);

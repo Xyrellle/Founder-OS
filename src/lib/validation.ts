@@ -29,6 +29,7 @@ export const FIELD_LIMITS = {
   promptNotes: 2000,
   promptTag: 40,
   promptTagsMax: 20,
+  promptCollectionName: 120,
 } as const;
 
 
@@ -558,6 +559,11 @@ const promptTagItemSchema = z
   .min(1)
   .max(FIELD_LIMITS.promptTag, `Tag must be at most ${FIELD_LIMITS.promptTag} characters`);
 
+const promptVariantsSchema = z
+  .record(z.string(), z.string().max(FIELD_LIMITS.promptBody))
+  .optional()
+  .default({});
+
 export const createPromptSchema = z
   .object({
     title: z.string().trim().max(FIELD_LIMITS.promptTitle).optional().default(""),
@@ -577,6 +583,11 @@ export const createPromptSchema = z
     notes: z.string().trim().max(FIELD_LIMITS.promptNotes).optional().default(""),
     pinned: z.boolean().optional().default(false),
     archived: z.boolean().optional().default(false),
+    collection_id: z
+      .union([z.string().trim().min(1).max(80), z.null()])
+      .optional()
+      .default(null),
+    variants: promptVariantsSchema,
   })
   .strict();
 
@@ -594,12 +605,76 @@ export const updatePromptSchema = z
     notes: z.string().trim().max(FIELD_LIMITS.promptNotes).optional(),
     pinned: z.boolean().optional(),
     archived: z.boolean().optional(),
+    collection_id: z.union([z.string().trim().min(1).max(80), z.null()]).optional(),
+    variants: z.record(z.string(), z.string().max(FIELD_LIMITS.promptBody)).optional(),
+  })
+  .strict();
+
+export const createPromptCollectionSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Collection name is required")
+      .max(FIELD_LIMITS.promptCollectionName),
+  })
+  .strict();
+
+export const updatePromptCollectionSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Collection name is required")
+      .max(FIELD_LIMITS.promptCollectionName),
+  })
+  .strict();
+
+export const bulkPromptsSchema = z
+  .object({
+    ids: z.array(z.string().trim().min(1).max(80)).min(1).max(100),
+    action: z.enum([
+      "archive",
+      "unarchive",
+      "trash",
+      "restore",
+      "tag_add",
+      "tag_remove",
+      "move_collection",
+    ]),
+    tags: z.array(promptTagItemSchema).max(FIELD_LIMITS.promptTagsMax).optional(),
+    collection_id: z.union([z.string().trim().min(1).max(80), z.null()]).optional(),
   })
   .strict();
 
 export type CreatePromptInput = z.input<typeof createPromptSchema>;
 export type CreatePromptParsed = z.infer<typeof createPromptSchema>;
 export type UpdatePromptParsed = z.infer<typeof updatePromptSchema>;
+export type CreatePromptCollectionParsed = z.infer<typeof createPromptCollectionSchema>;
+export type UpdatePromptCollectionParsed = z.infer<typeof updatePromptCollectionSchema>;
+export type BulkPromptsParsed = z.infer<typeof bulkPromptsSchema>;
+
+export type PromptCollectionDTO = {
+  id: string;
+  name: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PromptVersionDTO = {
+  id: string;
+  prompt_id: string;
+  version_number: number;
+  title: string;
+  body: string;
+  target_ai: z.infer<typeof promptTargetAiSchema>;
+  category: z.infer<typeof promptCategorySchema>;
+  tags: string[];
+  notes: string;
+  variants: Record<string, string>;
+  source: string;
+  created_at: string;
+};
 
 export type PromptDTO = {
   id: string;
@@ -611,6 +686,11 @@ export type PromptDTO = {
   notes: string;
   pinned: boolean;
   archived: boolean;
+  collection_id: string | null;
+  use_count: number;
+  last_used_at: string | null;
+  last_copied_at: string | null;
+  variants: Record<string, string>;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
