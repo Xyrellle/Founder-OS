@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Batch 2 Prompt Lab V2 on `feat/prompt-lab-v2` (merge pending); prior main `b7aa354` / Batch 1 `a448473` |
+| HEAD (at handoff) | `8c9329c` (PR #41 Batch 2 Prompt Lab V2 merged; prior Batch 1 `a448473` / docs `b7aa354`) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -572,9 +572,9 @@ Checked-in order (`migrations/`):
 | `0008_notes_experience.sql` | `global_notes.cover_object_key`, `global_notes.appearance` (default `default`); `note_labels`; `global_note_labels` join. Non-destructive; preserves existing notes. `inbox_items` untouched. **APPLIED.** |
 | `0009_notes_reliability_trash.sql` | `global_notes.appearance_custom_color`; soft-delete `deleted_at` + `trash_expires_at` on `global_notes`, `tasks`, `projects`. Non-destructive. **APPLIED.** Do **not** re-run `0007`/`0008`/`0009`. |
 | `0010_prompts.sql` | Prompt Lab `prompts` table (title/body/target_ai/category/tags_json/notes/pinned/archived + soft-delete). Additive. Soft-delete integrates with Trash (`kind: prompt`). **APPLIED.** |
-| `0011_prompt_lab_v2.sql` | Prompt Lab V2: `prompt_collections`, prompt `collection_id`/`use_count`/`last_*`/`variants_json`, `prompt_versions`. Additive only. **Apply before Batch 2 Worker deploy.** |
+| `0011_prompt_lab_v2.sql` | Prompt Lab V2: `prompt_collections`, prompt `collection_id`/`use_count`/`last_*`/`variants_json`, `prompt_versions`. Additive only. **PENDING Dashboard apply** (wrangler/API token returns D1 7403). Apply before Batch 2 Worker deploy. |
 
-Remote status: migrations `0001`–`0010` **APPLIED**. `0011` apply-then-deploy for Batch 2. Do **not** re-run `0007`/`0008`/`0009`/`0010`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+Remote status: migrations `0001`–`0010` **APPLIED**. `0011` **pending**. Do **not** re-run `0007`/`0008`/`0009`/`0010`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -668,7 +668,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - Batch 1 Cover ▾ adaptive — PR #38 → `a448473`; docs #39/#40 → `b7aa354`
 - Prompt Lab v1 — PR #36 → `901c4db`; D1 `0010` **APPLIED**
 - Worker (pre–Batch 2) — `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`
-- Batch 2 Prompt Lab V2 — this PR (`feat/prompt-lab-v2`); requires D1 **`0011`** then deploy (record Worker version here after deploy)
+- Batch 2 Prompt Lab V2 — PR #41 → `8c9329c` **merged**; D1 **`0011` NOT YET APPLIED** (API token lacks D1 — apply via Dashboard); Worker deploy **held** until `0011` applies (current prod still `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`)
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
@@ -682,10 +682,59 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - App: https://founder-os.pandak.workers.dev (Access-gated)
 
 **Next:**
-- Apply D1 `0011_prompt_lab_v2.sql` (additive) → deploy `founder-os` Worker → record version
-- **Batch 3 — JARVIS+Search** (Improvement Program)
+1. **Founder:** apply D1 `0011` via Cloudflare Dashboard → D1 `founder-os` → Console (exact SQL in §22 details / `migrations/0011_prompt_lab_v2.sql`)
+2. Deploy `founder-os` Worker from `8c9329c` → record version in this file
+3. Then **Batch 3 — JARVIS+Search**
 - Batches 4–6 deferred
 - No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0010` APPLIED — do not re-run; `0011` once.
+
+<details>
+<summary>0011 SQL to paste in Dashboard (additive — run once)</summary>
+
+```sql
+-- Prompt Lab V2: collections, variants overlay, usage counters, version history
+-- Additive only. Do NOT re-run 0007–0010. Do NOT DROP/rename/destructive ALTER.
+
+CREATE TABLE prompt_collections (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX idx_prompt_collections_name ON prompt_collections(name COLLATE NOCASE);
+CREATE INDEX idx_prompt_collections_updated ON prompt_collections(updated_at DESC);
+
+ALTER TABLE prompts ADD COLUMN collection_id TEXT NULL;
+ALTER TABLE prompts ADD COLUMN use_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE prompts ADD COLUMN last_used_at TEXT NULL;
+ALTER TABLE prompts ADD COLUMN last_copied_at TEXT NULL;
+ALTER TABLE prompts ADD COLUMN variants_json TEXT NOT NULL DEFAULT '{}';
+
+CREATE INDEX idx_prompts_collection ON prompts(collection_id);
+CREATE INDEX idx_prompts_use_count ON prompts(use_count DESC);
+CREATE INDEX idx_prompts_last_used ON prompts(last_used_at DESC);
+
+CREATE TABLE prompt_versions (
+  id TEXT PRIMARY KEY NOT NULL,
+  prompt_id TEXT NOT NULL,
+  version_number INTEGER NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  target_ai TEXT NOT NULL DEFAULT 'Generic',
+  category TEXT NOT NULL DEFAULT 'Other',
+  tags_json TEXT NOT NULL DEFAULT '[]',
+  notes TEXT NOT NULL DEFAULT '',
+  variants_json TEXT NOT NULL DEFAULT '{}',
+  source TEXT NOT NULL DEFAULT 'manual',
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX idx_prompt_versions_prompt ON prompt_versions(prompt_id, version_number DESC);
+CREATE UNIQUE INDEX idx_prompt_versions_unique ON prompt_versions(prompt_id, version_number);
+```
+
+</details>
 
 *End of CURRENT-STATE handoff.*
 
