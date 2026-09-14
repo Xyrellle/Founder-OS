@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-14** (Batch 3 JARVIS+Prompt Lab+Search; D1 `0011` APPLIED; `0012` additive pending apply then deploy; Gate untouched; `0007`–`0011` do not re-run) by FOUNDER OS BUILDER.
+Last verified: **2026-09-14** (Batch 3 JARVIS+Prompt Lab+Search **LIVE**; Worker `d753a88a-0972-4e52-ad92-450c113e3145`; D1 `0011` APPLIED; `0012` **pending Dashboard** (API 7403); Gate untouched; `0007`–`0011` do not re-run) by FOUNDER OS BUILDER.
 
 ---
 
@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Batch 2 code `8c9329c` (PR #41) + docs `3456422` (PR #42); this docs update records live deploy |
+| HEAD (at handoff) | Batch 3 merge `3566415` (PR #44) + compat `d80fe7d` (PR #45); `0012` pending Dashboard |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `c0d947d8-bb2d-4bb4-ab56-27054f462c2e` (Batch 2 Prompt Lab V2 **live**; prior Batch 1 `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`) |
+| Version (at handoff) | `d753a88a-0972-4e52-ad92-450c113e3145` (Batch 3 **live**; prior Batch 2 `c0d947d8-bb2d-4bb4-ab56-27054f462c2e`) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
@@ -555,8 +555,8 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - **3G Command Palette:** Open Prompt Lab, New Prompt, Enhance Prompt, Generate Prompt, Search Prompts.
 - **3H Notes ↔ Prompt Lab:** Note → Save as Prompt; Prompt → Save as Note; originals intact; no silent conversion.
 - **3I Prompt ↔ Project:** optional `project_id`; Prompt Lab filter; project Overview linked prompts list.
-- Migration **`0012_prompt_project_link.sql`** — additive `prompts.project_id` + index. Apply before/with Worker deploy. Do **not** re-run `0007`–`0011`. Do **not** recreate infra / touch Gate. `FIELD_LIMITS.currentState=5000`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
-- Docs: `docs/PROMPT-LAB.md`, `docs/jarvis/JARVIS-ROADMAP.md` (v0.3b). Next safe after ship: **Batch 4 Import/Cover Search**.
+- Migration **`0012_prompt_project_link.sql`** — additive `prompts.project_id` + index. **PENDING Dashboard apply** (wrangler/API token returns D1 **7403**). Worker tolerates missing column until applied. Do **not** re-run `0007`–`0011`. Do **not** recreate infra / touch Gate. `FIELD_LIMITS.currentState=5000`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
+- Worker Batch 3 live: **`d753a88a-0972-4e52-ad92-450c113e3145`**. Docs: `docs/PROMPT-LAB.md`, `docs/jarvis/JARVIS-ROADMAP.md` (v0.3b). Next: apply `0012` then **Batch 4 Import/Cover Search**.
 
 ## 15. Data / Backup
 
@@ -587,9 +587,9 @@ Checked-in order (`migrations/`):
 | `0009_notes_reliability_trash.sql` | `global_notes.appearance_custom_color`; soft-delete `deleted_at` + `trash_expires_at` on `global_notes`, `tasks`, `projects`. Non-destructive. **APPLIED.** Do **not** re-run `0007`/`0008`/`0009`. |
 | `0010_prompts.sql` | Prompt Lab `prompts` table (title/body/target_ai/category/tags_json/notes/pinned/archived + soft-delete). Additive. Soft-delete integrates with Trash (`kind: prompt`). **APPLIED.** |
 | `0011_prompt_lab_v2.sql` | Prompt Lab V2: `prompt_collections`, prompt `collection_id`/`use_count`/`last_*`/`variants_json`, `prompt_versions`. Additive only. **APPLIED** 2026-09-14 (`d1_migrations` id=10). Do **not** re-run. |
-| `0012_prompt_project_link.sql` | Batch 3: optional `prompts.project_id` + index. Additive only. Apply with Batch 3 deploy. Do **not** re-run 0007–0011. |
+| `0012_prompt_project_link.sql` | Batch 3: optional `prompts.project_id` + index. Additive only. **PENDING Dashboard** (API 7403). Do **not** re-run 0007–0011. |
 
-Remote status: migrations `0001`–`0011` **APPLIED**. `0012` pending apply with Batch 3. Do **not** re-run `0007`–`0011`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+Remote status: migrations `0001`–`0011` **APPLIED**. `0012` **NOT YET APPLIED** — apply via Dashboard SQL below. Do **not** re-run `0007`–`0011`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -679,11 +679,11 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 **Batch 3 — JARVIS+Prompt Lab+Search** (Improvement Program — this ship). Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`/`0010`/`0011`. Apply **`0012`** only (additive). Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
 
-**Shipped (production truth — update after merge/migrate/deploy):**
+**Shipped (production truth):**
 - Batch 1 Cover ▾ adaptive — PR #38 → `a448473`
 - Prompt Lab v1 — PR #36 → `901c4db`; D1 `0010` **APPLIED**
-- Batch 2 Prompt Lab V2 — PR #41 → `8c9329c`; D1 **`0011` APPLIED**; Worker `c0d947d8-bb2d-4bb4-ab56-27054f462c2e` (pre–Batch 3)
-- Batch 3 JARVIS+Search — this PR; D1 **`0012`** apply then Worker deploy; Gate **untouched**
+- Batch 2 Prompt Lab V2 — PR #41 → `8c9329c`; D1 **`0011` APPLIED**; Worker `c0d947d8…` historical
+- Batch 3 JARVIS+Search — PR #44 → `3566415`; compat PR #45 → `d80fe7d`; Worker **live** `d753a88a-0972-4e52-ad92-450c113e3145`; D1 **`0012` PENDING Dashboard** (API 7403); Gate **untouched**
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
@@ -697,10 +697,26 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - App: https://founder-os.pandak.workers.dev (Access-gated)
 
 **Next:**
-1. Apply D1 `0012` → deploy Worker → record version
+1. **Apply D1 `0012` via Dashboard** (exact SQL below) — then project linking fully activates (Worker already live)
 2. **Batch 4 — Import/Cover Search** (Improvement Program) when Founder requests
 - Batches 5–6 deferred
-- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0011` APPLIED — do not re-run; `0012` once.
+- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0011` APPLIED — do not re-run; apply `0012` once.
+
+<details>
+<summary>Pending 0012 SQL (apply in Cloudflare Dashboard → D1 → founder-os → Console)</summary>
+
+```sql
+-- Batch 3: optional Prompt ↔ Project linking
+-- Additive only. Do NOT re-run 0007–0011. Do NOT DROP/rename/destructive ALTER.
+
+ALTER TABLE prompts ADD COLUMN project_id TEXT NULL;
+
+CREATE INDEX idx_prompts_project ON prompts(project_id);
+```
+
+After apply, also insert into `d1_migrations` if your Dashboard workflow tracks it (name `0012_prompt_project_link.sql`) — or re-run `wrangler d1 migrations apply founder-os --remote` once the token has D1 again so the ledger matches.
+
+</details>
 
 <details>
 <summary>Historical 0011 SQL (already applied 2026-09-14 — do not re-run)</summary>
