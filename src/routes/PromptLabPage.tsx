@@ -13,6 +13,7 @@ import PromptQualityHints from "../components/prompt-lab/PromptQualityHints";
 import PromptTagInput from "../components/prompt-lab/PromptTagInput";
 import {
   bulkPromptsAction,
+  createGlobalNote,
   createPrompt,
   createPromptCollection,
   deletePrompt,
@@ -22,6 +23,7 @@ import {
   fetchPromptTags,
   fetchPromptVersions,
   fetchPrompts,
+  fetchProjects,
   recordPromptUse,
   restorePromptVersion,
   updatePrompt,
@@ -65,6 +67,7 @@ import {
 } from "../lib/prompts";
 import {
   FIELD_LIMITS,
+  type ProjectDTO,
   type PromptCollectionDTO,
   type PromptDTO,
   type PromptVersionDTO,
@@ -84,6 +87,7 @@ type Draft = {
   pinned: boolean;
   archived: boolean;
   collection_id: string | null;
+  project_id: string | null;
   variants: PromptVariantsMap;
 };
 
@@ -98,6 +102,7 @@ function draftFromPrompt(p: PromptDTO): Draft {
     pinned: p.pinned,
     archived: p.archived,
     collection_id: p.collection_id,
+    project_id: p.project_id ?? null,
     variants: { ...(p.variants as PromptVariantsMap) },
   };
 }
@@ -113,6 +118,7 @@ function emptyDraft(collectionId: string | null = null): Draft {
     pinned: false,
     archived: false,
     collection_id: collectionId,
+    project_id: null,
     variants: {},
   };
 }
@@ -141,6 +147,8 @@ export default function PromptLabPage() {
   const [filterPinned, setFilterPinned] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [filterCollection, setFilterCollection] = useState("");
+  const [filterProject, setFilterProject] = useState("");
+  const [projects, setProjects] = useState<ProjectDTO[]>([]);
   const [sort, setSort] = useState<SortMode>("updated");
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -191,7 +199,7 @@ export default function PromptLabPage() {
   }, []);
 
   const reload = useCallback(async () => {
-    const [list, cols, tags] = await Promise.all([
+    const [list, cols, tags, projs] = await Promise.all([
       fetchPrompts({
         archivedOnly: showArchived || undefined,
         pinned: filterPinned || undefined,
@@ -200,16 +208,19 @@ export default function PromptLabPage() {
         tags: filterTags.length ? filterTags : null,
         collectionId: filterCollection && filterCollection !== "__none__" ? filterCollection : null,
         uncategorized: filterCollection === "__none__" || undefined,
+        projectId: filterProject || null,
         q: q.trim() || null,
         sort,
       }),
       fetchPromptCollections(),
       fetchPromptTags(),
+      fetchProjects().catch(() => [] as ProjectDTO[]),
     ]);
     setPrompts(list);
     setCollections(cols);
     setAllTags(tags);
-  }, [showArchived, filterPinned, filterTarget, filterCategory, filterTags, filterCollection, q, sort]);
+    setProjects(projs);
+  }, [showArchived, filterPinned, filterTarget, filterCategory, filterTags, filterCollection, q, sort, filterProject]);
 
   useEffect(() => {
     let cancelled = false;
@@ -254,6 +265,46 @@ export default function PromptLabPage() {
     setSearchParams(sp, { replace: true });
   }
 
+  // Deep-links: ?q= / ?prompt= / ?new=1 / ?fromNoteTitle=&fromNoteBody= (3A/3G/3H)
+  useEffect(() => {
+    const qParam = searchParams.get("q");
+    if (qParam && qParam !== q) setQ(qParam);
+    const projectParam = searchParams.get("projectId");
+    if (projectParam && projectParam !== filterProject) setFilterProject(projectParam);
+
+    const promptId = searchParams.get("prompt");
+    if (promptId && prompts.length) {
+      const found = prompts.find((p) => p.id === promptId);
+      if (found && selectedId !== found.id) openView(found);
+    }
+
+    if (searchParams.get("new") === "1") {
+      const title = searchParams.get("fromNoteTitle") ?? "";
+      const body = searchParams.get("fromNoteBody") ?? "";
+      if (dirty && !window.confirm("Discard unsaved changes?")) return;
+      setSelectedId(null);
+      const d = emptyDraft(
+        filterCollection && filterCollection !== "__none__" ? filterCollection : null,
+      );
+      if (title.trim()) d.title = title.trim().slice(0, FIELD_LIMITS.promptTitle);
+      if (body.trim()) d.body = body.trim().slice(0, FIELD_LIMITS.promptBody);
+      if (title.trim() || body.trim()) {
+        d.notes = "Saved from Note (original note left intact)";
+      }
+      setDraft(d);
+      setBaseline(emptyDraft(d.collection_id));
+      setEditorMode("create");
+      setActiveVariant("Generic");
+      setTab("library");
+      const sp = new URLSearchParams(searchParams);
+      sp.delete("new");
+      sp.delete("fromNoteTitle");
+      sp.delete("fromNoteBody");
+      setSearchParams(sp, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, prompts]);
+
   function openCreate() {
     if (dirty && !window.confirm("Discard unsaved changes?")) return;
     setSelectedId(null);
@@ -276,6 +327,7 @@ export default function PromptLabPage() {
         title: draft.title, body: draft.body, target_ai: draft.target_ai, category: draft.category,
         tags: normalizePromptTags(draft.tags), notes: draft.notes, pinned: draft.pinned,
         archived: draft.archived, collection_id: draft.collection_id,
+        project_id: draft.project_id,
         variants: draft.variants as Record<string, string>,
       };
       if (editorMode === "create") {
@@ -302,6 +354,29 @@ export default function PromptLabPage() {
       if (promptId) { try { await recordPromptUse(promptId, "copy"); await reload(); } catch { /* */ } }
       showToast("Copied");
     } catch { setError("Clipboard unavailable"); }
+  }
+
+  async function savePromptAsNote() {
+    if (!draft.body.trim() && !draft.title.trim()) {
+      setError("Nothing to save as note");
+      return;
+    }
+    if (!window.confirm("Create a Note from this prompt? The prompt stays unchanged.")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const note = await createGlobalNote({
+        title: draft.title.trim() || "Prompt reference",
+        body: draft.body,
+        kind: "NOTE",
+      });
+      showToast("Note created (prompt intact)");
+      window.open(`/notes?note=${encodeURIComponent(note.id)}`, "_self");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create note");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function onDuplicate(id: string) {
@@ -430,7 +505,7 @@ export default function PromptLabPage() {
       const created = await createPrompt({
         title: titleHint.slice(0, FIELD_LIMITS.promptTitle) || "Untitled prompt",
         body: stripMetaSections(body), target_ai: target, category: draft.category || genCategory || "Other",
-        tags: [], notes: "", pinned: false, archived: false, collection_id: draft.collection_id, variants: {},
+        tags: [], notes: "", pinned: false, archived: false, collection_id: draft.collection_id, project_id: draft.project_id, variants: {},
       });
       await reload(); setTab("library"); openView(created); showToast("Saved to Prompt Lab");
     } catch (err) { setError(err instanceof Error ? err.message : "Save failed"); }
@@ -635,6 +710,9 @@ export default function PromptLabPage() {
                 onChange={(v) => setSort(v as SortMode)} />
               <label className="prompt-lab-check"><input type="checkbox" checked={filterPinned} onChange={(e) => setFilterPinned(e.target.checked)} />Pinned</label>
               <label className="prompt-lab-check"><input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />Archived</label>
+              <FounderSelect aria-label="Filter by project" value={filterProject}
+                options={[{ value: "", label: "All projects" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
+                onChange={(v) => setFilterProject(v)} />
               <div className="prompt-lab-toolbar-actions">
                 <button type="button" className="btn btn-sm btn-primary" onClick={openCreate}>New</button>
                 <button type="button" className="btn btn-sm" onClick={() => { setImportOpen(true); setImportRaw(""); setImportItems(null); setImportError(null); }}>Import</button>
@@ -701,6 +779,7 @@ export default function PromptLabPage() {
                           <p className="prompt-lab-card-preview">{p.body.slice(0, 120)}{p.body.length > 120 ? "…" : ""}</p>
                           <div className="prompt-lab-card-meta muted">
                             {p.category}{p.collection_id ? ` · ${collectionName(p.collection_id)}` : ""}
+                            {p.project_id ? ` · ${projects.find((x) => x.id === p.project_id)?.name ?? "Project"}` : ""}
                             {p.tags.length ? ` · ${p.tags.join(", ")}` : ""}{p.use_count > 0 ? ` · used ${p.use_count}` : ""}
                           </div>
                         </button>
@@ -724,7 +803,7 @@ export default function PromptLabPage() {
                             promptCopyForAi({
                               id: selected?.id ?? "", title: draft.title, body: draft.body, target_ai: draft.target_ai,
                               category: draft.category, tags: draft.tags, notes: draft.notes, pinned: draft.pinned,
-                              archived: draft.archived, collection_id: draft.collection_id, use_count: selected?.use_count ?? 0,
+                              archived: draft.archived, collection_id: draft.collection_id, project_id: draft.project_id, use_count: selected?.use_count ?? 0,
                               last_used_at: selected?.last_used_at ?? null, last_copied_at: selected?.last_copied_at ?? null,
                               variants: draft.variants as Record<string, string>,
                               created_at: selected?.created_at ?? "", updated_at: selected?.updated_at ?? "",
@@ -739,6 +818,7 @@ export default function PromptLabPage() {
                               <button type="button" className="btn btn-sm" onClick={() => { if (!selected) return; downloadTextFile(slugPromptFilename(selected.title), serializePromptExchangeJson(selected), "application/json"); }}>Export JSON</button>
                               <button type="button" className="btn btn-sm" onClick={() => { if (!selected) return; downloadTextFile(slugPromptFilename(selected.title).replace(/\.json$/, ".md"), serializePromptMarkdown(selected), "text/markdown"); }}>Export MD</button>
                               <button type="button" className="btn btn-sm" onClick={() => { setOriginal(draft.body); setEnhanceTarget(draft.target_ai); setTab("enhancer"); }}>Enhance</button>
+                              <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void savePromptAsNote()}>Save as Note</button>
                             </>
                           ) : null}
                         </>
@@ -796,6 +876,11 @@ export default function PromptLabPage() {
                         <FounderSelect aria-label="Collection" value={draft.collection_id ?? ""}
                           options={[{ value: "", label: "No collection" }, ...collections.map((c) => ({ value: c.id, label: c.name }))]}
                           onChange={(v) => setDraft((d) => ({ ...d, collection_id: v || null }))} disabled={editorMode === "view"} />
+                      </div>
+                      <div className="field">
+                        <FounderSelect aria-label="Linked project" value={draft.project_id ?? ""}
+                          options={[{ value: "", label: "No project link" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
+                          onChange={(v) => setDraft((d) => ({ ...d, project_id: v || null }))} disabled={editorMode === "view"} />
                       </div>
                     </div>
 

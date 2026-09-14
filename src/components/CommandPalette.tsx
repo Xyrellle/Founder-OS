@@ -146,7 +146,7 @@ export function useCommandItems(
       },
       {
         id: "prompt-lab",
-        label: "Prompt Lab",
+        label: "Open Prompt Lab",
         group: "Go",
         run: () => navigate("/prompt-lab"),
       },
@@ -156,6 +156,30 @@ export function useCommandItems(
         hint: "/",
         group: "Go",
         run: () => navigate("/search"),
+      },
+      {
+        id: "search-prompts",
+        label: "Search Prompts",
+        group: "Go",
+        run: () => navigate("/search?type=prompt"),
+      },
+      {
+        id: "new-prompt",
+        label: "New Prompt",
+        group: "Create",
+        run: () => navigate("/prompt-lab?new=1"),
+      },
+      {
+        id: "enhance-prompt",
+        label: "Enhance Prompt",
+        group: "Prompt Lab",
+        run: () => navigate("/prompt-lab?tab=enhancer"),
+      },
+      {
+        id: "generate-prompt",
+        label: "Generate Prompt",
+        group: "Prompt Lab",
+        run: () => navigate("/prompt-lab?tab=generator"),
       },
       {
         id: "tasks",

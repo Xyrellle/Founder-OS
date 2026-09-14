@@ -32,6 +32,7 @@ type PromptRow = {
   pinned: number;
   archived: number;
   collection_id: string | null;
+  project_id: string | null;
   use_count: number | null;
   last_used_at: string | null;
   last_copied_at: string | null;
@@ -76,6 +77,7 @@ function mapRow(row: PromptRow): PromptDTO {
     pinned: Boolean(row.pinned),
     archived: Boolean(row.archived),
     collection_id: row.collection_id ?? null,
+    project_id: row.project_id ?? null,
     use_count: row.use_count ?? 0,
     last_used_at: row.last_used_at ?? null,
     last_copied_at: row.last_copied_at ?? null,
@@ -129,6 +131,10 @@ export type ListPromptsOpts = {
   collectionId?: string | null;
   /** uncategorized = collection_id IS NULL */
   uncategorized?: boolean;
+  /** Optional project link filter (Batch 3). */
+  projectId?: string | null;
+  /** project_id IS NULL */
+  unlinked?: boolean;
   q?: string | null;
   sort?: "updated" | "recent" | "most_used" | "title";
   limit?: number;
@@ -168,6 +174,12 @@ export async function listPrompts(
     binds.push(opts.collectionId);
   } else if (opts.uncategorized) {
     whereParts.push("collection_id IS NULL");
+  }
+  if (opts.projectId) {
+    whereParts.push("project_id = ?");
+    binds.push(opts.projectId);
+  } else if (opts.unlinked) {
+    whereParts.push("project_id IS NULL");
   }
   if (opts.tag) {
     whereParts.push("lower(tags_json) LIKE ?");
@@ -230,9 +242,9 @@ export async function createPrompt(
     .prepare(
       `INSERT INTO prompts (
         id, title, body, target_ai, category, tags_json, notes,
-        pinned, archived, collection_id, use_count, last_used_at, last_copied_at,
+        pinned, archived, collection_id, project_id, use_count, last_used_at, last_copied_at,
         variants_json, created_at, updated_at, deleted_at, trash_expires_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, ?, NULL, NULL)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, NULL, ?, ?, ?, NULL, NULL)`,
     )
     .bind(
       id,
@@ -245,6 +257,7 @@ export async function createPrompt(
       input.pinned ? 1 : 0,
       input.archived ? 1 : 0,
       input.collection_id ?? null,
+      input.project_id ?? null,
       variantsJson,
       ts,
       ts,
@@ -282,6 +295,10 @@ export async function updatePrompt(
     input.collection_id !== undefined
       ? input.collection_id
       : existing.collection_id;
+  const project_id =
+    input.project_id !== undefined
+      ? input.project_id
+      : existing.project_id;
   const variants =
     input.variants !== undefined ? input.variants : existing.variants;
 
@@ -298,7 +315,7 @@ export async function updatePrompt(
     .prepare(
       `UPDATE prompts SET
         title = ?, body = ?, target_ai = ?, category = ?, tags_json = ?,
-        notes = ?, pinned = ?, archived = ?, collection_id = ?, variants_json = ?,
+        notes = ?, pinned = ?, archived = ?, collection_id = ?, project_id = ?, variants_json = ?,
         updated_at = ?
        WHERE id = ? AND deleted_at IS NULL`,
     )
@@ -312,6 +329,7 @@ export async function updatePrompt(
       pinned ? 1 : 0,
       archived ? 1 : 0,
       collection_id,
+      project_id,
       serializeVariantsJson(
         variants as Parameters<typeof serializeVariantsJson>[0],
       ),
@@ -393,6 +411,7 @@ export async function duplicatePrompt(
     pinned: false,
     archived: false,
     collection_id: existing.collection_id,
+    project_id: existing.project_id,
     variants: existing.variants,
   });
 }

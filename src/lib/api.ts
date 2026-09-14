@@ -849,6 +849,8 @@ export async function fetchPrompts(args?: {
   tags?: string[] | null;
   collectionId?: string | null;
   uncategorized?: boolean;
+  projectId?: string | null;
+  unlinked?: boolean;
   q?: string | null;
   sort?: "updated" | "recent" | "most_used" | "title";
   limit?: number;
@@ -863,6 +865,8 @@ export async function fetchPrompts(args?: {
   if (args?.tags?.length) params.set("tags", args.tags.join(","));
   if (args?.collectionId) params.set("collectionId", args.collectionId);
   if (args?.uncategorized) params.set("uncategorized", "1");
+  if (args?.projectId) params.set("projectId", args.projectId);
+  if (args?.unlinked) params.set("unlinked", "1");
   if (args?.q) params.set("q", args.q);
   if (args?.sort) params.set("sort", args.sort);
   if (args?.limit) params.set("limit", String(args.limit));

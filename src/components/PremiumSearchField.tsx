@@ -3,17 +3,25 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { IconSearch } from "./NavIcons";
 import FounderSelect, { type FounderSelectOption } from "./FounderSelect";
 
-export type SearchScope = "" | "project" | "task" | "note";
+export type SearchScope = "" | "project" | "task" | "note" | "prompt";
 
 const SCOPE_OPTIONS: FounderSelectOption[] = [
   { value: "", label: "All" },
   { value: "project", label: "Projects" },
   { value: "task", label: "Tasks" },
   { value: "note", label: "Notes" },
+  { value: "prompt", label: "Prompts" },
 ];
 
 function parseScope(value: string | null): SearchScope {
-  if (value === "project" || value === "task" || value === "note") return value;
+  if (
+    value === "project" ||
+    value === "task" ||
+    value === "note" ||
+    value === "prompt"
+  ) {
+    return value;
+  }
   return "";
 }
 
@@ -100,7 +108,7 @@ export default function PremiumSearchField({
         type="search"
         name="q"
         className="topbar-search-input premium-search-input"
-        placeholder="Search projects, tasks, notes…"
+        placeholder="Search projects, tasks, notes, prompts…"
         aria-label="Search"
         value={query}
         autoFocus={autoFocus}

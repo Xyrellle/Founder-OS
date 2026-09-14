@@ -24,7 +24,7 @@ Migration **`0011_prompt_lab_v2.sql`** — additive only (do **not** re-run 0007
 - `prompts` columns: `collection_id`, `use_count`, `last_used_at`, `last_copied_at`, `variants_json`
 - Table `prompt_versions` (view / compare / restore; enhancer replace snapshots)
 
-Do **not** DROP/rename/destructive ALTER. Next migration if ever needed = **0012** additive only.
+Do **not** DROP/rename/destructive ALTER. Migration **0012** adds optional `project_id` (Batch 3). Next if ever needed = **0013** additive only.
 
 ## Validation
 
@@ -77,6 +77,21 @@ Categories: Coding / Research / Writing / Business / Image / Video / Agent / Sys
 - Generator distinct from Enhancer
 - `FOUNDER_OS_DEV_AUTH_BYPASS=0`, `ALLOW_PAID_AI=false`
 
-## Out of scope (Batches 3–6)
+## Batch 3 (JARVIS + Search + linking)
 
-JARVIS+Search Prompt Lab mutations, marketplace, ratings/A/B analytics, nested collection trees, Public Gate exposure.
+| ID | Feature | Notes |
+| --- | --- | --- |
+| 3A | JARVIS read/search prompts | `searchPrompts`, `openPrompt`, `copyPrompt` |
+| 3B | JARVIS prompt mutations | create/update/duplicate/pin/archive — success only after API `ok` |
+| 3C | Exact mutation grounding | payload-only; never leak PAGE CONTEXT |
+| 3E | Action preview | higher-risk shows exact JSON preview → Approve |
+| 3F | Global Search Prompts scope | title/body/tags/notes/collection + ranking |
+| 3G | Command Palette | Open / New / Enhance / Generate / Search Prompts |
+| 3H | Notes ↔ Prompt Lab | Note→Save as Prompt; Prompt→Save as Note; originals intact |
+| 3I | Prompt ↔ Project | optional `project_id`; filter; project Overview linked list |
+
+Migration **`0012_prompt_project_link.sql`** — additive `prompts.project_id` (+ index). Do **not** re-run 0007–0011.
+
+## Out of scope (Batches 4–6)
+
+Marketplace, ratings/A/B analytics, nested collection trees, Public Gate exposure, Import/Cover Search polish (Batch 4).

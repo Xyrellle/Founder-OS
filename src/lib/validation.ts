@@ -587,6 +587,10 @@ export const createPromptSchema = z
       .union([z.string().trim().min(1).max(80), z.null()])
       .optional()
       .default(null),
+    project_id: z
+      .union([z.string().uuid(), z.null()])
+      .optional()
+      .default(null),
     variants: promptVariantsSchema,
   })
   .strict();
@@ -606,6 +610,7 @@ export const updatePromptSchema = z
     pinned: z.boolean().optional(),
     archived: z.boolean().optional(),
     collection_id: z.union([z.string().trim().min(1).max(80), z.null()]).optional(),
+    project_id: z.union([z.string().uuid(), z.null()]).optional(),
     variants: z.record(z.string(), z.string().max(FIELD_LIMITS.promptBody)).optional(),
   })
   .strict();
@@ -687,6 +692,8 @@ export type PromptDTO = {
   pinned: boolean;
   archived: boolean;
   collection_id: string | null;
+  /** Optional linked project (Batch 3 — 3I). */
+  project_id: string | null;
   use_count: number;
   last_used_at: string | null;
   last_copied_at: string | null;

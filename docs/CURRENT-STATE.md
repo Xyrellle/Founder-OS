@@ -2,7 +2,7 @@
 
 Canonical cross-account handoff for implementers. Read this before changing production.
 
-Last verified: **2026-09-14** (Batch 2 Prompt Lab V2 **LIVE**; D1 `0011` **APPLIED** (d1_migrations id=10); Worker `c0d947d8-bb2d-4bb4-ab56-27054f462c2e`; Gate untouched; `0007`–`0011` do not re-run) by FOUNDER OS BUILDER.
+Last verified: **2026-09-14** (Batch 3 JARVIS+Prompt Lab+Search; D1 `0011` APPLIED; `0012` additive pending apply then deploy; Gate untouched; `0007`–`0011` do not re-run) by FOUNDER OS BUILDER.
 
 ---
 
@@ -220,7 +220,7 @@ Desktop sidebar can **collapse to icon rail** (localStorage); `--sidebar-width` 
 - **Neon edge system:** shared `.accent-neon-surface` (and major surface `::after` hooks) using Accent / sidebar-neon tokens — **not** per-card RAF. Appearance → Accent → **Neon Edge Animation** On/Off (`localStorage` `founder-os-neon-edge`); Off = static accent border; `prefers-reduced-motion` forces static. Applied to Home panels, project cards, Settings/Appearance cards, Notes cards/editor, modals, Command Palette, search panels — not tiny buttons/chips/badges
 - Semantic preserved: Active badge green, Paused amber, Error/Destructive red, Success green
 
-Search bar: **Premium Search Field** — brighter Accent conic perimeter + glow (idle visible; hover/focus stronger; Soft Light readable; Neon Edge Off / reduced-motion → static Accent edge); Search icon left; scope filter right (All/Projects/Tasks/Notes via FounderSelect) wired to `/search?type=`; Cmd/Ctrl+K remains separate command palette. Themes: Dark / Soft Light / Liquid Fluid / Matrix + Default/Auto/Custom Accent. ~390px no overflow. Dark/Light **layout dimensions identical** (theme only colors); search focus/glow follows accent tokens.
+Search bar: **Premium Search Field** — brighter Accent conic perimeter + glow (idle visible; hover/focus stronger; Soft Light readable; Neon Edge Off / reduced-motion → static Accent edge); Search icon left; scope filter right (All/Projects/Tasks/Notes/Prompts via FounderSelect) wired to `/search?type=`; Cmd/Ctrl+K remains separate command palette. Themes: Dark / Soft Light / Liquid Fluid / Matrix + Default/Auto/Custom Accent. ~390px no overflow. Dark/Light **layout dimensions identical** (theme only colors); search focus/glow follows accent tokens.
 
 **Settings / Appearance layout**
 
@@ -544,6 +544,20 @@ Not incomplete (already shipped): Project/Global AI, streaming, free router + lo
 - Migration **`0011_prompt_lab_v2.sql`** — additive. **APPLIED** remotely 2026-09-14 (verified: `prompt_collections`, `prompt_versions`; prompts columns `collection_id`/`use_count`/`last_used_at`/`last_copied_at`/`variants_json`; recorded in `d1_migrations` as id=10). Worker Batch 2 deployed. Do **not** re-run `0007`–`0011`. Do **not** recreate infra / touch Gate. `FIELD_LIMITS.currentState=5000`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
 - Docs: `docs/PROMPT-LAB.md`. Next safe after this ship: **Batch 3 JARVIS+Search**.
 
+### 14r. JARVIS + Prompt Lab + Search (Batch 3 — this batch)
+
+- **3A JARVIS prompt reads:** `searchPrompts`, `openPrompt`, `copyPrompt` (allowlisted; low-risk auto).
+- **3B JARVIS prompt mutations:** `createPrompt`, `updatePrompt`, `duplicatePrompt`, `pinPrompt`, `archivePrompt` — success only after real API `ok`; archive/update need approval.
+- **3C Exact grounding:** mutation fields from explicit user request / selected source / approved preview ONLY. Never leak PAGE CONTEXT into Note/Task/Prompt/Project payloads (`mutationPayloadHasContextLeak` + coerceAction payload-only).
+- **3D More actions:** `openProject`, `searchNotes`, `updateTask`, `pauseProject`/`resumeProject`, `pinProject`. No shell / arbitrary URLs.
+- **3E Action preview:** higher-risk/multi-record → exact JSON preview card → Confirm → API → success after real success.
+- **3F Global Search:** scopes All/Projects/Tasks/Notes/**Prompts**; match title/body/tags/notes/collection; ranking exact title → strong title → tags → body → light recent usage; highlight snippets; includes global notes in Notes scope.
+- **3G Command Palette:** Open Prompt Lab, New Prompt, Enhance Prompt, Generate Prompt, Search Prompts.
+- **3H Notes ↔ Prompt Lab:** Note → Save as Prompt; Prompt → Save as Note; originals intact; no silent conversion.
+- **3I Prompt ↔ Project:** optional `project_id`; Prompt Lab filter; project Overview linked prompts list.
+- Migration **`0012_prompt_project_link.sql`** — additive `prompts.project_id` + index. Apply before/with Worker deploy. Do **not** re-run `0007`–`0011`. Do **not** recreate infra / touch Gate. `FIELD_LIMITS.currentState=5000`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`.
+- Docs: `docs/PROMPT-LAB.md`, `docs/jarvis/JARVIS-ROADMAP.md` (v0.3b). Next safe after ship: **Batch 4 Import/Cover Search**.
+
 ## 15. Data / Backup
 
 - **D1** = production structured data
@@ -573,8 +587,9 @@ Checked-in order (`migrations/`):
 | `0009_notes_reliability_trash.sql` | `global_notes.appearance_custom_color`; soft-delete `deleted_at` + `trash_expires_at` on `global_notes`, `tasks`, `projects`. Non-destructive. **APPLIED.** Do **not** re-run `0007`/`0008`/`0009`. |
 | `0010_prompts.sql` | Prompt Lab `prompts` table (title/body/target_ai/category/tags_json/notes/pinned/archived + soft-delete). Additive. Soft-delete integrates with Trash (`kind: prompt`). **APPLIED.** |
 | `0011_prompt_lab_v2.sql` | Prompt Lab V2: `prompt_collections`, prompt `collection_id`/`use_count`/`last_*`/`variants_json`, `prompt_versions`. Additive only. **APPLIED** 2026-09-14 (`d1_migrations` id=10). Do **not** re-run. |
+| `0012_prompt_project_link.sql` | Batch 3: optional `prompts.project_id` + index. Additive only. Apply with Batch 3 deploy. Do **not** re-run 0007–0011. |
 
-Remote status: migrations `0001`–`0011` **APPLIED**. Do **not** re-run `0007`/`0008`/`0009`/`0010`/`0011`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
+Remote status: migrations `0001`–`0011` **APPLIED**. `0012` pending apply with Batch 3. Do **not** re-run `0007`–`0011`. `FOUNDER_OS_DEV_AUTH_BYPASS=0`.
 
 ---
 
@@ -662,13 +677,13 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### NEXT SAFE ACTION
 
-**Batch 3 — JARVIS+Search** (Improvement Program). Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`/`0010`/`0011`. Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
+**Batch 3 — JARVIS+Prompt Lab+Search** (Improvement Program — this ship). Public Gate unchanged — **do not expose Prompt Lab / JARVIS / cover via Gate**. Do **not** re-run `0007`/`0008`/`0009`/`0010`/`0011`. Apply **`0012`** only (additive). Do **not** recreate Worker/D1/R2/Access or touch Gate. `FOUNDER_OS_DEV_AUTH_BYPASS=0`. `ALLOW_PAID_AI=false`. Do **not** regress `FIELD_LIMITS.currentState=5000`.
 
-**Shipped (production truth):**
-- Batch 1 Cover ▾ adaptive — PR #38 → `a448473`; docs #39/#40 → `b7aa354`
+**Shipped (production truth — update after merge/migrate/deploy):**
+- Batch 1 Cover ▾ adaptive — PR #38 → `a448473`
 - Prompt Lab v1 — PR #36 → `901c4db`; D1 `0010` **APPLIED**
-- Batch 1 Worker (historical) — `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062`
-- Batch 2 Prompt Lab V2 — PR #41 → `8c9329c` **merged**; docs PR #42 → `3456422`; D1 **`0011` APPLIED** 2026-09-14 (`d1_migrations` id=10); Worker **live** `c0d947d8-bb2d-4bb4-ab56-27054f462c2e` (deployed from main including `8c9329c` / `3456422`). Gate **untouched** (`e3256bec-6475-4b19-bd53-fad02a815a5f`, last 2026-09-11).
+- Batch 2 Prompt Lab V2 — PR #41 → `8c9329c`; D1 **`0011` APPLIED**; Worker `c0d947d8-bb2d-4bb4-ab56-27054f462c2e` (pre–Batch 3)
+- Batch 3 JARVIS+Search — this PR; D1 **`0012`** apply then Worker deploy; Gate **untouched**
 
 **Optional config only (genuine secrets):**
 - `PEXELS_API_KEY` (recommended for Search Images)
@@ -682,9 +697,10 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 - App: https://founder-os.pandak.workers.dev (Access-gated)
 
 **Next:**
-1. **Batch 3 — JARVIS+Search** (do not start until this handoff is the resume point)
-- Batches 4–6 deferred
-- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0011` APPLIED — do not re-run.
+1. Apply D1 `0012` → deploy Worker → record version
+2. **Batch 4 — Import/Cover Search** (Improvement Program) when Founder requests
+- Batches 5–6 deferred
+- No infra recreation. Keep `FOUNDER_OS_DEV_AUTH_BYPASS=0`. Migrations `0001`–`0011` APPLIED — do not re-run; `0012` once.
 
 <details>
 <summary>Historical 0011 SQL (already applied 2026-09-14 — do not re-run)</summary>
