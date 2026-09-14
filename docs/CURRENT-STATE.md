@@ -36,7 +36,7 @@ Constraint: usable without paid Grok / paid AI APIs; **₱0-first** Cloudflare i
 | Repo | `Founder-OS` |
 | URL | https://github.com/Xyrellle/Founder-OS |
 | Branch | `main` |
-| HEAD (at handoff) | Prompt Lab PR #36 → `901c4db` + docs #37 → `510fd89`; Batch 1 Cover adaptive on `fix/cover-menu-adaptive` (update SHA after merge) |
+| HEAD (at handoff) | `a448473` (PR #38 Batch 1 Cover adaptive + CURRENT-STATE; Prompt Lab #36/`901c4db`, docs #37/`510fd89`) |
 | Tag still present | `v1.0.0` (historical; prefer HEAD for current AI/media work) |
 
 **GitHub is the canonical source for code and documentation.**  
@@ -67,7 +67,7 @@ No ORM / no Hono. No monorepo. No Drizzle in current stack.
 | Worker name | `founder-os` |
 | Account `workers.dev` subdomain | `pandak` |
 | Canonical URL | https://founder-os.pandak.workers.dev |
-| Version (at handoff) | `f9b5ec14` (Prompt Lab live; Exact JARVIS/Import/Cover prior `e4fb0559…` historical — **update after Batch 1 deploy**) |
+| Version (at handoff) | `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062` (Batch 1 Cover adaptive + CURRENT-STATE; PR #38 → `a448473`; prior Prompt Lab `f9b5ec14` historical) |
 | `FOUNDER_OS_DEV_AUTH_BYPASS` | **`0`** (must stay `0` in production) |
 | Retired hostname | `founder-os.ayanramirez123.workers.dev` (DNS NXDOMAIN; observe only — no redirect) |
 | **Public Gate Worker** | `founder-os-gate` |
@@ -647,7 +647,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 **Shipped (production truth):**
 - Prompt Lab + Enhancer — PR #36 → `901c4db`; docs #37 → `510fd89`
 - D1 `0010_prompts` — **APPLIED**
-- Worker (pre–Batch 1 deploy) — `f9b5ec14` (replace with new version id after Batch 1 `wrangler deploy`)
+- Worker — `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062` (Batch 1 deploy; prior Prompt Lab `f9b5ec14` historical)
 - Cover ▾ adaptive portal — Batch 1 (this PR)
 
 **Optional config only (genuine secrets):**
@@ -671,7 +671,7 @@ Cloudflare stays on the **existing** Founder Cloudflare account.
 
 ### Historical blockers (resolved — do not treat as current)
 
-> **Historical (2026-09-13):** Prompt Lab code merged while `CLOUDFLARE_API_TOKEN` briefly **expired** and remote `0010` apply returned Dashboard **7403**. Those blockers are **cleared**: `0010` is **APPLIED**, Prompt Lab is live on Worker `f9b5ec14`, and deploy credentials were refreshed for subsequent deploys. Keep the Dashboard SQL below only as forensic reference — **do not re-apply**.
+> **Historical (2026-09-13):** Prompt Lab code merged while `CLOUDFLARE_API_TOKEN` briefly **expired** and remote `0010` apply returned Dashboard **7403**. Those blockers are **cleared**: `0010` is **APPLIED**, Prompt Lab shipped, Batch 1 deployed as Worker `4e1a7fd9-4ec0-4d02-92f3-52ca59a22062` (Prompt Lab-era `f9b5ec14` historical), and deploy credentials remain active. Keep the Dashboard SQL below only as forensic reference — **do not re-apply**.
 
 <details>
 <summary>Historical 0010 SQL (already applied — do not re-run)</summary>
